@@ -118,6 +118,61 @@ class GardenLifecycleTest {
         }
     }
 
+    @Test void profileSwitchArrivalKeepsTargetGardenUntilInstanceTransferFinishes() throws Exception {
+        var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
+        java.nio.file.Files.createDirectories(seed.getParent());
+        java.nio.file.Files.write(seed, net.hollowcube.polar.PolarWriter.write(new net.hollowcube.polar.PolarWorld()));
+        var player = new ArrivingPlayer();
+        var source = new SkyBlockGarden(UUID.randomUUID());
+        var target = new SkyBlockGarden(player.data.getCurrentProfileId());
+        var instance = target.getSharedInstance().get(10, TimeUnit.SECONDS);
+        var transfer = java.util.concurrent.CompletableFuture.runAsync(() -> source.switchProfile(player));
+        try {
+            assertTrue(player.entered.await(5, TimeUnit.SECONDS));
+            target.runVacantCheck();
+            assertSame(instance, target.getGardenInstance(), "Pending profile arrival must keep the target Garden loaded");
+            assertFalse(transfer.isDone());
+            player.arrival.complete(null);
+            transfer.get(5, TimeUnit.SECONDS);
+            assertSame(target, player.getSkyBlockGarden());
+            target.runVacantCheck();
+            assertNull(target.getGardenInstance());
+        } finally {
+            player.arrival.complete(null);
+            transfer.get(5, TimeUnit.SECONDS);
+            target.runVacantCheck();
+            java.nio.file.Files.deleteIfExists(seed);
+        }
+    }
+
+    private static final class ArrivingPlayer extends net.swofty.type.skyblockgeneric.user.SkyBlockPlayer {
+        private final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
+        private final java.util.concurrent.CompletableFuture<Void> arrival = new java.util.concurrent.CompletableFuture<>();
+        private final net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler data;
+
+        private ArrivingPlayer() throws Exception {
+            super(new net.minestom.server.network.player.GameProfile(UUID.randomUUID(), "GardenArrival"),
+                    new net.minestom.server.network.player.PlayerConnection() {
+                        @Override public void sendPacket(net.minestom.server.network.packet.server.SendablePacket packet) {}
+                        @Override public java.net.SocketAddress getRemoteAddress() {
+                            return new java.net.InetSocketAddress("localhost", 25565);
+                        }
+                    });
+            var constructor = net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.class.getDeclaredConstructor(UUID.class, UUID.class);
+            constructor.setAccessible(true);
+            data = constructor.newInstance(getUuid(), UUID.randomUUID());
+        }
+        @Override public net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler getSkyblockDataHandler() { return data; }
+        @Override public java.util.concurrent.CompletableFuture<Void> setInstance(net.minestom.server.instance.Instance instance,
+                                                                               net.minestom.server.coordinate.Pos position) {
+            entered.countDown();
+            return arrival;
+        }
+        @Override public java.util.concurrent.CompletableFuture<Void> teleport(net.minestom.server.coordinate.Pos position) {
+            return java.util.concurrent.CompletableFuture.completedFuture(null);
+        }
+    }
+
     @SuppressWarnings("unchecked")
     private static MongoCollection<Document> emptyCollection() {
         return (MongoCollection<Document>) Proxy.newProxyInstance(MongoCollection.class.getClassLoader(),

@@ -55,6 +55,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
     private boolean created = false;
     private SharedInstance gardenInstance;
     private CompletableFuture<SharedInstance> instanceLoad;
+    private int pendingArrivals;
     private PolarWorld world;
     @Setter
     private boolean barnSwapInProgress = false;
@@ -69,6 +70,28 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         this.coop = CoopDatabase.getFromMemberProfile(profileId);
         this.plotService = new GardenPlotService(this);
         LOADED_GARDENS.put(profileId, this);
+    }
+
+    @Override
+    public void switchProfile(SkyBlockPlayer player) {
+        UUID targetProfileId = player.getSkyblockDataHandler().getCurrentProfileId();
+        SkyBlockGarden target = getGarden(targetProfileId);
+        if (target == null) target = new SkyBlockGarden(targetProfileId);
+        target.teleport(player).join();
+        if (target != this) runVacantCheck();
+    }
+
+    private synchronized CompletableFuture<Void> teleport(SkyBlockPlayer player) {
+        pendingArrivals++;
+        return getSharedInstance().thenCompose(instance -> {
+            player.setSkyBlockGarden(this);
+            return player.setInstance(instance, player.getRespawnPoint())
+                    .thenCompose(_ -> player.teleport(player.getRespawnPoint()));
+        }).whenComplete((_, _) -> {
+            synchronized (this) {
+                pendingArrivals--;
+            }
+        });
     }
 
     public synchronized CompletableFuture<SharedInstance> getSharedInstance() {
@@ -146,7 +169,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
     }
 
     public synchronized void runVacantCheck() {
-        if (instanceLoad != null && !instanceLoad.isDone()) return;
+        if (pendingArrivals > 0 || (instanceLoad != null && !instanceLoad.isDone())) return;
         if (gardenInstance == null) {
             return;
         }
