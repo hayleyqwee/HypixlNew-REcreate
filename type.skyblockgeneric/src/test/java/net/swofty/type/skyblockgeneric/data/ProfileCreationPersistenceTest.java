@@ -142,7 +142,7 @@ class ProfileCreationPersistenceTest {
         }
     }
 
-    private static final class CreationPlayer extends net.swofty.type.skyblockgeneric.user.SkyBlockPlayer {
+    private static class CreationPlayer extends net.swofty.type.skyblockgeneric.user.SkyBlockPlayer {
         private final java.util.concurrent.CountDownLatch failed = new java.util.concurrent.CountDownLatch(1);
         private final java.util.concurrent.CountDownLatch switchChecked = new java.util.concurrent.CountDownLatch(1);
         private int onlineChecks;
@@ -162,6 +162,77 @@ class ProfileCreationPersistenceTest {
         }
         @Override public void sendMessage(String message) {
             if (message.contains("Failed to create profile")) failed.countDown();
+        }
+    }
+
+    @Test void switchLoadsTargetAndRestoresOriginalWhenTargetLoadFails() throws Exception {
+        var previousLoader = net.swofty.type.generic.HypixelConst.getTypeLoader();
+        var tablist = new net.swofty.type.generic.tab.TablistManager() {
+            @Override public java.util.List<net.swofty.type.generic.tab.TablistModule> getModules() { return java.util.List.of(); }
+        };
+        net.swofty.type.generic.HypixelConst.setTypeLoader((net.swofty.type.generic.HypixelTypeLoader) Proxy.newProxyInstance(
+                net.swofty.type.generic.HypixelTypeLoader.class.getClassLoader(),
+                new Class<?>[]{net.swofty.type.generic.HypixelTypeLoader.class},
+                (_, method, _) -> switch (method.getName()) {
+                    case "getType" -> net.swofty.commons.ServerType.SKYBLOCK_HUB;
+                    case "getTablistManager" -> tablist;
+                    default -> null;
+                }));
+        var player = new CreationPlayer() { @Override public boolean isOnline() { return true; } };
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        var database = new UserDatabase(player.getUuid());
+        var profiles = database.getProfiles();
+        for (UUID id : java.util.List.of(first, second)) {
+            var handler = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), id);
+            handler.get(SkyBlockDataHandler.Data.COINS).deserializeValue(id.equals(first) ? "123.0" : "456.0");
+            handler.saveToApi();
+            profiles.addProfile(id);
+        }
+        profiles.setCurrentlySelected(first);
+        database.saveProfiles(profiles);
+        var failTarget = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        var applied = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        var service = net.swofty.type.generic.data.domain.PlayerDataService.class;
+        var registered = service.getDeclaredField("registered");
+        registered.setAccessible(true);
+        @SuppressWarnings("unchecked") var domains = (java.util.List<Object>) registered.get(null);
+        var domain = (net.swofty.type.generic.data.domain.PlayerDataDomain<?>) Proxy.newProxyInstance(
+                service.getClassLoader(), new Class<?>[]{net.swofty.type.generic.data.domain.PlayerDataDomain.class},
+                (_, method, _) -> {
+                    switch (method.getName()) {
+                        case "key": return SkyBlockDomain.KEY;
+                        case "load": {
+                            UUID selected = database.getProfiles().getCurrentlySelected();
+                            if (selected.equals(failTarget.get())) throw new IllegalStateException("Target load failed");
+                            var handler = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), selected);
+                            handler.loadFromApi();
+                            net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), handler);
+                            break;
+                        }
+                        case "save": SkyBlockDataHandler.getUser(player).saveToApi(); break;
+                        case "unload": net.swofty.type.generic.data.domain.PlayerDataService.evict(SkyBlockDomain.KEY, player.getUuid()); break;
+                        case "applyToPlayer": applied.set(SkyBlockDataHandler.getUser(player).getCurrentProfileId()); break;
+                    }
+                    return null;
+                });
+        domains.add(0, domain);
+        try {
+            domain.load(player.getUuid());
+            assertEquals(ProfileSwitcher.Result.SWITCHED, ProfileSwitcher.switchTo(player, second).get(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(second, applied.get());
+            assertEquals(second, database.getProfiles().getCurrentlySelected());
+            assertEquals(456.0, SkyBlockDataHandler.getUser(player).get(SkyBlockDataHandler.Data.COINS).getValue());
+            failTarget.set(first);
+            assertEquals(ProfileSwitcher.Result.FAILED, ProfileSwitcher.switchTo(player, first).get(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(second, database.getProfiles().getCurrentlySelected());
+            assertEquals(second, SkyBlockDataHandler.getUser(player).getCurrentProfileId());
+            assertEquals(second, applied.get());
+            assertFalse(player.isDataTransitioning());
+        } finally {
+            domains.removeIf(candidate -> candidate == domain);
+            net.swofty.type.generic.data.domain.PlayerDataService.evict(SkyBlockDomain.KEY, player.getUuid());
+            net.swofty.type.generic.HypixelConst.setTypeLoader(previousLoader);
         }
     }
 
@@ -243,3 +314,4 @@ class ProfileCreationPersistenceTest {
         return field;
     }
 }
+
