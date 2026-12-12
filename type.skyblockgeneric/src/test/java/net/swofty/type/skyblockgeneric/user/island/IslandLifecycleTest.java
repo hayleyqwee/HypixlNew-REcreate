@@ -45,6 +45,8 @@ class IslandLifecycleTest {
     private static HypixelTypeLoader previousLoader;
     private CountDownLatch entered;
     private CountDownLatch release;
+    private CountDownLatch saveEntered;
+    private CountDownLatch saveRelease;
 
     @BeforeAll static void initialize() throws Exception {
         MinecraftServer.init();
@@ -104,6 +106,26 @@ class IslandLifecycleTest {
         release.countDown();
         assertSame(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
         island.runVacantCheck();
+    }
+
+    @Test void profileSwitchVacantCheckCannotUnloadTargetIslandDuringArrival() throws Exception {
+        SkyBlockIsland target = loadingIsland();
+        var player = new ArrivingPlayer();
+        player.setDataTransitioning(true);
+        var arrival = target.teleport(player);
+        assertTrue(entered.await(10, TimeUnit.SECONDS));
+        release.countDown();
+        assertTrue(player.entered.await(10, TimeUnit.SECONDS));
+        var instance = target.getIslandInstance();
+
+        target.runVacantCheck();
+
+        assertSame(instance, target.getIslandInstance(), "A profile switch arrival must keep its target island loaded");
+        assertFalse(arrival.isDone());
+        player.transfer.complete(null);
+        arrival.get(10, TimeUnit.SECONDS);
+        target.runVacantCheck();
+        assertNull(target.getIslandInstance());
     }
 
     @ParameterizedTest
@@ -184,6 +206,39 @@ class IslandLifecycleTest {
             first.runVacantCheck();
         } finally {
             storage.concurrentConstructors = null;
+        }
+    }
+
+    @Test void islandRequestedWhileSavingWaitsForUnloadBeforeCreatingItsNextHandle() throws Exception {
+        UUID id = UUID.randomUUID();
+        SkyBlockIsland island = SkyBlockIsland.getOrCreate(id, id);
+        island.getSharedInstance().get(10, TimeUnit.SECONDS);
+        saveEntered = new CountDownLatch(1);
+        saveRelease = new CountDownLatch(1);
+        CountDownLatch enteredSave = saveEntered;
+        CountDownLatch releaseSave = saveRelease;
+        IslandLifecycle.register(new IslandLifecycleStep() {
+            @Override public IslandLifecyclePhase phase() { return IslandLifecyclePhase.SAVE; }
+            @Override public void run(IslandLifecycleContext context) {
+                if (context.island() != island) return;
+                enteredSave.countDown();
+                try { assertTrue(releaseSave.await(10, TimeUnit.SECONDS)); }
+                catch (InterruptedException e) { throw new RuntimeException(e); }
+            }
+        });
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            Future<?> unload = executor.submit(island::runVacantCheck);
+            assertTrue(enteredSave.await(10, TimeUnit.SECONDS));
+            Future<SkyBlockIsland> duringUnload = executor.submit(() -> SkyBlockIsland.getOrCreate(id, UUID.randomUUID()));
+            assertFalse(duringUnload.isDone(), "New callers must wait on the island being safely saved");
+            releaseSave.countDown();
+            unload.get(10, TimeUnit.SECONDS);
+            SkyBlockIsland afterUnload = duringUnload.get(10, TimeUnit.SECONDS);
+            assertNotSame(island, afterUnload, "A new island handle may be created only after unload completes");
+            assertSame(afterUnload, SkyBlockIsland.getOrCreate(id, UUID.randomUUID()));
+            afterUnload.runVacantCheck();
+        } finally {
+            saveRelease.countDown();
         }
     }
 

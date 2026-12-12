@@ -47,9 +47,13 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
     private final CoopDatabase.Coop coop;
     private final UUID islandID;
     private final IslandFurnitureManager furnitureManager;
-    private Boolean created = false;
+    private volatile Boolean created = false;
+    private CompletableFuture<SharedInstance> instanceLoad;
+    private CompletableFuture<Void> unloadCompletion;
+    private int pendingArrivals;
+    private boolean unloading;
     private volatile boolean discarded = false;
-    private SharedInstance islandInstance;
+    private volatile SharedInstance islandInstance;
     private PolarWorld world;
 
     @Setter
@@ -74,19 +78,16 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
         this.coop = CoopDatabase.getFromMemberProfile(profileID);
         this.furnitureManager = new IslandFurnitureManager(this);
 
-        loadedIslands.put(islandID, this);
+        loadedIslands.putIfAbsent(islandID, this);
     }
 
-    public CompletableFuture<SharedInstance> getSharedInstance() {
+    public synchronized CompletableFuture<SharedInstance> getSharedInstance() {
+        if (instanceLoad != null) return instanceLoad;
         CompletableFuture<SharedInstance> future = new CompletableFuture<>();
+        instanceLoad = future;
 
         Thread.startVirtualThread(() -> {
             try {
-                if (created) {
-                    future.complete(islandInstance);
-                    return;
-                }
-
                 Logger.info("[{}] Starting island instance load", islandID);
                 loadedIslands.putIfAbsent(islandID, this);
 
@@ -97,6 +98,9 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
                 world = loadedWorld.world();
                 islandVersion = loadedWorld.version();
                 lastSaved = loadedWorld.lastSaved();
+                temporaryInstance.setChunkLoader(new PolarLoader(world));
+                temporaryInstance.loadChunk(0, 2).join();
+                temporaryInstance.loadChunk(0, 3).join();
                 IslandLifecycleContext context = lifecycleContext();
 
                 if (loadedWorld.firstCreated()) {
@@ -104,17 +108,28 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
                 }
 
                 migrateIfNeeded();
-                temporaryInstance.setChunkLoader(new PolarLoader(world));
-
-                this.created = true;
                 IslandLifecycle.run(IslandLifecyclePhase.LOAD, context);
+                if (loadedWorld.firstCreated()) {
+                    IslandLifecycle.run(IslandLifecyclePhase.INITIALIZE, context);
+                }
                 furnitureManager.restore(islandInstance);
 
-                future.complete(islandInstance);
+                this.created = true;
                 context.onlineMembers().forEach(HypixelPlayer::setReadyForEvents);
+                future.complete(islandInstance);
                 Logger.info("[{}] Completed island instance load", islandID);
             } catch (Throwable throwable) {
                 Logger.error(throwable, "[{}] Failed island instance load", islandID);
+                synchronized (this) {
+                    this.created = false;
+                    furnitureManager.clearRuntime();
+                    if (islandInstance != null) {
+                        islandInstance.getChunks().forEach(islandInstance::unloadChunk);
+                    }
+                    islandInstance = null;
+                    world = null;
+                    instanceLoad = null;
+                }
                 future.completeExceptionally(throwable);
             }
         });
@@ -122,25 +137,54 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
         return future;
     }
 
+    public synchronized CompletableFuture<Void> teleport(SkyBlockPlayer player) {
+        if (unloading || loadedIslands.get(islandID) != this) {
+            return getOrCreate(islandID, player.getSkyblockDataHandler().getCurrentProfileId()).teleport(player);
+        }
+        pendingArrivals++;
+        return getSharedInstance().thenCompose(instance -> {
+            if (player.getInstance() == instance) return CompletableFuture.completedFuture(null);
+            return player.setInstance(instance, player.getRespawnPoint())
+                    .thenCompose(_ -> player.teleport(player.getRespawnPoint()));
+        }).whenComplete((_, _) -> {
+            synchronized (this) {
+                pendingArrivals--;
+            }
+        });
+    }
+
     public synchronized void runVacantCheck() {
+        if (pendingArrivals > 0 || (instanceLoad != null && !instanceLoad.isDone())) return;
         if (!created || islandInstance == null) {
             if (discarded) loadedIslands.remove(islandID, this);
             return;
         }
         if (!islandInstance.getPlayers().isEmpty()) return;
 
-        if (!discarded) {
-            IslandLifecycle.run(IslandLifecyclePhase.SAVE, lifecycleContext());
-            save();
+        unloading = true;
+        unloadCompletion = new CompletableFuture<>();
+        try {
+            if (!discarded) {
+                IslandLifecycle.run(IslandLifecyclePhase.SAVE, lifecycleContext());
+                save();
+            }
+            furnitureManager.clearRuntime();
+            SharedInstance previousInstance = islandInstance;
+            previousInstance.getChunks().forEach(previousInstance::unloadChunk);
+            this.created = false;
+            this.instanceLoad = null;
+            this.islandInstance = null;
+            this.world = null;
+            loadedIslands.remove(islandID, this);
+            unloading = false;
+            unloadCompletion.complete(null);
+            unloadCompletion = null;
+        } catch (RuntimeException | Error exception) {
+            unloading = false;
+            unloadCompletion.complete(null);
+            unloadCompletion = null;
+            throw exception;
         }
-        furnitureManager.clearRuntime();
-        this.created = false;
-        islandInstance.getChunks().forEach(chunk -> {
-            islandInstance.unloadChunk(chunk);
-        });
-        this.islandInstance = null;
-        this.world = null;
-        loadedIslands.remove(islandID, this);
     }
 
     private synchronized void flush() {
@@ -185,10 +229,23 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
     }
 
     public static SkyBlockIsland getOrCreate(UUID islandID, UUID profileID) {
-        SkyBlockIsland existing = loadedIslands.get(islandID);
-        if (existing != null) return existing;
+        while (true) {
+            SkyBlockIsland existing = loadedIslands.get(islandID);
+            if (existing == null) {
+                SkyBlockIsland created = new SkyBlockIsland(islandID, profileID);
+                existing = loadedIslands.get(islandID);
+                if (existing == created) return created;
+                continue;
+            }
 
-        return new SkyBlockIsland(islandID, profileID);
+            CompletableFuture<Void> unloading = existing.getUnloadCompletion();
+            if (unloading != null) unloading.join();
+            if (loadedIslands.get(islandID) == existing && unloading == null) return existing;
+        }
+    }
+
+    private synchronized CompletableFuture<Void> getUnloadCompletion() {
+        return unloading ? unloadCompletion : null;
     }
 
     public static @Nullable SkyBlockIsland getIsland(UUID islandID) {
