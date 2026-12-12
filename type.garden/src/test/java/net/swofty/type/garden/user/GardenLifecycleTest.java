@@ -118,7 +118,9 @@ class GardenLifecycleTest {
         }
     }
 
-    @Test void profileSwitchArrivalKeepsTargetGardenUntilInstanceTransferFinishes() throws Exception {
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.ValueSource(booleans = {false, true})
+    void profileSwitchArrivalKeepsTargetGardenUntilInstanceTransferFinishes(boolean fails) throws Exception {
         var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
         java.nio.file.Files.createDirectories(seed.getParent());
         java.nio.file.Files.write(seed, net.hollowcube.polar.PolarWriter.write(new net.hollowcube.polar.PolarWorld()));
@@ -132,14 +134,19 @@ class GardenLifecycleTest {
             target.runVacantCheck();
             assertSame(instance, target.getGardenInstance(), "Pending profile arrival must keep the target Garden loaded");
             assertFalse(transfer.isDone());
-            player.arrival.complete(null);
-            transfer.get(5, TimeUnit.SECONDS);
+            if (fails) {
+                player.arrival.completeExceptionally(new IllegalStateException("Transfer rejected"));
+                assertThrows(ExecutionException.class, () -> transfer.get(5, TimeUnit.SECONDS));
+            } else {
+                player.arrival.complete(null);
+                transfer.get(5, TimeUnit.SECONDS);
+            }
             assertSame(target, player.getSkyBlockGarden());
             target.runVacantCheck();
             assertNull(target.getGardenInstance());
         } finally {
             player.arrival.complete(null);
-            transfer.get(5, TimeUnit.SECONDS);
+            transfer.handle((_, _) -> null).get(5, TimeUnit.SECONDS);
             target.runVacantCheck();
             java.nio.file.Files.deleteIfExists(seed);
         }
