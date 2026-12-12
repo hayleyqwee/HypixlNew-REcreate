@@ -179,6 +179,25 @@ class GardenLifecycleTest {
         }
     }
 
+    @Test void vacantLoopUnloadsGardenAfterAllPlayersHaveLeft() throws Exception {
+        var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
+        java.nio.file.Files.createDirectories(seed.getParent());
+        java.nio.file.Files.write(seed, net.hollowcube.polar.PolarWriter.write(new net.hollowcube.polar.PolarWorld()));
+        var garden = SkyBlockGarden.getOrCreate(UUID.randomUUID());
+        try {
+            garden.getSharedInstance().get(10, TimeUnit.SECONDS);
+            assertTrue(garden.getGardenInstance().getPlayers().isEmpty());
+            var scheduler = net.minestom.server.timer.Scheduler.newScheduler();
+            SkyBlockGarden.runVacantLoop(scheduler);
+            scheduler.processTickEnd();
+            assertNull(garden.getGardenInstance(), "Vacant world must be found without any online player referencing it");
+            assertFalse(garden.isCreated());
+        } finally {
+            garden.runVacantCheck();
+            java.nio.file.Files.deleteIfExists(seed);
+        }
+    }
+
     @Test void blocksSaveAndReloadOnlyInTheirOwnProfileGarden() throws Exception {
         var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
         java.nio.file.Files.createDirectories(seed.getParent());

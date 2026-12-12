@@ -255,11 +255,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
 
     public static void runVacantLoop(Scheduler scheduler) {
         scheduler.submitTask(() -> {
-            SkyBlockGenericLoader.getLoadedPlayers().forEach(player -> {
-                if (player.isOnGarden() && player.getSkyBlockGarden() instanceof SkyBlockGarden garden) {
-                    garden.runVacantCheck();
-                }
-            });
+            LOADED_GARDENS.values().forEach(SkyBlockGarden::runVacantCheck);
             return TaskSchedule.tick(4);
         }, ExecutionType.TICK_END);
     }

@@ -15,6 +15,8 @@
 
 ## Обязательный цикл
 
+13.12 · BASE-02.06 · DONE (пустой Garden): SkyBlockGarden.java обходит реестр Garden при vacant-check, вместо списка online players. GardenLifecycleTest.java воспроизводил загруженный пустой мир без игроков: red до правки, green после processTickEnd scheduler. Garden 8/8, полный Garden/SkyBlock test + loader:shadowJar BUILD SUCCESSFUL. Новый JAR Garden mini17N стартовал за 10.6 s; контейнер остановлен. Далее: сохранение загруженных миров Garden при штатном завершении сервера.
+
 13.12 · BASE-02.06 · DONE (Mongo restart): GardenMongoPersistenceTest.java и type.garden/build.gradle.kts — opt-in gardenMongoWriteTest/gardenMongoReadTest, настоящая MongoDB на отдельном localhost-порту. Записаны разные блоки двух профилей, процесс Java завершён, Mongo перезапущена; в новой JVM оба Polar мира восстановлены без seed. Write/read по 1/1, Garden 7/7, полный Garden/SkyBlock test + loader:shadowJar BUILD SUCCESSFUL. Временная база остановлена. Production без изменений после startup mini17B; клиентский вход и постоянная установка остаются открытыми. Далее: сохранение Garden после выхода последнего игрока.
 
 13.12 · BASE-02.06 · DONE (обычный вход Garden): ActionPlayerTeleport.java использует общий teleport с pendingArrivals и последовательностью setInstance → teleport, без блокирующего join в событии. SkyBlockGarden.java: метод прибытия открыт для входа. GardenLifecycleTest.java: повторный spawn игнорируется, позиция ждёт transfer, мир защищён до завершения. Red: преждевременный teleport; green: Garden 7/7, полный Garden/SkyBlock test + loader:shadowJar BUILD SUCCESSFUL. Новый JAR стартовал за 10.5 s, mini17B; контейнер остановлен. Далее: реальное Mongo-сохранение мира Garden между JVM.
