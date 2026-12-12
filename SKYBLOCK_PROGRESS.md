@@ -1,6 +1,6 @@
 # SkyBlock — главный файл прогресса
 
-Обновлено: 12 декабря 2026. Ветка: codex/skyblock-plan-20261212. Сохранены все 111 исходных задач и критерии docs/SKYBLOCK_MISSING_GAMEPLAY_RU.md. История проверок и установки: docs/SKYBLOCK_PROGRESS_2026-12-12_RU.md. Наличие кода, модели или карты не означает завершённое прохождение. Ускорения XP / Slayer / редкого дропа ×10 сохраняются.
+Обновлено: 13 декабря 2026. Ветка: codex/skyblock-plan-20261212. Сохранены все 111 исходных задач и критерии docs/SKYBLOCK_MISSING_GAMEPLAY_RU.md. История проверок и установки: docs/SKYBLOCK_PROGRESS_2026-12-12_RU.md. Наличие кода, модели или карты не означает завершённое прохождение. Ускорения XP / Slayer / редкого дропа ×10 сохраняются.
 
 Статусы: [ ] TODO, [~] IN_PROGRESS, [x] DONE, [!] BLOCKED. TODO означает отсутствие полного подтверждения, даже если реализация частично существует.
 
@@ -32,8 +32,8 @@
 - [~] IN_PROGRESS **BASE-02.01** — Сохранение структурированных метаданных и обратное чтение острова.
 - [x] DONE **BASE-02.01.01** — Версионированные JSON Map/List, Polar bytes отдельно, числа version / lastSaved / позиции читаются типами. Файлы: type.skyblockgeneric/src/main/java/net/swofty/type/skyblockgeneric/data/monogdb/IslandDatabase.java; тесты IslandDatabaseTest.java, IslandLifecycleTest.java (type.skyblockgeneric/src/test). Проверка: type.skyblockgeneric:test — 131 тест, 0 failures, 0 errors, 1 skipped; выделенные IslandDatabase 4/4 и Minestom lifecycle 7/7; BUILD SUCCESSFUL за 1 минуту. Checkpoint: ae23a0d65.
 - [~] IN_PROGRESS **BASE-02.01.02** — Безопасно читать старые неверсированные Map/List значения String.valueOf и не блокировать загрузку существующего острова. Файлы: будут уточнены по ходу. Проверка: не выполнена. Commit: —.
-- [ ] TODO **BASE-02.02** — Загрузка острова без гонки с выгрузкой. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
-- [ ] TODO **BASE-02.03** — Создание двух независимых профилей. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
+- [x] DONE **BASE-02.02** — Общая загрузка и защита прибытия/выгрузки. Файлы: SkyBlockIsland.java, IslandLifecycleTest.java. Проверка: lifecycle 10/10; loader:shadowJar BUILD SUCCESSFUL 13.12; свежий JAR в отдельном Docker: Started server, Received server name mini15A; остановлен docker stop. Shutdown: Redis Socket is closed. Клиентское прохождение ещё не подтверждено. Commit: 2f1d4564a.
+- [~] IN_PROGRESS **BASE-02.03** — Создание двух независимых профилей. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **BASE-02.04** — Переключение вещей, питомцев и заданий. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **BASE-02.05** — Перезаход и рестарт профиля. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **BASE-02.06** — Изоляция острова и Garden. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
@@ -1164,3 +1164,4 @@
 - BASE-02.01.01: запись/чтение структурированных Redis-значений и числовых world metadata. Red: document.getInteger(version) падал на строке; после исправления полный модульный прогон зелёный (131 тест, 1 skip). В fake Redis lifecycle-теста добавлены HKEYS/HMGET; Minestom тест перестал обращаться к реальному Redis. Checkpoint: ae23a0d65.
 - Следующий пункт: BASE-02.01.02. Ревью выявило старые неверсированные Map/List; без миграционного теста эти данные нельзя считать совместимыми.
 - BASE-02.01.02: до исправления добавлены тесты старого minion/furniture Map/List и литерального brace-текста из `getDocument()`; один регрессионный сценарий падал при разборе документа. Текст разбирается как legacy только для известных structured-полей; вложенные строки и числа восстановлены, повреждённый mithril boolean отклоняется вместо тихого `false`. Серверный lifecycle проверяет round trip minion через Redis/Polar. Общий прогон: 135 tests, 0 failures, 0 errors, 1 skipped. Commit `8f65b21a1`.
+
