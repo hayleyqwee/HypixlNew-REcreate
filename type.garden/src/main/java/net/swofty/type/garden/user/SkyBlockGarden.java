@@ -40,12 +40,13 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Getter
 public class SkyBlockGarden implements SkyBlockGardenHandle {
     public static final int CURRENT_GARDEN_VERSION = 1;
     private static final WorldBuildLimits BUILD_LIMITS = new WorldBuildLimits(-240, 239, -240, 239);
-    private static final Map<UUID, SkyBlockGarden> LOADED_GARDENS = new HashMap<>();
+    private static final Map<UUID, SkyBlockGarden> LOADED_GARDENS = new ConcurrentHashMap<>();
 
     private final GardenDatabase database;
     private final CoopDatabase.Coop coop;
@@ -69,14 +70,13 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         this.database = new GardenDatabase(profileId.toString());
         this.coop = CoopDatabase.getFromMemberProfile(profileId);
         this.plotService = new GardenPlotService(this);
-        LOADED_GARDENS.put(profileId, this);
+        LOADED_GARDENS.putIfAbsent(profileId, this);
     }
 
     @Override
     public void switchProfile(SkyBlockPlayer player) {
         UUID targetProfileId = player.getSkyblockDataHandler().getCurrentProfileId();
-        SkyBlockGarden target = getGarden(targetProfileId);
-        if (target == null) target = new SkyBlockGarden(targetProfileId);
+        SkyBlockGarden target = getOrCreate(targetProfileId);
         target.teleport(player).join();
         if (target != this) runVacantCheck();
     }
@@ -244,6 +244,13 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
 
     public static @Nullable SkyBlockGarden getGarden(UUID profileId) {
         return LOADED_GARDENS.get(profileId);
+    }
+
+    public static SkyBlockGarden getOrCreate(UUID profileId) {
+        SkyBlockGarden existing = getGarden(profileId);
+        if (existing != null) return existing;
+        new SkyBlockGarden(profileId);
+        return getGarden(profileId);
     }
 
     public static void runVacantLoop(Scheduler scheduler) {

@@ -19,10 +19,7 @@ public class ActionPlayerTeleport implements HypixelEventClass {
             return;
         }
         UUID profileId = player.getSkyblockDataHandler().getCurrentProfileId();
-        SkyBlockGarden garden = SkyBlockGarden.getGarden(profileId);
-        if (garden == null) {
-            garden = new SkyBlockGarden(profileId);
-        }
+        SkyBlockGarden garden = SkyBlockGarden.getOrCreate(profileId);
         player.setSkyBlockGarden(garden);
 
         SharedInstance instance = garden.getSharedInstance().join();

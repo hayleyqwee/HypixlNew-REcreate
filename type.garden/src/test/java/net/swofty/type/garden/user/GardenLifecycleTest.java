@@ -207,6 +207,39 @@ class GardenLifecycleTest {
         }
     }
 
+    @Test void concurrentProfileEntriesReturnOneRegisteredGarden() throws Exception {
+        UUID profile = UUID.randomUUID();
+        var constructors = new java.util.concurrent.CountDownLatch(2);
+        var originalPool = field("pool").get(null);
+        field("pool").set(null, new JedisPool() {
+            @Override public Jedis getResource() {
+                return new Jedis() {
+                    @Override public String hget(String key, String name) {
+                        constructors.countDown();
+                        try {
+                            if (!constructors.await(5, TimeUnit.SECONDS)) throw new IllegalStateException("Constructor gate timed out");
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new RuntimeException(e);
+                        }
+                        return null;
+                    }
+                    @Override public void close() {}
+                };
+            }
+        });
+        try {
+            var first = java.util.concurrent.CompletableFuture.supplyAsync(() -> SkyBlockGarden.getOrCreate(profile));
+            var second = java.util.concurrent.CompletableFuture.supplyAsync(() -> SkyBlockGarden.getOrCreate(profile));
+            assertSame(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+            assertSame(first.get(), SkyBlockGarden.getGarden(profile));
+            new SkyBlockGarden(profile);
+            assertSame(first.get(), SkyBlockGarden.getOrCreate(profile));
+        } finally {
+            field("pool").set(null, originalPool);
+        }
+    }
+
     private static final class ArrivingPlayer extends net.swofty.type.skyblockgeneric.user.SkyBlockPlayer {
         private final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
         private final java.util.concurrent.CompletableFuture<Void> arrival = new java.util.concurrent.CompletableFuture<>();
