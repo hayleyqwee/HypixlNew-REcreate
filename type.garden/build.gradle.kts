@@ -35,4 +35,28 @@ dependencies {
 tasks.test {
     workingDir = layout.buildDirectory.dir("garden-lifecycle-fixture").get().asFile
     doFirst { workingDir.mkdirs() }
+    exclude("**/GardenMongoPersistenceTest.class")
+}
+
+val gardenMongoWriteTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = layout.buildDirectory.dir("garden-mongo-fixture").get().asFile
+    doFirst { workingDir.mkdirs() }
+    useJUnitPlatform()
+    filter.includeTestsMatching("*GardenMongoPersistenceTest")
+    systemProperty("gardenFixturePhase", "write")
+    outputs.upToDateWhen { false }
+}
+
+val gardenMongoReadTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = layout.buildDirectory.dir("garden-mongo-fixture").get().asFile
+    doFirst { workingDir.mkdirs() }
+    useJUnitPlatform()
+    filter.includeTestsMatching("*GardenMongoPersistenceTest")
+    systemProperty("gardenFixturePhase", "read")
+    mustRunAfter(gardenMongoWriteTest)
+    outputs.upToDateWhen { false }
 }
