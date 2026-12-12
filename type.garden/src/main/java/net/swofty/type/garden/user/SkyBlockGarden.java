@@ -54,6 +54,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
 
     private boolean created = false;
     private SharedInstance gardenInstance;
+    private CompletableFuture<SharedInstance> instanceLoad;
     private PolarWorld world;
     @Setter
     private boolean barnSwapInProgress = false;
@@ -70,9 +71,11 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         LOADED_GARDENS.put(profileId, this);
     }
 
-    public CompletableFuture<SharedInstance> getSharedInstance() {
+    public synchronized CompletableFuture<SharedInstance> getSharedInstance() {
+        if (instanceLoad != null) return instanceLoad;
         InstanceManager manager = MinecraftServer.getInstanceManager();
         CompletableFuture<SharedInstance> future = new CompletableFuture<>();
+        instanceLoad = future;
 
         new Thread(() -> {
             try {
@@ -126,12 +129,15 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
                 future.complete(gardenInstance);
                 onlinePlayers.forEach(SkyBlockPlayer::setReadyForEvents);
             } catch (Throwable throwable) {
-                created = false;
-                if (gardenInstance != null) {
-                    gardenInstance.getChunks().forEach(gardenInstance::unloadChunk);
+                synchronized (this) {
+                    created = false;
+                    if (gardenInstance != null) {
+                        gardenInstance.getChunks().forEach(gardenInstance::unloadChunk);
+                    }
+                    gardenInstance = null;
+                    world = null;
+                    instanceLoad = null;
                 }
-                gardenInstance = null;
-                world = null;
                 future.completeExceptionally(throwable);
             }
         }).start();
@@ -139,7 +145,8 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         return future;
     }
 
-    public void runVacantCheck() {
+    public synchronized void runVacantCheck() {
+        if (instanceLoad != null && !instanceLoad.isDone()) return;
         if (gardenInstance == null) {
             return;
         }
@@ -150,6 +157,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
             gardenInstance.getChunks().forEach(gardenInstance::unloadChunk);
             gardenInstance = null;
             world = null;
+            instanceLoad = null;
         }
     }
 

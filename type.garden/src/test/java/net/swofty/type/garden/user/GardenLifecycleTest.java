@@ -78,6 +78,47 @@ class GardenLifecycleTest {
     }
 
     @SuppressWarnings("unchecked")
+    @Test void concurrentRequestsShareOneLoadAndVacantCheckWaitsForIt() throws Exception {
+        var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
+        java.nio.file.Files.createDirectories(seed.getParent());
+        java.nio.file.Files.write(seed, net.hollowcube.polar.PolarWriter.write(new net.hollowcube.polar.PolarWorld()));
+        var entered = new java.util.concurrent.CountDownLatch(1);
+        var release = new java.util.concurrent.CountDownLatch(1);
+        var empty = emptyCollection();
+        GardenDatabase.collection = (MongoCollection<Document>) Proxy.newProxyInstance(MongoCollection.class.getClassLoader(),
+                new Class<?>[]{MongoCollection.class}, (_, method, args) -> {
+                    if (method.getName().equals("find")) {
+                        entered.countDown();
+                        if (!release.await(10, TimeUnit.SECONDS)) throw new IllegalStateException("Load gate timed out");
+                    }
+                    return method.invoke(empty, args);
+                });
+        var garden = new SkyBlockGarden(UUID.randomUUID());
+        try {
+            var first = garden.getSharedInstance();
+            assertTrue(entered.await(5, TimeUnit.SECONDS));
+            var second = garden.getSharedInstance();
+            assertSame(first, second, "Concurrent Garden requests must await the same complete load");
+            var instance = garden.getGardenInstance();
+            garden.runVacantCheck();
+            assertSame(instance, garden.getGardenInstance());
+            assertFalse(first.isDone());
+            release.countDown();
+            assertSame(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+            assertSame(first, garden.getSharedInstance());
+            garden.runVacantCheck();
+            assertNull(garden.getGardenInstance());
+            assertNotSame(first, garden.getSharedInstance());
+        } finally {
+            release.countDown();
+            GardenDatabase.collection = empty;
+            garden.getSharedInstance().get(10, TimeUnit.SECONDS);
+            garden.runVacantCheck();
+            java.nio.file.Files.deleteIfExists(seed);
+        }
+    }
+
+    @SuppressWarnings("unchecked")
     private static MongoCollection<Document> emptyCollection() {
         return (MongoCollection<Document>) Proxy.newProxyInstance(MongoCollection.class.getClassLoader(),
                 new Class<?>[]{MongoCollection.class}, (_, method, _) -> {
