@@ -21,10 +21,14 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProfileCreationPersistenceTest {
     private Object previousAccount;
     private Object previousProfile;
+    private volatile UUID linkedProfile;
+    private final java.util.Set<UUID> releasedLinks = ConcurrentHashMap.newKeySet();
+    private volatile boolean rejectNewProfileFlush;
 
     @BeforeAll static void initialize() {
         MinecraftServer.init();
         if (ItemAttribute.getPossibleAttributes().isEmpty()) ItemAttribute.registerItemAttributes();
+        net.swofty.commons.text.Text.translationKeyLookup(key -> key.endsWith(".1"));
     }
 
     @AfterAll static void stop() { MinecraftServer.stopCleanly(); }
@@ -33,6 +37,11 @@ class ProfileCreationPersistenceTest {
         Map<String, Object> storage = new ConcurrentHashMap<>();
         DataAPI api = (DataAPI) Proxy.newProxyInstance(DataAPI.class.getClassLoader(), new Class<?>[]{DataAPI.class},
                 (_, method, args) -> {
+                    if (method.getName().equals("link")) { linkedProfile = (UUID) args[0]; return null; }
+                    if (method.getName().equals("unloadLink")) { releasedLinks.add((UUID) args[1]); return null; }
+                    if (method.getName().equals("flush") && rejectNewProfileFlush && args[0].equals(linkedProfile)) {
+                        throw new IllegalStateException("New profile storage unavailable");
+                    }
                     if (method.getName().equals("get") || method.getName().equals("set")) {
                         String key = args[0] + ":" + (args[1] instanceof PlayerField<?> field
                                 ? field.fullKey() : ((LinkedField<?, ?>) args[1]).fullKey());
@@ -51,9 +60,50 @@ class ProfileCreationPersistenceTest {
     }
 
     @AfterEach void restoreStorage() throws Exception {
+        rejectNewProfileFlush = false;
         DataWriteQueue.drainAll();
         field("account").set(null, previousAccount);
         field("profile").set(null, previousProfile);
+    }
+
+    @Test void failedCreationReleasesItsCoopLinkAndKeepsTheSelectedProfile() throws Exception {
+        var player = new CreationPlayer();
+        UUID selected = UUID.randomUUID();
+        var database = new UserDatabase(player.getUuid());
+        var profiles = database.getProfiles();
+        profiles.addProfile(selected);
+        profiles.setCurrentlySelected(selected);
+        database.saveProfiles(profiles);
+        rejectNewProfileFlush = true;
+        player.openView(new net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.profiles.GUIProfileCreate(
+                net.swofty.type.skyblockgeneric.user.ProfileMode.CLASSIC));
+        var click = new net.minestom.server.event.inventory.InventoryPreClickEvent(
+                player.getOpenInventory(), player, new net.minestom.server.inventory.click.Click.Left(11));
+        new net.swofty.type.generic.gui.v2.event.ActionInventoryPreClick().onActionPlayerInventoryPreClick(click);
+        assertTrue(click.isCancelled());
+        assertTrue(player.failed.await(10, java.util.concurrent.TimeUnit.SECONDS));
+        assertNotNull(linkedProfile);
+        assertTrue(releasedLinks.contains(linkedProfile), "Failed creation must release its temporary coop link");
+        assertEquals(selected, database.getProfiles().getCurrentlySelected());
+        assertEquals(java.util.List.of(selected), database.getProfiles().getProfiles());
+        net.swofty.type.generic.gui.v2.ViewNavigator.remove(player);
+    }
+
+    private static final class CreationPlayer extends net.swofty.type.skyblockgeneric.user.SkyBlockPlayer {
+        private final java.util.concurrent.CountDownLatch failed = new java.util.concurrent.CountDownLatch(1);
+        private CreationPlayer() {
+            super(new net.minestom.server.network.player.GameProfile(UUID.randomUUID(), "CreationTest"),
+                    new net.minestom.server.network.player.PlayerConnection() {
+                        @Override public void sendPacket(net.minestom.server.network.packet.server.SendablePacket packet) {}
+                        @Override public java.net.SocketAddress getRemoteAddress() {
+                            return new java.net.InetSocketAddress("localhost", 25565);
+                        }
+                    });
+        }
+        @Override public boolean isOnline() { return true; }
+        @Override public void sendMessage(String message) {
+            if (message.contains("Failed to create profile")) failed.countDown();
+        }
     }
 
     @Test void newProfilesKeepTheirIdentityAndEveryDefaultFieldAfterReload() {

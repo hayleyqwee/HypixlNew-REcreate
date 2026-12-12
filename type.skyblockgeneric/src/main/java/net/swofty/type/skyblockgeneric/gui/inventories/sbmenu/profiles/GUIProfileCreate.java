@@ -6,7 +6,6 @@ import net.minestom.server.item.Material;
 import net.swofty.commons.skyblock.SkyBlockPlayerProfiles;
 import net.swofty.commons.text.Text;
 import net.swofty.type.generic.data.datapoints.DatapointString;
-import net.swofty.type.generic.data.mongodb.ProfilesDatabase;
 import net.swofty.type.generic.data.mongodb.UserDatabase;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
 import net.swofty.type.generic.gui.v2.*;
@@ -15,10 +14,15 @@ import net.swofty.type.skyblockgeneric.data.ProfileSwitcher;
 import net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointUUID;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
-import org.bson.Document;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicReference;
+import net.swofty.commons.data.SwoftyData;
+import net.swofty.commons.skyblock.CoopLinks;
+import net.swofty.type.generic.data.domain.PlayerDataService;
+import org.tinylog.Logger;
 
 public class GUIProfileCreate extends StatelessView {
     private final net.swofty.type.skyblockgeneric.user.ProfileMode mode;
@@ -39,6 +43,7 @@ public class GUIProfileCreate extends StatelessView {
         Components.fill(layout);
 
         String profileName = SkyBlockPlayerProfiles.getRandomName();
+        AtomicBoolean creating = new AtomicBoolean();
 
         layout.slot(11, (s, c) -> ItemStacks.item(Material.GREEN_TERRACOTTA, 1, """
                         <a>Create New Profile
@@ -52,29 +57,49 @@ public class GUIProfileCreate extends StatelessView {
                         <7>You can switch between profiles.
 
                         <b>You are creating a SOLO profile!
-                        <b>Use /coopadd \\<name\\> to play with friends!
+                        <b>Use /coopadd \\<name> to play with friends!
                         <e>Click to confirm new profile!""",
                         profileName, mode.getDisplayName()),
                 (click, c) -> {
                     SkyBlockPlayer player = (SkyBlockPlayer) c.player();
-                    SkyBlockPlayerProfiles profiles = player.getProfiles();
-                    UUID profileId = UUID.randomUUID();
-
-                    // Create new SkyBlock data handler with the profile ID
-                    SkyBlockDataHandler handler = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), profileId);
-                    handler.get(SkyBlockDataHandler.Data.PROFILE_NAME, DatapointString.class).setValue(profileName);
-                    handler.get(SkyBlockDataHandler.Data.PROFILE_MODE, DatapointString.class).setValue(mode.name());
-                    handler.get(SkyBlockDataHandler.Data.ISLAND_UUID, DatapointUUID.class).setValue(profileId);
-
-                    // Convert to document for saving
-                    Document document = handler.toProfileDocument();
-
-                    new ProfilesDatabase(profileId.toString()).saveDocument(document);
-
-                    profiles.addProfile(profileId);
-                    new UserDatabase(player.getUuid()).saveProfiles(profiles);
-
-                    ProfileSwitcher.switchTo(player, profileId);
+                    if (!creating.compareAndSet(false, true)) return;
+                    player.closeInventory();
+                    Thread.startVirtualThread(() -> {
+                        AtomicReference<UUID> created = new AtomicReference<>();
+                        try {
+                            PlayerDataService.runLifecycleTransition(player.getUuid(), () -> {
+                                if (!player.isOnline()) return;
+                                UserDatabase database = new UserDatabase(player.getUuid());
+                                SkyBlockPlayerProfiles profiles = database.getProfiles();
+                                if (profiles.getProfiles().size() >= 5) return;
+                                UUID profileId = UUID.randomUUID();
+                                SwoftyData.profile().link(profileId, CoopLinks.COOP, profileId);
+                                try {
+                                    SkyBlockDataHandler handler = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), profileId);
+                                    handler.get(SkyBlockDataHandler.Data.PROFILE_NAME, DatapointString.class).setValue(profileName);
+                                    handler.get(SkyBlockDataHandler.Data.PROFILE_MODE, DatapointString.class).setValue(mode.name());
+                                    handler.get(SkyBlockDataHandler.Data.ISLAND_UUID, DatapointUUID.class).setValue(profileId);
+                                    handler.saveToApi();
+                                    SwoftyData.profile().flush(profileId);
+                                    profiles.addProfile(profileId);
+                                    database.saveProfiles(profiles);
+                                    created.set(profileId);
+                                } finally {
+                                    try {
+                                        SwoftyData.profile().unload(profileId);
+                                    } finally {
+                                        SwoftyData.profile().unloadLink(CoopLinks.COOP, profileId);
+                                    }
+                                }
+                            });
+                            if (created.get() != null) ProfileSwitcher.switchTo(player, created.get());
+                        } catch (Exception exception) {
+                            Logger.error(exception, "Failed to create profile for {}", player.getUuid());
+                            player.sendMessage("<c>Failed to create profile. Please try again.");
+                        } finally {
+                            creating.set(false);
+                        }
+                    });
                 });
 
         layout.slot(15, (s, c) -> ItemStacks.item(Material.RED_TERRACOTTA, 1, Text.key("gui_sbmenu.profiles.create.cancel"), List.of()),
