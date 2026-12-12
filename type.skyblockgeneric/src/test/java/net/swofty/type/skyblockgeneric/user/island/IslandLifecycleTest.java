@@ -187,6 +187,36 @@ class IslandLifecycleTest {
         }
     }
 
+    @Test void legacyMinionMetadataSurvivesServerLoadSaveAndReload() throws Exception {
+        UUID id = UUID.randomUUID();
+        SkyBlockIsland island = SkyBlockIsland.getOrCreate(id, id);
+        island.getSharedInstance().get(10, TimeUnit.SECONDS);
+        var original = island.getMinionData().getMinions().getFirst();
+        original.setMithrilInfusion(true);
+        original.setGeneratedItems(42);
+        var legacy = island.getMinionData().serialize();
+        island.runVacantCheck();
+        storage.worlds.get("hsb:island:" + id).put("minions", legacy.toString().getBytes(StandardCharsets.UTF_8));
+        storage.worlds.get("hsb:island:" + id).put("lastSaved", "0".getBytes(StandardCharsets.UTF_8));
+
+        island.getSharedInstance().get(10, TimeUnit.SECONDS);
+        var restored = island.getMinionData().getMinions().getFirst();
+        assertEquals(original.getMinionUUID(), restored.getMinionUUID());
+        assertEquals(original.getPosition(), restored.getPosition());
+        assertTrue(restored.isMithrilInfusion());
+        assertEquals(42, restored.getGeneratedItems());
+        assertNotNull(restored.getMinionEntity());
+        island.runVacantCheck();
+        storage.worlds.get("hsb:island:" + id).put("lastSaved", "0".getBytes(StandardCharsets.UTF_8));
+
+        island.getSharedInstance().get(10, TimeUnit.SECONDS);
+        var reloaded = island.getMinionData().getMinions().getFirst();
+        assertEquals(original.getMinionUUID(), reloaded.getMinionUUID());
+        assertTrue(reloaded.isMithrilInfusion());
+        assertEquals(42, reloaded.getGeneratedItems());
+        island.runVacantCheck();
+    }
+
     @Test void failedLoadReleasesArrivalAndCanBeRetried() throws Exception {
         SkyBlockIsland island = loadingIsland();
         var shouldFail = new java.util.concurrent.atomic.AtomicBoolean(true);

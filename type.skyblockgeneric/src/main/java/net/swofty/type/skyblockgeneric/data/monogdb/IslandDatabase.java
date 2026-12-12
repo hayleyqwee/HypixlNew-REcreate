@@ -127,7 +127,7 @@ public record IslandDatabase(String profileUuid) implements MongoDB {
         if (value.startsWith(STRUCTURED_VALUE_PREFIX)) {
             return parseStructuredDocument(key, value.substring(STRUCTURED_VALUE_PREFIX.length()), false);
         }
-        if (value.startsWith("{") || value.startsWith("[")) {
+        if (isLegacyStructuredField(key) && (value.startsWith("{") || value.startsWith("["))) {
             return parseStructuredDocument(key, value, true);
         }
         if (key.equals("version")) {
@@ -161,13 +161,12 @@ public record IslandDatabase(String profileUuid) implements MongoDB {
         return parseStructuredDocument(key, value, true);
     }
 
+    private static boolean isLegacyStructuredField(String key) {
+        return key.equals("minions") || key.equals("furniture_counts") || key.equals("furniture_placements");
+    }
+
     private static Object parseStructuredDocument(String key, String value, boolean legacyValue) {
         try {
-            if (legacyValue) {
-                rejectUnquotedEquals(key, value);
-                if (value.startsWith("{")) new org.json.JSONObject(value);
-                else new org.json.JSONArray(value);
-            }
             Document document = legacyValue
                     ? Document.parse("{\"value\":" + value + "}")
                     : Document.parse(value);
@@ -176,31 +175,263 @@ public record IslandDatabase(String profileUuid) implements MongoDB {
             }
             return document.get("value");
         } catch (RuntimeException exception) {
+            if (legacyValue) return parseLegacyCollection(key, value);
             if (exception instanceof IllegalStateException stateException) throw stateException;
             throw malformedStructuredField(key, exception);
         }
     }
 
-    private static void rejectUnquotedEquals(String key, String value) {
-        boolean inString = false;
-        boolean escaped = false;
-        for (int i = 0; i < value.length(); i++) {
-            char current = value.charAt(i);
-            if (inString) {
-                if (escaped) escaped = false;
-                else if (current == '\\') escaped = true;
-                else if (current == '"') inString = false;
-            } else if (current == '"') {
-                inString = true;
-            } else if (current == '=') {
-                throw malformedStructuredField(key,
-                        new IllegalArgumentException("Unquoted equals sign in legacy collection text"));
-            }
+    private static Object parseLegacyCollection(String key, String value) {
+        try {
+            return switch (key) {
+                case "minions" -> new LegacyMinionsParser(value).parse();
+                case "furniture_counts", "furniture_placements" -> new LegacyCollectionsParser(value).parse();
+                default -> throw new IllegalArgumentException("No legacy collection format is defined for this field");
+            };
+        } catch (RuntimeException exception) {
+            throw malformedStructuredField(key, exception);
         }
     }
 
     private static IllegalStateException malformedStructuredField(String key, RuntimeException cause) {
         return new IllegalStateException("Cannot decode island field '" + key
                 + "' as structured JSON; legacy Java collection text cannot be recovered safely", cause);
+    }
+
+    private static final class LegacyCollectionsParser {
+        private final String input;
+        private int index;
+
+        private LegacyCollectionsParser(String input) {
+            this.input = input;
+        }
+
+        private Object parse() {
+            Object value = readValue();
+            skipWhitespace();
+            if (index != input.length()) throw invalidLegacyValue();
+            return value;
+        }
+
+        private Object readValue() {
+            skipWhitespace();
+            if (index >= input.length()) throw invalidLegacyValue();
+            return switch (input.charAt(index)) {
+                case '{' -> readMap();
+                case '[' -> readList();
+                default -> readScalar(readUntil(',', '}', ']'));
+            };
+        }
+
+        private Map<String, Object> readMap() {
+            expect('{');
+            Map<String, Object> values = new java.util.LinkedHashMap<>();
+            skipWhitespace();
+            while (!take('}')) {
+                String key = readUntil('=');
+                expect('=');
+                values.put(key, readValue());
+                skipWhitespace();
+                if (take('}')) break;
+                expect(',');
+            }
+            return values;
+        }
+
+        private List<Object> readList() {
+            expect('[');
+            List<Object> values = new ArrayList<>();
+            skipWhitespace();
+            while (!take(']')) {
+                values.add(readValue());
+                skipWhitespace();
+                if (take(']')) break;
+                expect(',');
+            }
+            return values;
+        }
+
+        private String readUntil(char... delimiters) {
+            int start = index;
+            while (index < input.length() && !matches(input.charAt(index), delimiters)) index++;
+            if (start == index) throw invalidLegacyValue();
+            return input.substring(start, index).trim();
+        }
+
+        private void expect(char expected) {
+            skipWhitespace();
+            if (index >= input.length() || input.charAt(index++) != expected) throw invalidLegacyValue();
+        }
+
+        private boolean take(char expected) {
+            skipWhitespace();
+            if (index < input.length() && input.charAt(index) == expected) {
+                index++;
+                return true;
+            }
+            return false;
+        }
+
+        private void skipWhitespace() {
+            while (index < input.length() && Character.isWhitespace(input.charAt(index))) index++;
+        }
+
+        private static boolean matches(char value, char[] delimiters) {
+            for (char delimiter : delimiters) if (value == delimiter) return true;
+            return false;
+        }
+
+        private static Object readScalar(String value) {
+            if (value.equals("null")) return null;
+            if (value.equals("true")) return true;
+            if (value.equals("false")) return false;
+            try {
+                return Integer.valueOf(value);
+            } catch (NumberFormatException ignored) {
+            }
+            try {
+                return Long.valueOf(value);
+            } catch (NumberFormatException ignored) {
+            }
+            try {
+                return Double.valueOf(value);
+            } catch (NumberFormatException ignored) {
+                return value;
+            }
+        }
+
+        private static IllegalArgumentException invalidLegacyValue() {
+            return new IllegalArgumentException("Invalid legacy collection syntax");
+        }
+    }
+
+    private static final class LegacyMinionsParser {
+        private final String input;
+        private int index;
+
+        private LegacyMinionsParser(String input) {
+            this.input = input;
+        }
+
+        private Map<String, Object> parse() {
+            expect('{');
+            Map<String, Object> minions = new java.util.LinkedHashMap<>();
+            while (!take('}')) {
+                String id = readUntil('=');
+                expect('=');
+                minions.put(id, readMinion());
+                if (take('}')) break;
+                expect(',');
+            }
+            if (index != input.length()) throw invalidLegacyValue();
+            return minions;
+        }
+
+        private Map<String, Object> readMinion() {
+            expect('{');
+            Map<String, Object> minion = new java.util.LinkedHashMap<>();
+            while (!take('}')) {
+                String key = readUntil('=');
+                expect('=');
+                Object value = switch (key) {
+                    case "position" -> readPosition();
+                    case "itemsInMinion" -> readItems();
+                    case "extensionData" -> readJsonObject();
+                    case "lastAction" -> Long.parseLong(readUntil(',', '}'));
+                    case "tier", "generatedItems" -> Integer.parseInt(readUntil(',', '}'));
+                    case "mithrilInfusion" -> readBoolean();
+                    default -> LegacyCollectionsParser.readScalar(readUntil(',', '}'));
+                };
+                minion.put(key, value);
+                if (take('}')) break;
+                expect(',');
+            }
+            return minion;
+        }
+
+        private boolean readBoolean() {
+            String value = readUntil(',', '}');
+            if (!value.equals("true") && !value.equals("false")) throw invalidLegacyValue();
+            return Boolean.parseBoolean(value);
+        }
+
+        private String readPosition() {
+            String x = readUntil(',');
+            expect(',');
+            String y = readUntil(',');
+            expect(',');
+            String z = readUntil(',', '}');
+            Integer.parseInt(x);
+            Integer.parseInt(y);
+            Integer.parseInt(z);
+            return x + "," + y + "," + z;
+        }
+
+        private List<String> readItems() {
+            expect('[');
+            List<String> items = new ArrayList<>();
+            while (!take(']')) {
+                String json = readJsonObject();
+                expect(',');
+                String amount = readUntil(',', ']');
+                Integer.parseInt(amount);
+                items.add(json + "," + amount);
+                if (take(']')) break;
+                expect(',');
+            }
+            return items;
+        }
+
+        private String readJsonObject() {
+            skipWhitespace();
+            if (index >= input.length() || input.charAt(index) != '{') throw invalidLegacyValue();
+            int start = index;
+            int depth = 0;
+            boolean inString = false;
+            boolean escaped = false;
+            do {
+                char current = input.charAt(index++);
+                if (inString) {
+                    if (escaped) escaped = false;
+                    else if (current == '\\') escaped = true;
+                    else if (current == '"') inString = false;
+                } else if (current == '"') inString = true;
+                else if (current == '{') depth++;
+                else if (current == '}' && --depth == 0) break;
+            } while (index < input.length());
+            if (depth != 0 || inString) throw invalidLegacyValue();
+            String json = input.substring(start, index);
+            new org.json.JSONObject(json);
+            return json;
+        }
+
+        private String readUntil(char... delimiters) {
+            int start = index;
+            while (index < input.length() && !LegacyCollectionsParser.matches(input.charAt(index), delimiters)) index++;
+            if (start == index) throw invalidLegacyValue();
+            return input.substring(start, index).trim();
+        }
+
+        private void expect(char expected) {
+            skipWhitespace();
+            if (index >= input.length() || input.charAt(index++) != expected) throw invalidLegacyValue();
+        }
+
+        private boolean take(char expected) {
+            skipWhitespace();
+            if (index < input.length() && input.charAt(index) == expected) {
+                index++;
+                return true;
+            }
+            return false;
+        }
+
+        private void skipWhitespace() {
+            while (index < input.length() && Character.isWhitespace(input.charAt(index))) index++;
+        }
+
+        private static IllegalArgumentException invalidLegacyValue() {
+            return new IllegalArgumentException("Invalid legacy minion collection syntax");
+        }
     }
 }

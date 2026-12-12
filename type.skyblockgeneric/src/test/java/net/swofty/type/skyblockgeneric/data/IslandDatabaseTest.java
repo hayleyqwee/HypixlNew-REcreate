@@ -118,16 +118,91 @@ class IslandDatabaseTest {
     }
 
     @Test
-    void malformedLegacyCollectionTextFailsWithFieldContext() {
+    void legacyMinionCollectionTextRestoresNestedItemsAndMetadata() {
         String profile = UUID.randomUUID().toString();
-        putRaw(profile, "minions", "{MINION_UUID={tier=2}}");
+        String minionId = UUID.randomUUID().toString();
+        String itemJson = "{\"itemKey\":\"COBBLESTONE\",\"amount\":1,\"material\":\"minecraft:cobblestone\",\"attr-lore\":\"a,b=c{}\"}";
+        Map<String, Object> minion = new java.util.LinkedHashMap<>();
+        minion.put("position", "3,100,36");
+        minion.put("itemsInMinion", List.of(itemJson + ",4"));
+        minion.put("minion", "COBBLESTONE");
+        minion.put("lastAction", 1234567890L);
+        minion.put("tier", 2);
+        minion.put("generatedItems", 4);
+        minion.put("minionUUID", minionId);
+        minion.put("extensionData", "{\"0\":{\"serialized\":\"MINION_EXPANDER\"}}");
+        minion.put("mithrilInfusion", false);
+        putRaw(profile, "minions", Map.of(minionId, minion).toString());
+        putRaw(profile, "welcome", "{literal= text, with commas}");
         IslandDatabase database = new IslandDatabase(profile);
-        assertEquals("{MINION_UUID={tier=2}}", database.get("minions", "missing"));
 
-        IllegalStateException exception = assertThrows(IllegalStateException.class,
-                () -> database.get("minions", Map.of()));
+        Document document = database.getDocument();
+        Map<String, Object> minions = document.get("minions", Map.class);
+        Map<String, Object> restored = (Map<String, Object>) minions.get(minionId);
+
+        assertEquals("{literal= text, with commas}", document.getString("welcome"));
+        assertEquals(minionId, restored.get("minionUUID"));
+        assertEquals("3,100,36", restored.get("position"));
+        assertEquals(List.of(itemJson + ",4"), restored.get("itemsInMinion"));
+        assertEquals(1234567890L, restored.get("lastAction"));
+        assertEquals(2, restored.get("tier"));
+        assertEquals("{\"0\":{\"serialized\":\"MINION_EXPANDER\"}}", restored.get("extensionData"));
+        assertFalse((Boolean) restored.get("mithrilInfusion"));
+        assertEquals(minions, database.get("minions", Map.of()));
+    }
+
+    @Test
+    void legacyFurnitureCollectionsRestoreForExistingIslands() {
+        String profile = UUID.randomUUID().toString();
+        String placementId = UUID.randomUUID().toString();
+        Map<String, Object> placement = new java.util.LinkedHashMap<>();
+        placement.put("id", placementId);
+        placement.put("furnitureName", "experimentation_table");
+        placement.put("pool", "EXPERIMENTATION_TABLE");
+        placement.put("displayName", "Experimentation Table");
+        placement.put("blockX", 10.0);
+        placement.put("blockY", 93.0);
+        placement.put("blockZ", 38.0);
+        placement.put("offsetX", 10.5);
+        placement.put("offsetY", 93.0);
+        placement.put("offsetZ", 38.5);
+        placement.put("entityBackedBlockType", "EXPERIMENTATION_TABLE");
+        placement.put("rotationYaw", 90.0f);
+        putRaw(profile, "furniture_counts", Map.of("EXPERIMENTATION_TABLE", 1).toString());
+        putRaw(profile, "furniture_placements", List.of(placement).toString());
+        IslandDatabase database = new IslandDatabase(profile);
+
+        assertEquals("Experimentation Table", ((List<Map<String, Object>>) database.getDocument()
+                .get("furniture_placements")).getFirst().get("displayName"));
+        assertEquals(Map.of("EXPERIMENTATION_TABLE", 1), database.get("furniture_counts", Map.of()));
+        List<Map<String, Object>> restored = (List<Map<String, Object>>) database.get("furniture_placements", List.of());
+        assertEquals(placementId, restored.getFirst().get("id"));
+        assertEquals("Experimentation Table", restored.getFirst().get("displayName"));
+        assertEquals(10.5, ((Number) restored.getFirst().get("offsetX")).doubleValue());
+    }
+
+    @Test
+    void malformedLegacyMithrilInfusionIsRejected() {
+        String profile = UUID.randomUUID().toString();
+        String minionId = UUID.randomUUID().toString();
+        putRaw(profile, "minions", Map.of(minionId, Map.of("mithrilInfusion", "tru")).toString());
+        IslandDatabase database = new IslandDatabase(profile);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class, database::getDocument);
 
         assertTrue(exception.getMessage().contains("minions"));
+    }
+
+    @Test
+    void unsupportedMalformedLegacyCollectionFailsWithFieldContext() {
+        String profile = UUID.randomUUID().toString();
+        putRaw(profile, "unknown_collection", "{NOT_A_SUPPORTED_LEGACY_VALUE");
+        IslandDatabase database = new IslandDatabase(profile);
+
+        IllegalStateException exception = assertThrows(IllegalStateException.class,
+                () -> database.get("unknown_collection", Map.of()));
+
+        assertTrue(exception.getMessage().contains("unknown_collection"));
     }
 
     private void putRaw(String profile, String field, String value) {
