@@ -98,4 +98,26 @@ val profileCreationTest by tasks.registering(Test::class) {
 tasks.test {
     dependsOn(profileCreationTest)
     exclude("**/ProfileCreationPersistenceTest.class")
+    exclude("**/ProfileRedisPersistenceTest.class")
+}
+
+val profileRedisWriteTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = rootProject.projectDir
+    useJUnitPlatform()
+    filter.includeTestsMatching("*ProfileRedisPersistenceTest")
+    systemProperty("profileFixturePhase", "write")
+    outputs.upToDateWhen { false }
+}
+
+val profileRedisReadTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = rootProject.projectDir
+    useJUnitPlatform()
+    filter.includeTestsMatching("*ProfileRedisPersistenceTest")
+    systemProperty("profileFixturePhase", "read")
+    mustRunAfter(profileRedisWriteTest)
+    outputs.upToDateWhen { false }
 }
