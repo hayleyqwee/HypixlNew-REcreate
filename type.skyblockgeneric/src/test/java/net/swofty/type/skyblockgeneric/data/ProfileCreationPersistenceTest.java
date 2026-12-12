@@ -345,6 +345,63 @@ class ProfileCreationPersistenceTest {
         }
     }
 
+    @Test void recipeCategoryRendersUnlockedRecipesFromTheSelectedProfile() throws Exception {
+        var previousLoader = net.swofty.type.generic.HypixelConst.getTypeLoader();
+        net.swofty.type.generic.HypixelConst.setTypeLoader((net.swofty.type.generic.HypixelTypeLoader) Proxy.newProxyInstance(
+                net.swofty.type.generic.HypixelTypeLoader.class.getClassLoader(),
+                new Class<?>[]{net.swofty.type.generic.HypixelTypeLoader.class},
+                (_, method, _) -> method.getName().equals("getType") ? net.swofty.commons.ServerType.SKYBLOCK_HUB : null));
+        for (var file : net.swofty.commons.YamlFileUtils.getYamlFiles(java.nio.file.Path.of("configuration/skyblock/items").toFile())) {
+            @SuppressWarnings("unchecked") var entries = (java.util.List<Map<String, Object>>) net.swofty.commons.YamlFileUtils.loadYaml(file).get("items");
+            for (var entry : entries) net.swofty.type.skyblockgeneric.item.ItemConfigParser.parseItem(entry).register();
+        }
+        net.swofty.type.skyblockgeneric.item.crafting.ShapedRecipe.CACHED_RECIPES.clear();
+        net.swofty.type.skyblockgeneric.item.crafting.ShapelessRecipe.CACHED_RECIPES.clear();
+        net.swofty.type.skyblockgeneric.SkyBlockGenericLoader.initializeItemRecipes();
+        net.swofty.type.skyblockgeneric.slayer.SlayerRegistry.loadAll();
+        var player = new CreationPlayer() {
+            private final net.swofty.type.generic.data.HypixelDataHandler account =
+                    net.swofty.type.generic.data.HypixelDataHandler.initUserWithDefaultData(getUuid());
+            @Override public SkyBlockDataHandler getSkyblockDataHandler() { return SkyBlockDataHandler.getUser(this); }
+            @Override public java.util.Optional<net.swofty.type.generic.data.HypixelDataHandler> getOptionalDataHandler() {
+                return java.util.Optional.of(account);
+            }
+        };
+        var type = net.swofty.type.skyblockgeneric.item.crafting.SkyBlockRecipe.RecipeType.MINING;
+        var unlocked = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), UUID.randomUUID());
+        var fresh = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), UUID.randomUUID());
+        try {
+            net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), unlocked);
+            for (var category : net.swofty.type.skyblockgeneric.collection.CollectionCategories.getCategories()) {
+                for (var collection : category.getCollections()) player.getCollection().set(collection.type(), Integer.MAX_VALUE);
+            }
+            var firstState = net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.recipe.GUIRecipeCategory.createInitialState(player, type);
+            assertTrue(firstState.items().size() > 28, "Mining category should contain the unlocked collection recipes");
+            assertEquals(firstState.items().size(), firstState.items().stream()
+                    .map(recipe -> recipe.getResult().getAttributeHandler().getPotentialType()).distinct().count());
+            player.openView(new net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.recipe.GUIRecipeCategory(type), firstState);
+            var firstItem = player.getOpenInventory().getItemStack(10);
+            assertFalse(firstItem.isAir());
+            assertNotEquals(net.minestom.server.item.Material.GRAY_DYE, firstItem.material());
+            assertEquals(net.minestom.server.item.Material.ARROW, player.getOpenInventory().getItemStack(53).material());
+            net.swofty.type.generic.gui.v2.ViewNavigator.remove(player);
+            net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), fresh);
+            var freshState = net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.recipe.GUIRecipeCategory.createInitialState(player, type);
+            assertTrue(freshState.items().size() < firstState.items().size());
+            assertTrue(freshState.items().stream().allMatch(recipe -> recipe.getCanCraft().apply(player).allowed()));
+            player.openView(new net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.recipe.GUIRecipeCategory(type), freshState);
+            assertNotEquals(firstItem, player.getOpenInventory().getItemStack(10));
+            net.swofty.type.generic.gui.v2.ViewNavigator.remove(player);
+            net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), unlocked);
+            var restoredState = net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.recipe.GUIRecipeCategory.createInitialState(player, type);
+            assertEquals(firstState.items(), restoredState.items());
+        } finally {
+            net.swofty.type.generic.gui.v2.ViewNavigator.remove(player);
+            net.swofty.type.generic.data.domain.PlayerDataService.evict(SkyBlockDomain.KEY, player.getUuid());
+            net.swofty.type.generic.HypixelConst.setTypeLoader(previousLoader);
+        }
+    }
+
     @Test void npcPurchasesAndBuybackBelongOnlyToTheProfileThatMadeThem() {
         UUID owner = UUID.randomUUID();
         var one = SkyBlockDataHandler.initUserWithDefaultData(owner, UUID.randomUUID());
