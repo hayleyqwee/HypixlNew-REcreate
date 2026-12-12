@@ -53,6 +53,14 @@ class ProfileRedisPersistenceTest {
             first.get(SkyBlockDataHandler.Data.PROFILE_NAME).deserializeValue("\"Apple\"");
             first.get(SkyBlockDataHandler.Data.COINS).deserializeValue("123.0");
             first.get(SkyBlockDataHandler.Data.BITS).deserializeValue("4800");
+            first.get(SkyBlockDataHandler.Data.GARDEN_CORE,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenCore.class).getValue().setCopper(250);
+            first.get(SkyBlockDataHandler.Data.GARDEN_CORE,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenCore.class).getValue().getUnlockedPlots().add("1");
+            first.get(SkyBlockDataHandler.Data.GARDEN_COMPOSTER,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenComposter.class).getValue().setCompostAvailable(12);
+            first.get(SkyBlockDataHandler.Data.GARDEN_PERSONAL,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenPersonal.class).getValue().setJacobsTickets(9);
             first.get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class).getValue().getItems()
                     .put(0, new SkyBlockItem(ItemType.DIAMOND, 3).toUnderstandable());
             first.saveToApi();
@@ -64,6 +72,13 @@ class ProfileRedisPersistenceTest {
             var second = SkyBlockDataHandler.getUser(OWNER);
             second.get(SkyBlockDataHandler.Data.PROFILE_NAME).deserializeValue("\"Banana\"");
             second.get(SkyBlockDataHandler.Data.COINS).deserializeValue("456.0");
+            assertGarden(second, 0, 0, 0, false);
+            second.get(SkyBlockDataHandler.Data.GARDEN_CORE,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenCore.class).getValue().setCopper(70);
+            second.get(SkyBlockDataHandler.Data.GARDEN_COMPOSTER,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenComposter.class).getValue().setCompostAvailable(2);
+            second.get(SkyBlockDataHandler.Data.GARDEN_PERSONAL,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenPersonal.class).getValue().setJacobsTickets(3);
             second.saveToApi();
             SwoftyData.profile().flush(SECOND);
             domain.unload(OWNER);
@@ -79,6 +94,7 @@ class ProfileRedisPersistenceTest {
         assertEquals("Banana", second.get(SkyBlockDataHandler.Data.PROFILE_NAME).getValue());
         assertEquals(456.0, second.get(SkyBlockDataHandler.Data.COINS).getValue());
         assertEquals(0, second.get(SkyBlockDataHandler.Data.BITS).getValue());
+        assertGarden(second, 70, 2, 3, false);
         assertTrue(second.get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class).getValue().getItems().isEmpty());
         domain.unload(OWNER);
         var profiles = database.getProfiles();
@@ -91,10 +107,22 @@ class ProfileRedisPersistenceTest {
         assertEquals("Apple", first.get(SkyBlockDataHandler.Data.PROFILE_NAME).getValue());
         assertEquals(123.0, first.get(SkyBlockDataHandler.Data.COINS).getValue());
         assertEquals(4800, first.get(SkyBlockDataHandler.Data.BITS).getValue());
+        assertGarden(first, 250, 12, 9, true);
         var diamond = new SkyBlockItem(first.get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class)
                 .getValue().getItems().get(0));
         assertEquals(ItemType.DIAMOND, diamond.getAttributeHandler().getPotentialType());
         assertEquals(3, diamond.getAmount());
+    }
+
+    private static void assertGarden(SkyBlockDataHandler handler, long copper, int compost, int tickets, boolean plotUnlocked) {
+        var core = handler.get(SkyBlockDataHandler.Data.GARDEN_CORE,
+                net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenCore.class).getValue();
+        assertEquals(copper, core.getCopper());
+        assertEquals(plotUnlocked, core.getUnlockedPlots().contains("1"));
+        assertEquals(compost, handler.get(SkyBlockDataHandler.Data.GARDEN_COMPOSTER,
+                net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenComposter.class).getValue().getCompostAvailable());
+        assertEquals(tickets, handler.get(SkyBlockDataHandler.Data.GARDEN_PERSONAL,
+                net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenPersonal.class).getValue().getJacobsTickets());
     }
 
     private static UUID id(String label) {
