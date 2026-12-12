@@ -14,6 +14,9 @@ java {
 }
 
 dependencies {
+    testImplementation(libs.minestom)
+    testImplementation(libs.jedis)
+    testImplementation(libs.mongodb.driver.sync)
     implementation(project(":type.skyblockgeneric"))
     implementation(project(":type.generic"))
     implementation(project(":commons"))
@@ -27,4 +30,9 @@ dependencies {
     implementation("dev.hollowcube:polar:1.15.0")
     implementation("it.unimi.dsi:fastutil:8.5.18")
     implementation("dev.hollowcube:schem:2.0.1")
+}
+
+tasks.test {
+    workingDir = layout.buildDirectory.dir("garden-lifecycle-fixture").get().asFile
+    doFirst { workingDir.mkdirs() }
 }

@@ -75,55 +75,65 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         CompletableFuture<SharedInstance> future = new CompletableFuture<>();
 
         new Thread(() -> {
-            if (created) {
-                future.complete(gardenInstance);
-                return;
-            }
-
-            RegistryKey<DimensionType> dimensionTypeKey = MinecraftServer.getDimensionTypeRegistry().getKey(
-                Key.key("skyblock:island")
-            );
-            InstanceContainer temporaryInstance = manager.createInstanceContainer(dimensionTypeKey);
-            gardenInstance = manager.createSharedInstance(temporaryInstance);
-
-            List<SkyBlockPlayer> onlinePlayers;
-            if (coop != null) {
-                onlinePlayers = coop.getOnlineMembers().stream()
-                    .filter(player -> player.getSkyblockDataHandler() != null)
-                    .filter(player -> profileId.equals(player.getSkyblockDataHandler().getCurrentProfileId()))
-                    .toList();
-            } else {
-                onlinePlayers = SkyBlockGenericLoader.getLoadedPlayers().stream()
-                    .filter(player -> player.getSkyblockDataHandler() != null)
-                    .filter(player -> profileId.equals(player.getSkyblockDataHandler().getCurrentProfileId()))
-                    .toList();
-            }
-
-            if (!database.exists() || !database.has("polar_blob")) {
-                gardenVersion = CURRENT_GARDEN_VERSION;
-                try {
-                    world = PolarReader.read(Files.readAllBytes(GardenAssetRegistry.getGardenSeed()));
-                } catch (IOException e) {
-                    Logger.error(e, "Failed to create Garden world");
-                    throw new RuntimeException("Failed to create Garden world", e);
+            try {
+                if (created) {
+                    future.complete(gardenInstance);
+                    return;
                 }
-                lastSaved = System.currentTimeMillis();
-            } else {
-                if (database.has("version")) {
-                    gardenVersion = (int) database.get("version", Integer.class);
+
+                RegistryKey<DimensionType> dimensionTypeKey = MinecraftServer.getDimensionTypeRegistry().getKey(
+                    Key.key("skyblock:island")
+                );
+                InstanceContainer temporaryInstance = manager.createInstanceContainer(dimensionTypeKey);
+                gardenInstance = manager.createSharedInstance(temporaryInstance);
+
+                List<SkyBlockPlayer> onlinePlayers;
+                if (coop != null) {
+                    onlinePlayers = coop.getOnlineMembers().stream()
+                        .filter(player -> player.getSkyblockDataHandler() != null)
+                        .filter(player -> profileId.equals(player.getSkyblockDataHandler().getCurrentProfileId()))
+                        .toList();
+                } else {
+                    onlinePlayers = SkyBlockGenericLoader.getLoadedPlayers().stream()
+                        .filter(player -> player.getSkyblockDataHandler() != null)
+                        .filter(player -> profileId.equals(player.getSkyblockDataHandler().getCurrentProfileId()))
+                        .toList();
                 }
-                world = PolarReader.read(((Binary) database.get("polar_blob", Binary.class)).getData());
-                lastSaved = (long) database.get("last_saved", Long.class);
-                if (gardenVersion < CURRENT_GARDEN_VERSION) {
+
+                if (!database.exists() || !database.has("polar_blob")) {
                     gardenVersion = CURRENT_GARDEN_VERSION;
+                    try {
+                        world = PolarReader.read(Files.readAllBytes(GardenAssetRegistry.getGardenSeed()));
+                    } catch (IOException e) {
+                        Logger.error(e, "Failed to create Garden world");
+                        throw new RuntimeException("Failed to create Garden world", e);
+                    }
+                    lastSaved = System.currentTimeMillis();
+                } else {
+                    if (database.has("version")) {
+                        gardenVersion = (int) database.get("version", Integer.class);
+                    }
+                    world = PolarReader.read(((Binary) database.get("polar_blob", Binary.class)).getData());
+                    lastSaved = (long) database.get("last_saved", Long.class);
+                    if (gardenVersion < CURRENT_GARDEN_VERSION) {
+                        gardenVersion = CURRENT_GARDEN_VERSION;
+                    }
                 }
+
+                temporaryInstance.setChunkLoader(new PolarLoader(world));
+                created = true;
+
+                future.complete(gardenInstance);
+                onlinePlayers.forEach(SkyBlockPlayer::setReadyForEvents);
+            } catch (Throwable throwable) {
+                created = false;
+                if (gardenInstance != null) {
+                    gardenInstance.getChunks().forEach(gardenInstance::unloadChunk);
+                }
+                gardenInstance = null;
+                world = null;
+                future.completeExceptionally(throwable);
             }
-
-            temporaryInstance.setChunkLoader(new PolarLoader(world));
-            created = true;
-
-            future.complete(gardenInstance);
-            onlinePlayers.forEach(SkyBlockPlayer::setReadyForEvents);
         }).start();
 
         return future;
