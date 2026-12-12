@@ -152,6 +152,33 @@ class GardenLifecycleTest {
         }
     }
 
+    @Test void firstSpawnKeepsGardenLoadedAndTeleportsOnlyAfterInstanceTransfer() throws Exception {
+        var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
+        java.nio.file.Files.createDirectories(seed.getParent());
+        java.nio.file.Files.write(seed, net.hollowcube.polar.PolarWriter.write(new net.hollowcube.polar.PolarWorld()));
+        var player = new ArrivingPlayer();
+        var garden = SkyBlockGarden.getOrCreate(player.data.getCurrentProfileId());
+        var instance = garden.getSharedInstance().get(10, TimeUnit.SECONDS);
+        var event = new net.swofty.type.garden.events.traditional.ActionPlayerTeleport();
+        try {
+            event.run(new net.minestom.server.event.player.PlayerSpawnEvent(player, instance, false));
+            assertEquals(1, player.entered.getCount());
+            event.run(new net.minestom.server.event.player.PlayerSpawnEvent(player, instance, true));
+            assertTrue(player.entered.await(5, TimeUnit.SECONDS));
+            assertFalse(player.teleported.isDone(), "Position transfer must await instance transfer");
+            garden.runVacantCheck();
+            assertSame(instance, garden.getGardenInstance());
+            player.arrival.complete(null);
+            player.teleported.get(5, TimeUnit.SECONDS);
+            garden.runVacantCheck();
+            assertNull(garden.getGardenInstance());
+        } finally {
+            player.arrival.complete(null);
+            garden.runVacantCheck();
+            java.nio.file.Files.deleteIfExists(seed);
+        }
+    }
+
     @Test void blocksSaveAndReloadOnlyInTheirOwnProfileGarden() throws Exception {
         var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
         java.nio.file.Files.createDirectories(seed.getParent());
@@ -243,6 +270,7 @@ class GardenLifecycleTest {
     private static final class ArrivingPlayer extends net.swofty.type.skyblockgeneric.user.SkyBlockPlayer {
         private final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
         private final java.util.concurrent.CompletableFuture<Void> arrival = new java.util.concurrent.CompletableFuture<>();
+        private final java.util.concurrent.CompletableFuture<Void> teleported = new java.util.concurrent.CompletableFuture<>();
         private final net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler data;
 
         private ArrivingPlayer() throws Exception {
@@ -264,7 +292,8 @@ class GardenLifecycleTest {
             return arrival;
         }
         @Override public java.util.concurrent.CompletableFuture<Void> teleport(net.minestom.server.coordinate.Pos position) {
-            return java.util.concurrent.CompletableFuture.completedFuture(null);
+            teleported.complete(null);
+            return teleported;
         }
     }
 

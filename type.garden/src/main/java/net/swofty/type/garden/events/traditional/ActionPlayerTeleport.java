@@ -1,13 +1,13 @@
 package net.swofty.type.garden.events.traditional;
 
 import net.minestom.server.event.player.PlayerSpawnEvent;
-import net.minestom.server.instance.SharedInstance;
 import net.swofty.type.garden.user.SkyBlockGarden;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.generic.event.HypixelEventClass;
 import net.swofty.type.generic.event.phase.EventPhase;
 import net.swofty.type.generic.event.phase.PhasedEvent;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import org.tinylog.Logger;
 
 import java.util.UUID;
 
@@ -20,10 +20,9 @@ public class ActionPlayerTeleport implements HypixelEventClass {
         }
         UUID profileId = player.getSkyblockDataHandler().getCurrentProfileId();
         SkyBlockGarden garden = SkyBlockGarden.getOrCreate(profileId);
-        player.setSkyBlockGarden(garden);
-
-        SharedInstance instance = garden.getSharedInstance().join();
-        player.setInstance(instance, player.getRespawnPoint());
-        player.teleport(player.getRespawnPoint());
+        garden.teleport(player).exceptionally(throwable -> {
+            Logger.error(throwable, "Failed to enter Garden for {}", player.getUuid());
+            return null;
+        });
     }
 }

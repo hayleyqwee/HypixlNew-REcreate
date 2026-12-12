@@ -81,7 +81,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         if (target != this) runVacantCheck();
     }
 
-    private synchronized CompletableFuture<Void> teleport(SkyBlockPlayer player) {
+    public synchronized CompletableFuture<Void> teleport(SkyBlockPlayer player) {
         pendingArrivals++;
         return getSharedInstance().thenCompose(instance -> {
             player.setSkyBlockGarden(this);
