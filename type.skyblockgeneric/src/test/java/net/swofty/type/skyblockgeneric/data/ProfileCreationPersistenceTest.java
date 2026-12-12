@@ -278,6 +278,73 @@ class ProfileCreationPersistenceTest {
         }
     }
 
+    @Test void realDomainAppliesInventoryAndClearsEffectsWhenChangingProfile() throws Exception {
+        var previousLoader = net.swofty.type.generic.HypixelConst.getTypeLoader();
+        net.swofty.type.generic.HypixelConst.setTypeLoader((net.swofty.type.generic.HypixelTypeLoader) Proxy.newProxyInstance(
+                net.swofty.type.generic.HypixelTypeLoader.class.getClassLoader(),
+                new Class<?>[]{net.swofty.type.generic.HypixelTypeLoader.class},
+                (_, method, _) -> method.getName().equals("getType") ? net.swofty.commons.ServerType.SKYBLOCK_HUB : null));
+        for (var file : net.swofty.commons.YamlFileUtils.getYamlFiles(java.nio.file.Path.of("configuration/skyblock/items").toFile())) {
+            @SuppressWarnings("unchecked") var entries = (java.util.List<Map<String, Object>>) net.swofty.commons.YamlFileUtils.loadYaml(file).get("items");
+            for (var entry : entries) net.swofty.type.skyblockgeneric.item.ItemConfigParser.parseItem(entry).register();
+        }
+        var player = new CreationPlayer() {
+            private final net.swofty.type.generic.data.HypixelDataHandler account =
+                    net.swofty.type.generic.data.HypixelDataHandler.initUserWithDefaultData(getUuid());
+            @Override public SkyBlockDataHandler getSkyblockDataHandler() { return SkyBlockDataHandler.getUser(this); }
+            @Override public net.swofty.type.generic.user.categories.Rank getRank() {
+                return net.swofty.type.generic.user.categories.Rank.DEFAULT;
+            }
+            @Override public net.minestom.server.entity.PlayerSkin getSkin() {
+                return new net.minestom.server.entity.PlayerSkin("", "");
+            }
+            @Override public java.util.Optional<net.swofty.type.generic.data.HypixelDataHandler> getOptionalDataHandler() {
+                return java.util.Optional.of(account);
+            }
+            @Override public boolean isOnline() { return false; }
+        };
+        try {
+            var first = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), UUID.randomUUID());
+            var second = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), UUID.randomUUID());
+            for (var handler : java.util.List.of(first, second)) {
+                handler.get(SkyBlockDataHandler.Data.ISLAND_UUID).deserializeValue("\"" + handler.getCurrentProfileId() + "\"");
+            }
+            first.get(SkyBlockDataHandler.Data.INVENTORY, net.swofty.type.skyblockgeneric.data.datapoints.DatapointInventory.class)
+                    .getValue().getItems().put(0, new net.swofty.type.skyblockgeneric.item.SkyBlockItem(
+                            net.swofty.commons.skyblock.item.ItemType.DIAMOND, 3).toUnderstandable());
+            first.get(SkyBlockDataHandler.Data.GOD_POTION_EXPIRATION_DATE).deserializeValue(Long.toString(System.currentTimeMillis() + 60000));
+            first.get(SkyBlockDataHandler.Data.BOOSTER_COOKIE_EXPIRATION_DATE).deserializeValue(Long.toString(System.currentTimeMillis() + 60000));
+            first.get(SkyBlockDataHandler.Data.BITS).deserializeValue("4800");
+            var domain = new SkyBlockDomain();
+            var profiles = new UserDatabase(player.getUuid()).getProfiles();
+            profiles.addProfile(first.getCurrentProfileId());
+            profiles.addProfile(second.getCurrentProfileId());
+            profiles.setCurrentlySelected(first.getCurrentProfileId());
+            new UserDatabase(player.getUuid()).saveProfiles(profiles);
+            net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), first);
+            domain.applyToPlayer(player);
+            assertEquals(net.minestom.server.item.Material.DIAMOND, player.getInventory().getItemStack(0).material());
+            assertEquals(3, player.getInventory().getItemStack(0).amount());
+            assertFalse(player.getActiveEffects().isEmpty());
+            assertFalse(player.getStatistics().getDisplayableActiveEffects().isEmpty());
+            assertEquals(4800, player.getBits());
+            player.getInventory().clear();
+            profiles.setCurrentlySelected(second.getCurrentProfileId());
+            new UserDatabase(player.getUuid()).saveProfiles(profiles);
+            net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), second);
+            domain.applyToPlayer(player);
+            assertTrue(player.getInventory().getItemStack(0).isAir());
+            assertTrue(player.getActiveEffects().isEmpty());
+            assertTrue(player.getStatistics().getDisplayableActiveEffects().isEmpty());
+            assertEquals(0, player.getBits());
+            assertFalse(player.isBoosterCookieActive());
+            assertFalse(player.isAllowFlying());
+        } finally {
+            net.swofty.type.generic.data.domain.PlayerDataService.evict(SkyBlockDomain.KEY, player.getUuid());
+            net.swofty.type.generic.HypixelConst.setTypeLoader(previousLoader);
+        }
+    }
+
     @Test void npcPurchasesAndBuybackBelongOnlyToTheProfileThatMadeThem() {
         UUID owner = UUID.randomUUID();
         var one = SkyBlockDataHandler.initUserWithDefaultData(owner, UUID.randomUUID());

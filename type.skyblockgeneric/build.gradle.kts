@@ -20,6 +20,7 @@ repositories {
 }
 
 dependencies {
+    testImplementation(project(":type.island"))
     implementation(project(":commons"))
     implementation(project(":packer"))
     implementation(project(":proxy.api"))
@@ -42,4 +43,59 @@ tasks.processResources {
     from(rootProject.file("configuration/skyblock/Minestom.fairysouls.yml"))
     from(rootProject.file("configuration/skyblock/Minestom.regions.yml"))
     from(rootProject.file("configuration/skyblock/Minestom.crystals.yml"))
+}
+
+val itemPresentationTest by tasks.registering(Test::class) {
+    inputs.dir(rootProject.file("configuration/skyblock"))
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = rootProject.projectDir
+    useJUnitPlatform()
+    filter.includeTestsMatching("*ItemPresentationTest")
+    filter.includeTestsMatching("*ReforgeTest")
+    filter.includeTestsMatching("*ProfileRecipeTest")
+    filter.includeTestsMatching("*FishingGameplayTest")
+}
+
+val soloMarketTest by tasks.registering(Test::class) {
+    inputs.property("liveFixture", providers.environmentVariable("SOLO_MARKET_LIVE_FIXTURE").orElse(""))
+    inputs.dir(rootProject.file("configuration/skyblock"))
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = rootProject.projectDir
+    useJUnitPlatform()
+    filter.includeTestsMatching("*SoloMarket*Test")
+}
+
+tasks.test {
+    dependsOn(itemPresentationTest, soloMarketTest)
+    exclude("**/ItemPresentationTest.class", "**/ReforgeTest.class", "**/ProfileRecipeTest.class", "**/FishingGameplayTest.class", "**/SoloMarket*Test.class")
+}
+
+val islandLifecycleTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = layout.buildDirectory.dir("island-lifecycle-fixture").get().asFile
+    doFirst { workingDir.mkdirs() }
+    useJUnitPlatform()
+    filter.includeTestsMatching("*IslandLifecycleTest")
+}
+
+tasks.test {
+    dependsOn(islandLifecycleTest)
+    exclude("**/IslandLifecycleTest.class")
+}
+
+val profileCreationTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = rootProject.projectDir
+    inputs.dir(rootProject.file("configuration/skyblock"))
+    useJUnitPlatform()
+    filter.includeTestsMatching("*ProfileCreationPersistenceTest")
+}
+
+tasks.test {
+    dependsOn(profileCreationTest)
+    exclude("**/ProfileCreationPersistenceTest.class")
 }
