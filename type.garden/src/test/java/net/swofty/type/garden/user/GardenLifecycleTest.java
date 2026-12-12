@@ -152,6 +152,61 @@ class GardenLifecycleTest {
         }
     }
 
+    @Test void blocksSaveAndReloadOnlyInTheirOwnProfileGarden() throws Exception {
+        var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
+        java.nio.file.Files.createDirectories(seed.getParent());
+        java.nio.file.Files.write(seed, net.hollowcube.polar.PolarWriter.write(new net.hollowcube.polar.PolarWorld()));
+        var documents = new java.util.concurrent.ConcurrentHashMap<String, Document>();
+        var codec = com.mongodb.MongoClientSettings.getDefaultCodecRegistry();
+        @SuppressWarnings("unchecked") var collection = (MongoCollection<Document>) Proxy.newProxyInstance(
+                MongoCollection.class.getClassLoader(), new Class<?>[]{MongoCollection.class}, (_, method, args) -> {
+                    String id = ((org.bson.conversions.Bson) args[0]).toBsonDocument(Document.class, codec).getString("_id").getValue();
+                    if (method.getName().equals("find")) {
+                        return Proxy.newProxyInstance(FindIterable.class.getClassLoader(), new Class<?>[]{FindIterable.class},
+                                (_, find, _) -> {
+                                    if (find.getName().equals("first")) return documents.get(id);
+                                    throw new UnsupportedOperationException(find.toString());
+                                });
+                    }
+                    if (method.getName().equals("updateOne")) {
+                        var update = ((org.bson.conversions.Bson) args[1]).toBsonDocument(Document.class, codec);
+                        var values = Document.parse(update.getDocument("$set").toJson());
+                        documents.computeIfAbsent(id, _ -> new Document("_id", id)).putAll(values);
+                        return null;
+                    }
+                    throw new UnsupportedOperationException(method.toString());
+                });
+        GardenDatabase.collection = collection;
+        var firstId = UUID.randomUUID();
+        var secondId = UUID.randomUUID();
+        var first = new SkyBlockGarden(firstId);
+        var second = new SkyBlockGarden(secondId);
+        try {
+            var firstInstance = first.getSharedInstance().get(10, TimeUnit.SECONDS);
+            var secondInstance = second.getSharedInstance().get(10, TimeUnit.SECONDS);
+            firstInstance.loadChunk(0, 0).get(5, TimeUnit.SECONDS);
+            secondInstance.loadChunk(0, 0).get(5, TimeUnit.SECONDS);
+            firstInstance.setBlock(0, 80, 0, net.minestom.server.instance.block.Block.DIAMOND_BLOCK);
+            secondInstance.setBlock(0, 80, 0, net.minestom.server.instance.block.Block.EMERALD_BLOCK);
+            first.runVacantCheck();
+            second.runVacantCheck();
+            assertEquals(java.util.Set.of(firstId.toString(), secondId.toString()), documents.keySet());
+            assertNotEquals(documents.get(firstId.toString()).get("polar_blob"), documents.get(secondId.toString()).get("polar_blob"));
+            assertTrue(documents.get(firstId.toString()).getLong("last_saved") > 0);
+            var restoredFirst = first.getSharedInstance().get(10, TimeUnit.SECONDS);
+            var restoredSecond = second.getSharedInstance().get(10, TimeUnit.SECONDS);
+            restoredFirst.loadChunk(0, 0).get(5, TimeUnit.SECONDS);
+            restoredSecond.loadChunk(0, 0).get(5, TimeUnit.SECONDS);
+            assertEquals(net.minestom.server.instance.block.Block.DIAMOND_BLOCK, restoredFirst.getBlock(0, 80, 0));
+            assertEquals(net.minestom.server.instance.block.Block.EMERALD_BLOCK, restoredSecond.getBlock(0, 80, 0));
+        } finally {
+            first.runVacantCheck();
+            second.runVacantCheck();
+            GardenDatabase.collection = emptyCollection();
+            java.nio.file.Files.deleteIfExists(seed);
+        }
+    }
+
     private static final class ArrivingPlayer extends net.swofty.type.skyblockgeneric.user.SkyBlockPlayer {
         private final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
         private final java.util.concurrent.CompletableFuture<Void> arrival = new java.util.concurrent.CompletableFuture<>();

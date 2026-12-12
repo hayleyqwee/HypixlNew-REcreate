@@ -15,6 +15,8 @@
 
 ## Обязательный цикл
 
+13.12 · BASE-02.06 · DONE (миры Garden): GardenLifecycleTest.java — два настоящих Minestom/Polar мира получают diamond/emerald block в одинаковых координатах; сохранение через GardenDatabase создаёт отдельные документы по profile UUID. После выгрузки и повторного чтения каждый мир восстанавливает свой блок. MongoCollection заменена in-memory fixture, Polar serialization настоящая. Garden tests 5/5; Garden/SkyBlock test + loader:shadowJar BUILD SUCCESSFUL. Production не менялась, startup mini17J ранее подтверждён. Полный клиентский обход и реальный Mongo restart ещё не подтверждены.
+
 13.12 · BASE-02.06 · DONE (данные Garden): ProfileRedisPersistenceTest.java — реальный DataAPI/Redis, отдельные JVM записи/чтения. Первый профиль: copper 250, compost 12, tickets 9, участок 1 открыт; второй: copper 70, compost 2, tickets 3, участок закрыт. До изменений второй имел нулевые значения. Обе фазы 1/1, полный Garden/SkyBlock test + loader:shadowJar BUILD SUCCESSFUL. Временный Redis остановлен. Код игры не менялся, startup mini17J ранее подтверждён. Следующий шаг: независимые блоки миров Garden.
 
 13.12 · BASE-02.06 · DONE (отказ прибытия): GardenLifecycleTest.java параметризован успешным и отклонённым setInstance. В обоих случаях target сохраняется до окончания transfer, затем pendingArrivals освобождается и пустой мир выгружается; ошибка передаётся вызывающему switch. Garden 4/4, полный Garden/SkyBlock test + loader:shadowJar BUILD SUCCESSFUL. Production не менялась, startup той же реализации mini17J подтверждён. Следующий шаг: раздельное сохранение Garden core/компостера/персональных данных через два профиля.
