@@ -21,6 +21,7 @@ import static org.junit.jupiter.api.Assertions.*;
 class ProfileCreationPersistenceTest {
     private Object previousAccount;
     private Object previousProfile;
+    private Object previousPool;
     private volatile UUID linkedProfile;
     private final java.util.Set<UUID> releasedLinks = ConcurrentHashMap.newKeySet();
     private volatile boolean rejectNewProfileFlush;
@@ -60,8 +61,17 @@ class ProfileCreationPersistenceTest {
                 });
         previousAccount = field("account").get(null);
         previousProfile = field("profile").get(null);
+        previousPool = field("pool").get(null);
         field("account").set(null, api);
         field("profile").set(null, api);
+        field("pool").set(null, new redis.clients.jedis.JedisPool() {
+            @Override public redis.clients.jedis.Jedis getResource() {
+                return new redis.clients.jedis.Jedis() {
+                    @Override public String hget(String key, String name) { return null; }
+                    @Override public void close() {}
+                };
+            }
+        });
     }
 
     @AfterEach void restoreStorage() throws Exception {
@@ -69,6 +79,7 @@ class ProfileCreationPersistenceTest {
         DataWriteQueue.drainAll();
         field("account").set(null, previousAccount);
         field("profile").set(null, previousProfile);
+        field("pool").set(null, previousPool);
     }
 
     @Test void failedCreationReleasesItsCoopLinkAndKeepsTheSelectedProfile() throws Exception {
@@ -278,12 +289,20 @@ class ProfileCreationPersistenceTest {
         }
     }
 
-    @Test void realDomainAppliesInventoryAndClearsEffectsWhenChangingProfile() throws Exception {
+    @Test void realDomainSwitchesInventoryAndEffectsAndPersistsBothProfiles() throws Exception {
+        var createdSwitch = new java.util.concurrent.CountDownLatch(1);
         var previousLoader = net.swofty.type.generic.HypixelConst.getTypeLoader();
+        var tablist = new net.swofty.type.generic.tab.TablistManager() {
+            @Override public java.util.List<net.swofty.type.generic.tab.TablistModule> getModules() { return java.util.List.of(); }
+        };
         net.swofty.type.generic.HypixelConst.setTypeLoader((net.swofty.type.generic.HypixelTypeLoader) Proxy.newProxyInstance(
                 net.swofty.type.generic.HypixelTypeLoader.class.getClassLoader(),
                 new Class<?>[]{net.swofty.type.generic.HypixelTypeLoader.class},
-                (_, method, _) -> method.getName().equals("getType") ? net.swofty.commons.ServerType.SKYBLOCK_HUB : null));
+                (_, method, _) -> switch (method.getName()) {
+                    case "getType" -> net.swofty.commons.ServerType.SKYBLOCK_HUB;
+                    case "getTablistManager" -> tablist;
+                    default -> null;
+                }));
         for (var file : net.swofty.commons.YamlFileUtils.getYamlFiles(java.nio.file.Path.of("configuration/skyblock/items").toFile())) {
             @SuppressWarnings("unchecked") var entries = (java.util.List<Map<String, Object>>) net.swofty.commons.YamlFileUtils.loadYaml(file).get("items");
             for (var entry : entries) net.swofty.type.skyblockgeneric.item.ItemConfigParser.parseItem(entry).register();
@@ -301,13 +320,25 @@ class ProfileCreationPersistenceTest {
             @Override public java.util.Optional<net.swofty.type.generic.data.HypixelDataHandler> getOptionalDataHandler() {
                 return java.util.Optional.of(account);
             }
-            @Override public boolean isOnline() { return false; }
+            @Override public boolean isOnline() { return true; }
+            @Override public void sendMessage(String message) {
+                if (message.contains("Successfully switched profile") && getProfiles().getProfiles().size() == 3) {
+                    createdSwitch.countDown();
+                }
+            }
         };
+        var registered = net.swofty.type.generic.data.domain.PlayerDataService.class.getDeclaredField("registered");
+        registered.setAccessible(true);
+        @SuppressWarnings("unchecked") var domains = (java.util.List<Object>) registered.get(null);
+        var domain = new SkyBlockDomain();
+        domains.add(0, domain);
+        var islands = new java.util.ArrayList<UUID>();
         try {
             var first = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), UUID.randomUUID());
             var second = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), UUID.randomUUID());
             for (var handler : java.util.List.of(first, second)) {
                 handler.get(SkyBlockDataHandler.Data.ISLAND_UUID).deserializeValue("\"" + handler.getCurrentProfileId() + "\"");
+                islands.add(handler.getCurrentProfileId());
             }
             first.get(SkyBlockDataHandler.Data.INVENTORY, net.swofty.type.skyblockgeneric.data.datapoints.DatapointInventory.class)
                     .getValue().getItems().put(0, new net.swofty.type.skyblockgeneric.item.SkyBlockItem(
@@ -315,32 +346,76 @@ class ProfileCreationPersistenceTest {
             first.get(SkyBlockDataHandler.Data.GOD_POTION_EXPIRATION_DATE).deserializeValue(Long.toString(System.currentTimeMillis() + 60000));
             first.get(SkyBlockDataHandler.Data.BOOSTER_COOKIE_EXPIRATION_DATE).deserializeValue(Long.toString(System.currentTimeMillis() + 60000));
             first.get(SkyBlockDataHandler.Data.BITS).deserializeValue("4800");
-            var domain = new SkyBlockDomain();
+            first.saveToApi();
+            second.saveToApi();
             var profiles = new UserDatabase(player.getUuid()).getProfiles();
             profiles.addProfile(first.getCurrentProfileId());
             profiles.addProfile(second.getCurrentProfileId());
             profiles.setCurrentlySelected(first.getCurrentProfileId());
             new UserDatabase(player.getUuid()).saveProfiles(profiles);
-            net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), first);
+            domain.load(player.getUuid());
+            domain.attach(player);
             domain.applyToPlayer(player);
+            assertEquals(first.getCurrentProfileId(), player.getSkyBlockIsland().getIslandID());
             assertEquals(net.minestom.server.item.Material.DIAMOND, player.getInventory().getItemStack(0).material());
             assertEquals(3, player.getInventory().getItemStack(0).amount());
             assertFalse(player.getActiveEffects().isEmpty());
             assertFalse(player.getStatistics().getDisplayableActiveEffects().isEmpty());
             assertEquals(4800, player.getBits());
-            player.getInventory().clear();
-            profiles.setCurrentlySelected(second.getCurrentProfileId());
-            new UserDatabase(player.getUuid()).saveProfiles(profiles);
-            net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), second);
-            domain.applyToPlayer(player);
+            assertEquals(ProfileSwitcher.Result.SWITCHED, ProfileSwitcher.switchTo(player, second.getCurrentProfileId())
+                    .get(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(second.getCurrentProfileId(), player.getSkyblockDataHandler().getCurrentProfileId());
+            assertEquals(second.getCurrentProfileId(), player.getSkyBlockIsland().getIslandID());
             assertTrue(player.getInventory().getItemStack(0).isAir());
             assertTrue(player.getActiveEffects().isEmpty());
             assertTrue(player.getStatistics().getDisplayableActiveEffects().isEmpty());
             assertEquals(0, player.getBits());
             assertFalse(player.isBoosterCookieActive());
             assertFalse(player.isAllowFlying());
+            player.getInventory().setItemStack(0, new net.swofty.type.skyblockgeneric.item.SkyBlockItem(
+                    net.swofty.commons.skyblock.item.ItemType.EMERALD, 5).getItemStack());
+            player.setCoins(456);
+            assertEquals(ProfileSwitcher.Result.SWITCHED, ProfileSwitcher.switchTo(player, first.getCurrentProfileId())
+                    .get(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(first.getCurrentProfileId(), new UserDatabase(player.getUuid()).getProfiles().getCurrentlySelected());
+            assertEquals(net.minestom.server.item.Material.DIAMOND, player.getInventory().getItemStack(0).material());
+            assertEquals(3, player.getInventory().getItemStack(0).amount());
+            assertEquals(4800, player.getBits());
+            assertTrue(player.isBoosterCookieActive());
+            assertFalse(player.getActiveEffects().isEmpty());
+            assertFalse(player.isDataTransitioning());
+            second.loadFromApi();
+            assertEquals(456.0, second.get(SkyBlockDataHandler.Data.COINS).getValue());
+            var secondInventory = second.get(SkyBlockDataHandler.Data.INVENTORY,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointInventory.class).getValue();
+            var savedItem = new net.swofty.type.skyblockgeneric.item.SkyBlockItem(secondInventory.getItems().get(0));
+            assertEquals(net.swofty.commons.skyblock.item.ItemType.EMERALD, savedItem.getAttributeHandler().getPotentialType());
+            assertEquals(5, savedItem.getAmount());
+            assertEquals(0, second.get(SkyBlockDataHandler.Data.BITS).getValue());
+            player.openView(new net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.profiles.GUIProfileCreate(
+                    net.swofty.type.skyblockgeneric.user.ProfileMode.IRONMAN));
+            var click = new net.minestom.server.event.inventory.InventoryPreClickEvent(
+                    player.getOpenInventory(), player, new net.minestom.server.inventory.click.Click.Left(11));
+            new net.swofty.type.generic.gui.v2.event.ActionInventoryPreClick().onActionPlayerInventoryPreClick(click);
+            assertTrue(createdSwitch.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            var createdProfiles = new UserDatabase(player.getUuid()).getProfiles();
+            UUID createdId = createdProfiles.getCurrentlySelected();
+            islands.add(createdId);
+            assertEquals(3, createdProfiles.getProfiles().size());
+            assertNotEquals(first.getCurrentProfileId(), createdId);
+            assertNotEquals(second.getCurrentProfileId(), createdId);
+            assertEquals(createdId, player.getSkyblockDataHandler().getCurrentProfileId());
+            assertEquals(createdId, player.getSkyBlockIsland().getIslandID());
+            assertEquals(net.swofty.type.skyblockgeneric.user.ProfileMode.IRONMAN, player.getProfileMode());
+            assertTrue(player.getInventory().getItemStack(0).isAir());
+            assertEquals(0, player.getCoins());
+            assertEquals(0, player.getBits());
+            assertTrue(player.getActiveEffects().isEmpty());
         } finally {
-            net.swofty.type.generic.data.domain.PlayerDataService.evict(SkyBlockDomain.KEY, player.getUuid());
+            domain.cleanup(player);
+            domain.unload(player.getUuid());
+            domains.removeIf(candidate -> candidate == domain);
+            islands.forEach(net.swofty.type.skyblockgeneric.user.island.SkyBlockIsland::discard);
             net.swofty.type.generic.HypixelConst.setTypeLoader(previousLoader);
         }
     }
