@@ -362,6 +362,19 @@ class ProfileCreationPersistenceTest {
             assertFalse(player.getActiveEffects().isEmpty());
             assertFalse(player.getStatistics().getDisplayableActiveEffects().isEmpty());
             assertEquals(4800, player.getBits());
+            var firstPet = new net.swofty.type.skyblockgeneric.item.SkyBlockItem(net.swofty.commons.skyblock.item.ItemType.BEE_PET);
+            player.getPetData().addPet(firstPet);
+            player.getPetData().setEnabled(firstPet, true);
+            var firstPetId = firstPet.getAttributeHandler().getUniqueTrackedID();
+            net.swofty.type.skyblockgeneric.mission.MissionData.registerMission(
+                    net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionTalkToBlacksmith.class);
+            net.swofty.type.skyblockgeneric.mission.MissionData.registerMission(
+                    net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionMineCoal.class);
+            net.swofty.type.skyblockgeneric.levels.SkyBlockLevelCause.initializeCauses();
+            player.getMissionData().startMission(net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionTalkToBlacksmith.class);
+            player.getMissionData().endMission(net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionTalkToBlacksmith.class);
+            player.getMissionData().getMission("mission_mine_coal").getKey().setMissionProgress(4);
+            player.getMissionData().getMission("mission_mine_coal").getKey().getCustomData().put("checkpoint", 7);
             assertEquals(ProfileSwitcher.Result.SWITCHED, ProfileSwitcher.switchTo(player, second.getCurrentProfileId())
                     .get(10, java.util.concurrent.TimeUnit.SECONDS));
             assertEquals(second.getCurrentProfileId(), player.getSkyblockDataHandler().getCurrentProfileId());
@@ -372,6 +385,18 @@ class ProfileCreationPersistenceTest {
             assertEquals(0, player.getBits());
             assertFalse(player.isBoosterCookieActive());
             assertFalse(player.isAllowFlying());
+            assertTrue(player.getPetData().getPetsMap().isEmpty());
+            assertNull(player.getPetData().getEnabledPet());
+            assertNull(player.getMissionData().getMission("mission_mine_coal"));
+            assertFalse(player.getMissionData().hasCompleted("talk_to_blacksmith"));
+            var secondPet = new net.swofty.type.skyblockgeneric.item.SkyBlockItem(net.swofty.commons.skyblock.item.ItemType.BEE_PET);
+            secondPet.getAttributeHandler().setRarity(net.swofty.commons.skyblock.item.Rarity.EPIC);
+            secondPet.getAttributeHandler().getPetData().setLevel(50, net.swofty.commons.skyblock.item.Rarity.EPIC);
+            player.getPetData().addPet(secondPet);
+            player.getPetData().setEnabled(secondPet, true);
+            var secondPetId = secondPet.getAttributeHandler().getUniqueTrackedID();
+            player.getMissionData().startMission(net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionMineCoal.class);
+            player.getMissionData().getMission("mission_mine_coal").getKey().setMissionProgress(1);
             player.getInventory().setItemStack(0, new net.swofty.type.skyblockgeneric.item.SkyBlockItem(
                     net.swofty.commons.skyblock.item.ItemType.EMERALD, 5).getItemStack());
             player.setCoins(456);
@@ -384,6 +409,12 @@ class ProfileCreationPersistenceTest {
             assertTrue(player.isBoosterCookieActive());
             assertFalse(player.getActiveEffects().isEmpty());
             assertFalse(player.isDataTransitioning());
+            assertEquals(1, player.getPetData().getPetsMap().size());
+            assertEquals(firstPetId, player.getPetData().getEnabledPet().getAttributeHandler().getUniqueTrackedID());
+            assertTrue(player.getMissionData().hasCompleted("talk_to_blacksmith"));
+            assertEquals(4, player.getMissionData().getMission("mission_mine_coal").getKey().getMissionProgress());
+            assertEquals(7, player.getMissionData().getMission("mission_mine_coal").getKey().getCustomData().get("checkpoint"));
+            assertSame(player, player.getMissionData().getSkyBlockPlayer());
             second.loadFromApi();
             assertEquals(456.0, second.get(SkyBlockDataHandler.Data.COINS).getValue());
             var secondInventory = second.get(SkyBlockDataHandler.Data.INVENTORY,
@@ -392,6 +423,17 @@ class ProfileCreationPersistenceTest {
             assertEquals(net.swofty.commons.skyblock.item.ItemType.EMERALD, savedItem.getAttributeHandler().getPotentialType());
             assertEquals(5, savedItem.getAmount());
             assertEquals(0, second.get(SkyBlockDataHandler.Data.BITS).getValue());
+            var savedPets = second.get(SkyBlockDataHandler.Data.PET_DATA,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointPetData.class).getValue();
+            assertEquals(1, savedPets.getPetsMap().size());
+            assertEquals(secondPetId, savedPets.getEnabledPet().getAttributeHandler().getUniqueTrackedID());
+            assertNotEquals(firstPetId, secondPetId);
+            assertEquals(50, savedPets.getEnabledPet().getAttributeHandler().getPetData()
+                    .getAsLevel(net.swofty.commons.skyblock.item.Rarity.EPIC));
+            var savedMissions = second.get(SkyBlockDataHandler.Data.MISSION_DATA,
+                    net.swofty.type.skyblockgeneric.data.datapoints.DatapointMissionData.class).getValue();
+            assertEquals(1, savedMissions.getMission("mission_mine_coal").getKey().getMissionProgress());
+            assertFalse(savedMissions.hasCompleted("talk_to_blacksmith"));
             player.openView(new net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.profiles.GUIProfileCreate(
                     net.swofty.type.skyblockgeneric.user.ProfileMode.IRONMAN));
             var click = new net.minestom.server.event.inventory.InventoryPreClickEvent(
@@ -411,6 +453,9 @@ class ProfileCreationPersistenceTest {
             assertEquals(0, player.getCoins());
             assertEquals(0, player.getBits());
             assertTrue(player.getActiveEffects().isEmpty());
+            assertTrue(player.getPetData().getPetsMap().isEmpty());
+            assertTrue(player.getMissionData().getActiveMissions().isEmpty());
+            assertTrue(player.getMissionData().getCompletedMissions().isEmpty());
         } finally {
             domain.cleanup(player);
             domain.unload(player.getUuid());
