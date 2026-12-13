@@ -1,6 +1,5 @@
 package net.swofty.type.skyblockgeneric.mission.missions;
 
-import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.skyblockgeneric.event.custom.CustomBlockBreakEvent;
 import net.swofty.type.skyblockgeneric.mission.MissionData;
@@ -26,17 +25,6 @@ public class MissionBreakLog extends SkyBlockMission {
 
         data.setSkyBlockPlayer(event.getPlayer());
         data.endMission(MissionBreakLog.class);
-    }
-
-    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = true, isAsync = true, phase = EventPhase.GAMEPLAY)
-    public void startMission(PlayerSpawnEvent event) {
-        if (!event.isFirstSpawn()) return;
-        MissionData data = ((SkyBlockPlayer) event.getPlayer()).getMissionData();
-
-        if (data.isCurrentlyActive(MissionBreakLog.class) || data.hasCompleted(MissionBreakLog.class)) return;
-
-        data.setSkyBlockPlayer(((SkyBlockPlayer) event.getPlayer()));
-        data.startMission(MissionBreakLog.class);
     }
 
     @Override

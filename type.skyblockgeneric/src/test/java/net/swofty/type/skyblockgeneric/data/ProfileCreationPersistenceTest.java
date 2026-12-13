@@ -12,6 +12,9 @@ import net.swofty.commons.data.SwoftyData;
 import net.swofty.commons.skyblock.item.attribute.ItemAttribute;
 import net.swofty.type.generic.data.DataWriteQueue;
 import net.swofty.type.generic.data.mongodb.UserDatabase;
+import net.swofty.type.skyblockgeneric.mission.MissionData;
+import net.swofty.type.skyblockgeneric.mission.missions.MissionBreakLog;
+import net.swofty.type.skyblockgeneric.mission.missions.MissionCraftWorkbench;
 import org.junit.jupiter.api.*;
 
 import java.lang.reflect.Field;
@@ -367,6 +370,8 @@ class ProfileCreationPersistenceTest {
             new UserDatabase(player.getUuid()).saveProfiles(profiles);
             domain.load(player.getUuid());
             domain.attach(player);
+            MissionData.registerMission(MissionBreakLog.class);
+            MissionData.registerMission(MissionCraftWorkbench.class);
             domain.applyToPlayer(player);
             assertEquals(first.getCurrentProfileId(), player.getSkyBlockIsland().getIslandID());
             assertEquals(net.minestom.server.item.Material.DIAMOND, player.getInventory().getItemStack(0).material());
@@ -383,6 +388,9 @@ class ProfileCreationPersistenceTest {
             net.swofty.type.skyblockgeneric.mission.MissionData.registerMission(
                     net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionMineCoal.class);
             net.swofty.type.skyblockgeneric.levels.SkyBlockLevelCause.initializeCauses();
+            assertTrue(player.getMissionData().isCurrentlyActive("break_log"));
+            player.getMissionData().endMission(MissionBreakLog.class);
+            assertTrue(player.getMissionData().isCurrentlyActive("craft_workbench"));
             player.getMissionData().startMission(net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionTalkToBlacksmith.class);
             player.getMissionData().endMission(net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionTalkToBlacksmith.class);
             player.getMissionData().getMission("mission_mine_coal").getKey().setMissionProgress(4);
@@ -403,6 +411,8 @@ class ProfileCreationPersistenceTest {
             assertTrue(player.getPetData().getPetsMap().isEmpty());
             assertNull(player.getPetData().getEnabledPet());
             assertNull(player.getMissionData().getMission("mission_mine_coal"));
+            assertTrue(player.getMissionData().isCurrentlyActive("break_log"));
+            assertNull(player.getMissionData().getMission("craft_workbench"));
             assertFalse(player.getMissionData().hasCompleted("talk_to_blacksmith"));
             var secondPet = new net.swofty.type.skyblockgeneric.item.SkyBlockItem(net.swofty.commons.skyblock.item.ItemType.BEE_PET);
             secondPet.getAttributeHandler().setRarity(net.swofty.commons.skyblock.item.Rarity.EPIC);
@@ -427,6 +437,9 @@ class ProfileCreationPersistenceTest {
             assertEquals(1, player.getPetData().getPetsMap().size());
             assertEquals(firstPetId, player.getPetData().getEnabledPet().getAttributeHandler().getUniqueTrackedID());
             assertTrue(player.getMissionData().hasCompleted("talk_to_blacksmith"));
+            assertTrue(player.getMissionData().hasCompleted("break_log"));
+            assertFalse(player.getMissionData().isCurrentlyActive("break_log"));
+            assertTrue(player.getMissionData().isCurrentlyActive("craft_workbench"));
             assertEquals(4, player.getMissionData().getMission("mission_mine_coal").getKey().getMissionProgress());
             assertEquals(7, player.getMissionData().getMission("mission_mine_coal").getKey().getCustomData().get("checkpoint"));
             assertSame(player, player.getMissionData().getSkyBlockPlayer());
@@ -469,7 +482,8 @@ class ProfileCreationPersistenceTest {
             assertEquals(0, player.getBits());
             assertTrue(player.getActiveEffects().isEmpty());
             assertTrue(player.getPetData().getPetsMap().isEmpty());
-            assertTrue(player.getMissionData().getActiveMissions().isEmpty());
+            assertEquals(1, player.getMissionData().getActiveMissions().size());
+            assertTrue(player.getMissionData().isCurrentlyActive("break_log"));
             assertTrue(player.getMissionData().getCompletedMissions().isEmpty());
         } finally {
             domain.cleanup(player);

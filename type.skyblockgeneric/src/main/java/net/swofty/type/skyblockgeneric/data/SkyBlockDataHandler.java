@@ -76,6 +76,7 @@ import net.swofty.type.skyblockgeneric.item.updater.NonPlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemOrigin;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.mission.MissionData;
+import net.swofty.type.skyblockgeneric.mission.missions.MissionBreakLog;
 import net.swofty.type.skyblockgeneric.skill.SkillCategories;
 import net.swofty.type.skyblockgeneric.user.SkyBlockInventory;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
@@ -421,6 +422,9 @@ public class SkyBlockDataHandler extends DataHandler {
                 (player, datapoint) -> {
                     MissionData data = (MissionData) datapoint.getValue();
                     data.setSkyBlockPlayer(player);
+                    if (data.getMission(MissionBreakLog.class) == null) {
+                        data.startMission(MissionBreakLog.class);
+                    }
                     ((DatapointMissionData) datapoint).setValue(data);
                 }),
 
