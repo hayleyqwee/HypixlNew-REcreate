@@ -1,6 +1,10 @@
 package net.swofty.type.skyblockgeneric.data;
 
+import net.kyori.adventure.bossbar.BossBar;
+import net.kyori.adventure.text.Component;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.network.packet.server.SendablePacket;
+import net.minestom.server.network.packet.server.play.BossBarPacket;
 import net.swofty.DataAPI;
 import net.swofty.PlayerField;
 import net.swofty.LinkedField;
@@ -291,6 +295,7 @@ class ProfileCreationPersistenceTest {
 
     @Test void realDomainSwitchesInventoryAndEffectsAndPersistsBothProfiles() throws Exception {
         var createdSwitch = new java.util.concurrent.CountDownLatch(1);
+        var visibleBars = ConcurrentHashMap.<UUID>newKeySet();
         var previousLoader = net.swofty.type.generic.HypixelConst.getTypeLoader();
         var tablist = new net.swofty.type.generic.tab.TablistManager() {
             @Override public java.util.List<net.swofty.type.generic.tab.TablistModule> getModules() { return java.util.List.of(); }
@@ -310,6 +315,13 @@ class ProfileCreationPersistenceTest {
         var player = new CreationPlayer() {
             private final net.swofty.type.generic.data.HypixelDataHandler account =
                     net.swofty.type.generic.data.HypixelDataHandler.initUserWithDefaultData(getUuid());
+            @Override public void sendPacket(SendablePacket packet) {
+                if (packet instanceof BossBarPacket bar) {
+                    if (bar.action() instanceof BossBarPacket.AddAction) visibleBars.add(bar.uuid());
+                    if (bar.action() instanceof BossBarPacket.RemoveAction) visibleBars.remove(bar.uuid());
+                }
+                super.sendPacket(packet);
+            }
             @Override public SkyBlockDataHandler getSkyblockDataHandler() { return SkyBlockDataHandler.getUser(this); }
             @Override public net.swofty.type.generic.user.categories.Rank getRank() {
                 return net.swofty.type.generic.user.categories.Rank.DEFAULT;
@@ -375,8 +387,11 @@ class ProfileCreationPersistenceTest {
             player.getMissionData().endMission(net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionTalkToBlacksmith.class);
             player.getMissionData().getMission("mission_mine_coal").getKey().setMissionProgress(4);
             player.getMissionData().getMission("mission_mine_coal").getKey().getCustomData().put("checkpoint", 7);
+            player.showBossBar(BossBar.bossBar(Component.text("Mine coal"), 0.4f, BossBar.Color.YELLOW, BossBar.Overlay.PROGRESS));
+            assertEquals(1, visibleBars.size());
             assertEquals(ProfileSwitcher.Result.SWITCHED, ProfileSwitcher.switchTo(player, second.getCurrentProfileId())
                     .get(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertTrue(visibleBars.isEmpty(), "The client must receive a removal for the old profile's objective");
             assertEquals(second.getCurrentProfileId(), player.getSkyblockDataHandler().getCurrentProfileId());
             assertEquals(second.getCurrentProfileId(), player.getSkyBlockIsland().getIslandID());
             assertTrue(player.getInventory().getItemStack(0).isAir());

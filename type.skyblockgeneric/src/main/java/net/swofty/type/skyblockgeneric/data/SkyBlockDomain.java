@@ -202,7 +202,8 @@ public final class SkyBlockDomain implements PlayerDataDomain<SkyBlockDataHandle
             player.health = player.getMaxHealth();
             player.sendPacket(new UpdateHealthPacket((player.health / player.getMaxHealth()) * 20, 20, 20));
 
-            MinecraftServer.getBossBarManager().removeAllBossBars(player);
+            // Minestom's bulk removal drops viewers without sending a removal packet to the connected client.
+            MinecraftServer.getBossBarManager().getPlayerBossBars(player).forEach(player::hideBossBar);
             MathUtility.delay(() -> {
                 if (!player.isOnline()) return;
                 player.getPetData().updatePetEntityImpl(player);
