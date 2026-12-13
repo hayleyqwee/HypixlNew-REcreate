@@ -23,6 +23,7 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class DatapointPetData extends SkyBlockDatapoint<DatapointPetData.UserPetData> {
     private static final Serializer serializer = new Serializer<UserPetData>() {
@@ -73,7 +74,7 @@ public class DatapointPetData extends SkyBlockDatapoint<DatapointPetData.UserPet
         private HashMap<SkyBlockItem, Boolean> petsMap;
         private PetEntityImpl enabledPetEntityImpl = null;
         @Getter(AccessLevel.NONE)
-        private final transient Map<SkyBlockItem, List<PetAbility>> abilities = new HashMap<>();
+        private final transient Map<SkyBlockItem, List<PetAbility>> abilities = new ConcurrentHashMap<>();
 
         public UserPetData() {
             this.petsMap = new HashMap<>();

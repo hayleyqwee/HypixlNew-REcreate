@@ -9,9 +9,13 @@ import net.swofty.DataAPI;
 import net.swofty.PlayerField;
 import net.swofty.LinkedField;
 import net.swofty.commons.data.SwoftyData;
+import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.commons.skyblock.item.attribute.ItemAttribute;
 import net.swofty.type.generic.data.DataWriteQueue;
 import net.swofty.type.generic.data.mongodb.UserDatabase;
+import net.swofty.type.skyblockgeneric.data.datapoints.DatapointPetData;
+import net.swofty.type.skyblockgeneric.item.ItemConfigParser;
+import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.mission.MissionData;
 import net.swofty.type.skyblockgeneric.mission.missions.MissionBreakLog;
 import net.swofty.type.skyblockgeneric.mission.missions.MissionCraftWorkbench;
@@ -22,6 +26,10 @@ import java.lang.reflect.Proxy;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.CyclicBarrier;
+import java.util.concurrent.Executors;
+import java.util.concurrent.TimeUnit;
+import java.util.stream.IntStream;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -293,6 +301,27 @@ class ProfileCreationPersistenceTest {
             if (data != SkyBlockDataHandler.Data.ISLAND_UUID) {
                 assertEquals(one.get(data).getSerializedValue(), two.get(data).getSerializedValue(), data.getKey());
             }
+        }
+    }
+
+    @Test void concurrentProfileStatsShareTheSamePetAbilities() throws Exception {
+        var file = java.nio.file.Path.of("configuration/skyblock/items/pets.yml").toFile();
+        @SuppressWarnings("unchecked") var entries = (java.util.List<Map<String, Object>>) net.swofty.commons.YamlFileUtils.loadYaml(file).get("items");
+        var fish = ItemType.FLYING_FISH_PET;
+        ItemConfigParser.parseItem(entries.stream().filter(e -> fish.name().equals(e.get("id"))).findFirst().orElseThrow()).register();
+        var pet = new SkyBlockItem(fish);
+        var pets = new DatapointPetData.UserPetData();
+        pets.addPet(pet);
+        pets.setEnabled(fish, true);
+        var readers = new CyclicBarrier(8);
+        try (var executor = Executors.newVirtualThreadPerTaskExecutor()) {
+            var results = IntStream.range(0, readers.getParties()).mapToObj(_ -> executor.submit(() -> {
+                readers.await(5, TimeUnit.SECONDS);
+                return pets.getAbilities(pet);
+            })).toList();
+            var abilities = results.getFirst().get(10, TimeUnit.SECONDS);
+            assertFalse(abilities.isEmpty());
+            for (var result : results) assertSame(abilities, result.get(10, TimeUnit.SECONDS));
         }
     }
 
