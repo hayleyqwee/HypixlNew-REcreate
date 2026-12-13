@@ -33,12 +33,14 @@ class GardenMongoPersistenceTest {
     }
 
     @AfterAll static void stop() throws Exception {
+        if ("shutdown-write".equals(System.getProperty("gardenFixturePhase"))) return;
         if (client != null) client.close();
         GardenLifecycleTest.stop();
     }
 
     @Test void separateProfileWorldsSurviveProcessAndDatabaseRestart() throws Exception {
-        boolean writing = "write".equals(System.getProperty("gardenFixturePhase"));
+        boolean shutdownWrite = "shutdown-write".equals(System.getProperty("gardenFixturePhase"));
+        boolean writing = shutdownWrite || "write".equals(System.getProperty("gardenFixturePhase"));
         var seed = GardenAssetRegistry.getGardenSeed();
         if (writing) {
             assertFalse(new GardenDatabase(FIRST.toString()).exists());
@@ -61,6 +63,12 @@ class GardenMongoPersistenceTest {
             }
             assertEquals(Block.DIAMOND_BLOCK, firstWorld.getBlock(0, 80, 0));
             assertEquals(Block.EMERALD_BLOCK, secondWorld.getBlock(0, 80, 0));
+            if (shutdownWrite) {
+                assertFalse(new GardenDatabase(FIRST.toString()).exists());
+                assertFalse(new GardenDatabase(SECOND.toString()).exists());
+                SkyBlockGarden.runVacantLoop(net.minestom.server.timer.Scheduler.newScheduler());
+                return;
+            }
             first.runVacantCheck();
             second.runVacantCheck();
             assertNull(first.getGardenInstance());
@@ -72,8 +80,10 @@ class GardenMongoPersistenceTest {
             assertEquals(SkyBlockGarden.CURRENT_GARDEN_VERSION, firstDocument.getInteger("version"));
             assertNotEquals(firstDocument.get("polar_blob"), secondDocument.get("polar_blob"));
         } finally {
-            first.runVacantCheck();
-            second.runVacantCheck();
+            if (!shutdownWrite) {
+                first.runVacantCheck();
+                second.runVacantCheck();
+            }
             Files.deleteIfExists(seed);
         }
     }

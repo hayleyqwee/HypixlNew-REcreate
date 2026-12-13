@@ -60,3 +60,14 @@ val gardenMongoReadTest by tasks.registering(Test::class) {
     mustRunAfter(gardenMongoWriteTest)
     outputs.upToDateWhen { false }
 }
+
+val gardenMongoShutdownWriteTest by tasks.registering(Test::class) {
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = layout.buildDirectory.dir("garden-mongo-fixture").get().asFile
+    doFirst { workingDir.mkdirs() }
+    useJUnitPlatform()
+    filter.includeTestsMatching("*GardenMongoPersistenceTest")
+    systemProperty("gardenFixturePhase", "shutdown-write")
+    outputs.upToDateWhen { false }
+}
