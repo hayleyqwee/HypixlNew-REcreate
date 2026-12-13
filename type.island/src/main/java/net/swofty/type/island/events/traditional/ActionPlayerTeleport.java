@@ -1,13 +1,12 @@
 package net.swofty.type.island.events.traditional;
 
 import net.minestom.server.event.player.PlayerSpawnEvent;
-import net.minestom.server.instance.SharedInstance;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.generic.event.HypixelEventClass;
 import net.swofty.type.generic.event.phase.EventPhase;
 import net.swofty.type.generic.event.phase.PhasedEvent;
-import net.swofty.type.generic.user.flow.PlayerFlow;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import org.tinylog.Logger;
 
 public class ActionPlayerTeleport implements HypixelEventClass {
 
@@ -17,10 +16,9 @@ public class ActionPlayerTeleport implements HypixelEventClass {
 
         if (!event.isFirstSpawn()) return;
 
-        PlayerFlow.run(player, "island-instance/load-and-teleport", () -> {
-            SharedInstance instance = player.getSkyBlockIsland().getSharedInstance().join();
-            player.setInstance(instance, player.getRespawnPoint());
-            player.teleport(player.getRespawnPoint());
+        player.getSkyBlockIsland().teleport(player).exceptionally(throwable -> {
+            Logger.error(throwable, "Failed to enter island for {}", player.getUuid());
+            return null;
         });
     }
 }

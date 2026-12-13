@@ -5,6 +5,7 @@ import net.hollowcube.polar.PolarWriter;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.world.DimensionType;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.player.GameProfile;
@@ -15,6 +16,7 @@ import net.swofty.type.generic.HypixelTypeLoader;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.skyblockgeneric.block.attribute.BlockAttribute;
 import net.swofty.type.skyblockgeneric.chest.SingleChest;
+import net.swofty.type.island.events.traditional.ActionPlayerTeleport;
 import net.swofty.type.island.lifecycle.*;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
@@ -106,6 +108,35 @@ class IslandLifecycleTest {
         release.countDown();
         assertSame(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
         island.runVacantCheck();
+    }
+
+    @Test void firstSpawnReturnsBeforeIslandLoadAndInstanceTransferFinish() throws Exception {
+        var island = loadingIsland();
+        var player = new ArrivingPlayer();
+        player.setSkyBlockIsland(island);
+        var spawn = new Pos(7.5, 100, 7.5);
+        player.setRespawnPoint(spawn);
+        var initial = MinecraftServer.getInstanceManager().createInstanceContainer();
+        var handler = new ActionPlayerTeleport();
+        try {
+            handler.run(new PlayerSpawnEvent(player, initial, false));
+            assertNull(island.getInstanceLoad());
+            var tick = CompletableFuture.runAsync(() -> handler.run(new PlayerSpawnEvent(player, initial, true)));
+            assertTrue(entered.await(10, TimeUnit.SECONDS));
+            tick.get(2, TimeUnit.SECONDS);
+            release.countDown();
+            assertTrue(player.entered.await(10, TimeUnit.SECONDS));
+            assertFalse(player.teleported.isDone());
+            island.runVacantCheck();
+            assertNotNull(island.getIslandInstance());
+            player.transfer.complete(null);
+            assertEquals(spawn, player.teleported.get(5, TimeUnit.SECONDS));
+        } finally {
+            release.countDown();
+            player.transfer.complete(null);
+            MinecraftServer.getInstanceManager().unregisterInstance(initial);
+            island.runVacantCheck();
+        }
     }
 
     @Test void profileSwitchVacantCheckCannotUnloadTargetIslandDuringArrival() throws Exception {
@@ -361,6 +392,7 @@ class IslandLifecycleTest {
 
     private static final class ArrivingPlayer extends SkyBlockPlayer {
         private final CompletableFuture<Void> transfer = new CompletableFuture<>();
+        private final CompletableFuture<Pos> teleported = new CompletableFuture<>();
         private final CountDownLatch entered = new CountDownLatch(1);
         private ArrivingPlayer() {
             super(new GameProfile(UUID.randomUUID(), "IslandArrival"), new PlayerConnection() {
@@ -373,6 +405,7 @@ class IslandLifecycleTest {
             return transfer;
         }
         @Override public CompletableFuture<Void> teleport(Pos position) {
+            teleported.complete(position);
             return CompletableFuture.completedFuture(null);
         }
     }
