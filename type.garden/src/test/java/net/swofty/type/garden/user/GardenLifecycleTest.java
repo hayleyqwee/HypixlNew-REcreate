@@ -55,11 +55,13 @@ class GardenLifecycleTest {
         var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
         java.nio.file.Files.deleteIfExists(seed);
         var garden = new SkyBlockGarden(UUID.randomUUID());
+        int registeredBefore = MinecraftServer.getInstanceManager().getInstances().size();
         var first = garden.getSharedInstance();
         var failure = assertThrows(ExecutionException.class, () -> first.get(5, TimeUnit.SECONDS));
         assertTrue(failure.getCause().getMessage().contains("Failed to create Garden world"));
         assertFalse(garden.isCreated());
         assertNull(garden.getGardenInstance());
+        assertEquals(registeredBefore, MinecraftServer.getInstanceManager().getInstances().size(), "Failed load must release both registered instances");
         var retry = garden.getSharedInstance();
         assertNotSame(first, retry);
         assertThrows(ExecutionException.class, () -> retry.get(5, TimeUnit.SECONDS));
@@ -230,6 +232,8 @@ class GardenLifecycleTest {
         try {
             var firstInstance = first.getSharedInstance().get(10, TimeUnit.SECONDS);
             var secondInstance = second.getSharedInstance().get(10, TimeUnit.SECONDS);
+            var firstContainer = firstInstance.getInstanceContainer();
+            var secondContainer = secondInstance.getInstanceContainer();
             firstInstance.loadChunk(0, 0).get(5, TimeUnit.SECONDS);
             secondInstance.loadChunk(0, 0).get(5, TimeUnit.SECONDS);
             firstInstance.setBlock(0, 80, 0, net.minestom.server.instance.block.Block.DIAMOND_BLOCK);
@@ -240,6 +244,10 @@ class GardenLifecycleTest {
             assertSame(secondInstance, second.getGardenInstance());
             first.runVacantCheck();
             second.runVacantCheck();
+            assertFalse(MinecraftServer.getInstanceManager().getInstances().contains(firstInstance));
+            assertFalse(MinecraftServer.getInstanceManager().getInstances().contains(firstContainer));
+            assertFalse(MinecraftServer.getInstanceManager().getInstances().contains(secondInstance));
+            assertFalse(MinecraftServer.getInstanceManager().getInstances().contains(secondContainer));
             assertEquals(java.util.Set.of(firstId.toString(), secondId.toString()), documents.keySet());
             assertNotEquals(documents.get(firstId.toString()).get("polar_blob"), documents.get(secondId.toString()).get("polar_blob"));
             assertTrue(documents.get(firstId.toString()).getLong("last_saved") > 0);

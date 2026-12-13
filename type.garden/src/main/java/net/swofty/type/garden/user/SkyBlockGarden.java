@@ -157,7 +157,9 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
                 synchronized (this) {
                     created = false;
                     if (gardenInstance != null) {
-                        gardenInstance.getChunks().forEach(gardenInstance::unloadChunk);
+                        InstanceContainer container = gardenInstance.getInstanceContainer();
+                        manager.unregisterInstance(gardenInstance);
+                        manager.unregisterInstance(container);
                     }
                     gardenInstance = null;
                     world = null;
@@ -179,7 +181,9 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         if (gardenInstance.getPlayers().isEmpty()) {
             save();
             created = false;
-            gardenInstance.getChunks().forEach(gardenInstance::unloadChunk);
+            InstanceContainer container = gardenInstance.getInstanceContainer();
+            MinecraftServer.getInstanceManager().unregisterInstance(gardenInstance);
+            MinecraftServer.getInstanceManager().unregisterInstance(container);
             gardenInstance = null;
             world = null;
             instanceLoad = null;
