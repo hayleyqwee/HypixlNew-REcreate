@@ -39,6 +39,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 
@@ -47,6 +48,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
     public static final int CURRENT_GARDEN_VERSION = 1;
     private static final WorldBuildLimits BUILD_LIMITS = new WorldBuildLimits(-240, 239, -240, 239);
     private static final Map<UUID, SkyBlockGarden> LOADED_GARDENS = new ConcurrentHashMap<>();
+    private static final AtomicBoolean SHUTDOWN_HOOK_REGISTERED = new AtomicBoolean();
 
     private final GardenDatabase database;
     private final CoopDatabase.Coop coop;
@@ -199,6 +201,20 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         lastSaved = System.currentTimeMillis();
     }
 
+    private synchronized void flushForShutdown() {
+        if (created && world != null && gardenInstance != null) save();
+    }
+
+    static void saveLoadedGardens() {
+        LOADED_GARDENS.values().forEach(garden -> {
+            try {
+                garden.flushForShutdown();
+            } catch (Throwable throwable) {
+                Logger.error(throwable, "Failed to save Garden {} during shutdown", garden.profileId);
+            }
+        });
+    }
+
     @Override
     public WorldBuildLimits getBuildLimits() {
         return BUILD_LIMITS;
@@ -254,9 +270,14 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
     }
 
     public static void runVacantLoop(Scheduler scheduler) {
+        registerShutdownHook();
         scheduler.submitTask(() -> {
             LOADED_GARDENS.values().forEach(SkyBlockGarden::runVacantCheck);
             return TaskSchedule.tick(4);
         }, ExecutionType.TICK_END);
+    }
+    private static void registerShutdownHook() {
+        if (!SHUTDOWN_HOOK_REGISTERED.compareAndSet(false, true)) return;
+        Runtime.getRuntime().addShutdownHook(new Thread(SkyBlockGarden::saveLoadedGardens, "skyblock-garden-shutdown-save"));
     }
 }

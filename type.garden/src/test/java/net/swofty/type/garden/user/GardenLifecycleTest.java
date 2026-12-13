@@ -234,6 +234,10 @@ class GardenLifecycleTest {
             secondInstance.loadChunk(0, 0).get(5, TimeUnit.SECONDS);
             firstInstance.setBlock(0, 80, 0, net.minestom.server.instance.block.Block.DIAMOND_BLOCK);
             secondInstance.setBlock(0, 80, 0, net.minestom.server.instance.block.Block.EMERALD_BLOCK);
+            SkyBlockGarden.saveLoadedGardens();
+            assertEquals(java.util.Set.of(firstId.toString(), secondId.toString()), documents.keySet());
+            assertSame(firstInstance, first.getGardenInstance(), "Shutdown flush saves worlds before player cleanup unloads them");
+            assertSame(secondInstance, second.getGardenInstance());
             first.runVacantCheck();
             second.runVacantCheck();
             assertEquals(java.util.Set.of(firstId.toString(), secondId.toString()), documents.keySet());
