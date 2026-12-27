@@ -14,7 +14,7 @@ import net.swofty.type.generic.event.phase.EventPhase;
 import net.swofty.type.generic.event.phase.PhasedEvent;
 
 public class MissionTalkToFarmer extends SkyBlockMission {
-    @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
     public void onRegionChange(PlayerRegionChangeEvent event) {
         MissionData data = event.getPlayer().getMissionData();
 

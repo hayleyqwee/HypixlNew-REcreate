@@ -21,10 +21,17 @@ import net.swofty.type.generic.user.categories.CustomGroups;
 import net.swofty.type.generic.user.categories.Rank;
 import net.swofty.type.generic.utility.MathUtility;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointUUID;
+import net.swofty.type.skyblockgeneric.data.datapoints.DatapointPetData;
+import net.swofty.type.skyblockgeneric.entity.FishingHook;
+import net.swofty.type.skyblockgeneric.item.handlers.interactable.InteractableRegistry;
+import net.swofty.type.skyblockgeneric.item.updater.PlayerItemOrigin;
+import net.swofty.type.generic.gui.v2.ViewNavigator;
+import net.minestom.server.entity.GameMode;
 import net.swofty.type.skyblockgeneric.data.monogdb.CoopDatabase;
 import net.swofty.type.skyblockgeneric.event.custom.PlayerRegionChangeEvent;
 import net.swofty.type.skyblockgeneric.region.SkyBlockRegion;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import net.swofty.type.skyblockgeneric.user.SkyBlockScoreboard;
 import net.swofty.type.skyblockgeneric.user.island.SkyBlockIsland;
 import net.swofty.type.skyblockgeneric.warps.TravelScrollIslands;
 import org.bson.Document;
@@ -95,7 +102,23 @@ public final class SkyBlockDomain implements PlayerDataDomain<SkyBlockDataHandle
     @Override
     public void applyToPlayer(HypixelPlayer player) {
         SkyBlockPlayer sbp = (SkyBlockPlayer) player;
+        sbp.resetVitality();
+        sbp.getAbilityHandler().clearShadowWarp();
+        TravelScrollIslands destination = TravelScrollIslands.getFromType(HypixelConst.getTypeLoader().getType());
+        if (destination != null && !destination.ensureCanAccess(sbp)) {
+            sbp.sendTo(TravelScrollIslands.PRIVATE_ISLAND.getServerType());
+            return;
+        }
+        sbp.getStatistics().resetProfileStatistics();
+        sbp.clearEffects();
+        if (sbp.getGameMode() == GameMode.SURVIVAL || sbp.getGameMode() == GameMode.ADVENTURE) {
+            sbp.setFlying(false);
+            sbp.setAllowFlying(false);
+        }
+        PlayerItemOrigin.clearCache(player.getUuid());
+        SkyBlockScoreboard.removeCache(sbp);
         PlayerDataService.get(KEY, player.getUuid()).runOnLoad(sbp);
+        InteractableRegistry.reapplyPersistentBuffs(sbp);
         scheduleRegionRefresh(sbp);
         sendProfileIntro(sbp);
     }
@@ -106,6 +129,20 @@ public final class SkyBlockDomain implements PlayerDataDomain<SkyBlockDataHandle
         if (handler == null) return;
         handler.runOnSave((SkyBlockPlayer) player);
         handler.saveToApi();
+    }
+
+    @Override
+    public void cleanup(HypixelPlayer player) {
+        ViewNavigator.remove(player);
+        SkyBlockPlayer sbp = (SkyBlockPlayer) player;
+        sbp.clearWitherShield();
+        sbp.clearHealingWand();
+        net.swofty.type.skyblockgeneric.item.handlers.ability.abilities.PowerOrbAbility.clear(sbp);
+        FishingHook hook = FishingHook.getFishingHookForOwner(sbp);
+        if (hook != null) hook.remove();
+        PlayerDataService.find(KEY, player.getUuid()).ifPresent(handler ->
+                handler.get(SkyBlockDataHandler.Data.PET_DATA, DatapointPetData.class)
+                        .getValue().updatePetEntityImpl(null));
     }
 
     @Override
@@ -171,54 +208,53 @@ public final class SkyBlockDomain implements PlayerDataDomain<SkyBlockDataHandle
     }
 
     private static void scheduleRegionRefresh(SkyBlockPlayer player) {
+        SkyBlockDataHandler profile = player.getSkyblockDataHandler();
         MathUtility.delay(() -> {
+            if (!player.isOnline() || SkyBlockDataHandler.getUser(player) != profile) return;
             SkyBlockRegion playerRegion = player.getRegion();
-            if (playerRegion != null && player.isOnline()) {
+            if (playerRegion != null) {
                 HypixelEventHandler.callCustomEvent(new PlayerRegionChangeEvent(player, null, playerRegion.getType()));
             }
         }, 50);
     }
 
     private static void sendProfileIntro(SkyBlockPlayer player) {
-        Thread.startVirtualThread(() -> {
-            player.sendMessage("");
+        SkyBlockDataHandler profile = player.getSkyblockDataHandler();
+        player.sendMessage("");
 
-            Rank rank = player.getRank();
-            if (rank.isStaff()) {
-                CustomGroups.staffMembers.add(player);
+        Rank rank = player.getRank();
+        if (rank.isStaff()) {
+            CustomGroups.staffMembers.add(player);
+        }
+
+        player.sendMessage("<7> ");
+        player.sendMessage("<a>You are playing on profile: <e>{}", profile.get(
+                SkyBlockDataHandler.Data.PROFILE_NAME, DatapointString.class).getValue());
+        player.sendMessage("<8>Profile ID: {}", profile.getCurrentProfileId());
+
+        UUID islandUuid = profile.get(SkyBlockDataHandler.Data.ISLAND_UUID, DatapointUUID.class).getValue();
+        if (!islandUuid.equals(profile.getCurrentProfileId())) {
+            player.sendMessage("<8>Island ID: {}", islandUuid);
+        }
+        player.sendMessage(" ");
+
+        player.health = player.getMaxHealth();
+        player.sendPacket(new UpdateHealthPacket((player.health / player.getMaxHealth()) * 20, 20, 20));
+
+        // Minestom's bulk removal drops viewers without sending a removal packet to the connected client.
+        MinecraftServer.getBossBarManager().getPlayerBossBars(player).forEach(player::hideBossBar);
+        MathUtility.delay(() -> {
+            if (!player.isOnline() || SkyBlockDataHandler.getUser(player) != profile) return;
+            player.getPetData().updatePetEntityImpl(player);
+        }, 20);
+
+        TravelScrollIslands island = TravelScrollIslands.getFromType(HypixelConst.getTypeLoader().getType());
+        if (island != null) {
+            List<String> visitedIslands = profile.get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class).getValue();
+            if (!visitedIslands.contains(island.getInternalName())) {
+                visitedIslands.add(island.getInternalName());
+                profile.get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class).setValue(visitedIslands);
             }
-
-            player.sendMessage("<7> ");
-            player.sendMessage("<a>You are playing on profile: <e>{}", player.getSkyblockDataHandler().get(
-                    SkyBlockDataHandler.Data.PROFILE_NAME, DatapointString.class).getValue());
-            player.sendMessage("<8>Profile ID: {}", player.getProfiles().getCurrentlySelected());
-
-            UUID islandUuid = player.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.ISLAND_UUID, DatapointUUID.class).getValue();
-            if (!islandUuid.equals(player.getProfiles().getCurrentlySelected())) {
-                player.sendMessage("<8>Island ID: {}", islandUuid);
-            }
-            player.sendMessage(" ");
-
-            player.health = player.getMaxHealth();
-            player.sendPacket(new UpdateHealthPacket((player.health / player.getMaxHealth()) * 20, 20, 20));
-
-            // Minestom's bulk removal drops viewers without sending a removal packet to the connected client.
-            MinecraftServer.getBossBarManager().getPlayerBossBars(player).forEach(player::hideBossBar);
-            MathUtility.delay(() -> {
-                if (!player.isOnline()) return;
-                player.getPetData().updatePetEntityImpl(player);
-            }, 20);
-
-            TravelScrollIslands island = TravelScrollIslands.getFromType(HypixelConst.getTypeLoader().getType());
-            if (island != null) {
-                List<String> visitedIslands = player.getSkyblockDataHandler()
-                        .get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class).getValue();
-                if (!visitedIslands.contains(island.getInternalName())) {
-                    visitedIslands.add(island.getInternalName());
-                    player.getSkyblockDataHandler()
-                            .get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class).setValue(visitedIslands);
-                }
-            }
-        });
+        }
     }
 }

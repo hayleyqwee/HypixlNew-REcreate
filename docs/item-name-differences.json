@@ -1,0 +1,1746 @@
+[
+  {
+    "id": "BEASTMASTER_CREST_UNCOMMON",
+    "name": "Beastmaster Crest",
+    "expected": "Blessed Beastmaster Crest",
+    "path": "configuration\\skyblock\\items\\accessories\\bestmastercrest.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "BEASTMASTER_CREST_RARE",
+    "name": "Beastmaster Crest",
+    "expected": "Stalwart Beastmaster Crest",
+    "path": "configuration\\skyblock\\items\\accessories\\bestmastercrest.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "BEASTMASTER_CREST_EPIC",
+    "name": "Beastmaster Crest",
+    "expected": "Venerable Beastmaster Crest",
+    "path": "configuration\\skyblock\\items\\accessories\\bestmastercrest.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "BEASTMASTER_CREST_LEGENDARY",
+    "name": "Beastmaster Crest",
+    "expected": "Exalted Beastmaster Crest",
+    "path": "configuration\\skyblock\\items\\accessories\\bestmastercrest.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "CAMPFIRE_TALISMAN_1",
+    "name": "Campfire Talisman",
+    "expected": "Campfire Initiate Badge I",
+    "path": "configuration\\skyblock\\items\\accessories\\campfire.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "AUTO_RECOMBOBULATOR",
+    "name": "Auto Recombobulator",
+    "expected": "Auto Recombobulator 3000",
+    "path": "configuration\\skyblock\\items\\accessories\\dungeon.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HUNTER_TALISMAN",
+    "name": "Hunter Talisman",
+    "expected": "Ethologist Talisman",
+    "path": "configuration\\skyblock\\items\\accessories\\hunter.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "HUNTER_RING",
+    "name": "Hunter Ring",
+    "expected": "Ethologist Ring",
+    "path": "configuration\\skyblock\\items\\accessories\\hunter.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "RAGGEDY_SHARK_TOOTH_NECKLACE",
+    "name": "Raggedy Shark Tooth Necklace",
+    "expected": "Shark Tooth Talisman",
+    "path": "configuration\\skyblock\\items\\accessories\\shark.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "DULL_SHARK_TOOTH_NECKLACE",
+    "name": "Dull Shark Tooth Necklace",
+    "expected": "Shark Tooth Ring",
+    "path": "configuration\\skyblock\\items\\accessories\\shark.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "HONED_SHARK_TOOTH_NECKLACE",
+    "name": "Honed Shark Tooth Necklace",
+    "expected": "Shark Tooth Artifact",
+    "path": "configuration\\skyblock\\items\\accessories\\shark.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "SHARP_SHARK_TOOTH_NECKLACE",
+    "name": "Sharp Shark Tooth Necklace",
+    "expected": "Shark Tooth Relic",
+    "path": "configuration\\skyblock\\items\\accessories\\shark.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "RAZOR_SHARP_SHARK_TOOTH_NECKLACE",
+    "name": "Razor-sharp Shark Tooth Necklace",
+    "expected": "Shark Tooth Heirloom",
+    "path": "configuration\\skyblock\\items\\accessories\\shark.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "EMERALD_ARMOR_HELMET",
+    "name": "Emerald Armor Helmet",
+    "expected": "Emerald Helmet",
+    "path": "configuration\\skyblock\\items\\armor\\emerald.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "EMERALD_ARMOR_CHESTPLATE",
+    "name": "Emerald Armor Chestplate",
+    "expected": "Emerald Chestplate",
+    "path": "configuration\\skyblock\\items\\armor\\emerald.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "EMERALD_ARMOR_LEGGINGS",
+    "name": "Emerald Armor Leggings",
+    "expected": "Emerald Leggings",
+    "path": "configuration\\skyblock\\items\\armor\\emerald.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "EMERALD_ARMOR_BOOTS",
+    "name": "Emerald Armor Boots",
+    "expected": "Emerald Boots",
+    "path": "configuration\\skyblock\\items\\armor\\emerald.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "GOLEM_ARMOR_HELMET",
+    "name": "Golem Armor Helmet",
+    "expected": "Golem Helmet",
+    "path": "configuration\\skyblock\\items\\armor\\golem.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "GOLEM_ARMOR_CHESTPLATE",
+    "name": "Golem Armor Chestplate",
+    "expected": "Golem Chestplate",
+    "path": "configuration\\skyblock\\items\\armor\\golem.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "GOLEM_ARMOR_LEGGINGS",
+    "name": "Golem Armor Leggings",
+    "expected": "Golem Leggings",
+    "path": "configuration\\skyblock\\items\\armor\\golem.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "GOLEM_ARMOR_BOOTS",
+    "name": "Golem Armor Boots",
+    "expected": "Golem Boots",
+    "path": "configuration\\skyblock\\items\\armor\\golem.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "LAPIS_ARMOR_HELMET",
+    "name": "Lapis Armor Helmet",
+    "expected": "Lapis Helmet",
+    "path": "configuration\\skyblock\\items\\armor\\lapis.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "LAPIS_ARMOR_CHESTPLATE",
+    "name": "Lapis Armor Chestplate",
+    "expected": "Lapis Chestplate",
+    "path": "configuration\\skyblock\\items\\armor\\lapis.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "LAPIS_ARMOR_LEGGINGS",
+    "name": "Lapis Armor Leggings",
+    "expected": "Lapis Leggings",
+    "path": "configuration\\skyblock\\items\\armor\\lapis.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "LAPIS_ARMOR_BOOTS",
+    "name": "Lapis Armor Boots",
+    "expected": "Lapis Boots",
+    "path": "configuration\\skyblock\\items\\armor\\lapis.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "PERFECT_HELMET_1",
+    "name": "Perfect Helmet",
+    "expected": "Perfect Helmet - Tier I",
+    "path": "configuration\\skyblock\\items\\armor\\perfect.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PERFECT_CHESTPLATE_1",
+    "name": "Perfect Chestplate",
+    "expected": "Perfect Chestplate - Tier I",
+    "path": "configuration\\skyblock\\items\\armor\\perfect.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PERFECT_LEGGINGS_1",
+    "name": "Perfect Leggings",
+    "expected": "Perfect Leggings - Tier I",
+    "path": "configuration\\skyblock\\items\\armor\\perfect.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PERFECT_BOOTS_1",
+    "name": "Perfect Boots",
+    "expected": "Perfect Boots - Tier I",
+    "path": "configuration\\skyblock\\items\\armor\\perfect.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MINER_OUTFIT_HELMET",
+    "name": "Prospecting Helmet",
+    "expected": "Prospector Helmet",
+    "path": "configuration\\skyblock\\items\\armor\\prospecting.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "MINER_OUTFIT_CHESTPLATE",
+    "name": "Prospecting Chestplate",
+    "expected": "Prospector Chestplate",
+    "path": "configuration\\skyblock\\items\\armor\\prospecting.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "MINER_OUTFIT_LEGGINGS",
+    "name": "Prospecting Leggings",
+    "expected": "Prospector Leggings",
+    "path": "configuration\\skyblock\\items\\armor\\prospecting.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "MINER_OUTFIT_BOOTS",
+    "name": "Prospecting Boots",
+    "expected": "Prospector Boots",
+    "path": "configuration\\skyblock\\items\\armor\\prospecting.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "PUMPKIN_HELMET",
+    "name": "Pumpkin Helmet",
+    "expected": "Sprout Helmet",
+    "path": "configuration\\skyblock\\items\\armor\\pumpkin.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PUMPKIN_CHESTPLATE",
+    "name": "Pumpkin Chestplate",
+    "expected": "Sprout Chestplate",
+    "path": "configuration\\skyblock\\items\\armor\\pumpkin.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PUMPKIN_LEGGINGS",
+    "name": "Pumpkin Leggings",
+    "expected": "Sprout Leggings",
+    "path": "configuration\\skyblock\\items\\armor\\pumpkin.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PUMPKIN_BOOTS",
+    "name": "Pumpkin Boots",
+    "expected": "Sprout Boots",
+    "path": "configuration\\skyblock\\items\\armor\\pumpkin.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MOSQUITO_BOW",
+    "name": "Mosquito Bow",
+    "expected": "Mosquito Shortbow",
+    "path": "configuration\\skyblock\\items\\bows.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SCORPION_BOW",
+    "name": "Scorpion Bow",
+    "expected": "Spider Shortbow",
+    "path": "configuration\\skyblock\\items\\bows.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "RABBIT_FOOT",
+    "name": "Rabbit Foot",
+    "expected": "Rabbit's Foot",
+    "path": "configuration\\skyblock\\items\\brewing.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ZOMBIE_HEART",
+    "name": "Zombie Heart",
+    "expected": "Zombie's Heart",
+    "path": "configuration\\skyblock\\items\\combat\\combat.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SHARD_OF_THE_SHREDDED",
+    "name": "Shard Of The Shredded",
+    "expected": "Shredded Sinew",
+    "path": "configuration\\skyblock\\items\\combat\\drops.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BUILDERS_WAND",
+    "name": "Builders Wand",
+    "expected": "Builder's Wand",
+    "path": "configuration\\skyblock\\items\\communitycenter\\communitycenter.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_CLAY_BLOCK",
+    "name": "Enchanted Clay Block",
+    "expected": "Enchanted Clay",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_COOKED_FISH",
+    "name": "Enchanted Cooked Fish",
+    "expected": "Enchanted Cooked Cod",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_EYE_OF_ENDER",
+    "name": "Enchanted Eye Of Ender",
+    "expected": "Enchanted Eye of Ender",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_GLISTERING_MELON",
+    "name": "Enchanted Glistering Melon",
+    "expected": "Enchanted Glistering Melon Slice",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_GRILLED_PORK",
+    "name": "Enchanted Grilled Pork",
+    "expected": "Enchanted Cooked Porkchop",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_MELON",
+    "name": "Enchanted Melon",
+    "expected": "Enchanted Melon Slice",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_MELON_BLOCK",
+    "name": "Enchanted Melon Block",
+    "expected": "Enchanted Melon",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_MUTTON",
+    "name": "Enchanted Mutton",
+    "expected": "Enchanted Raw Mutton",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_PORK",
+    "name": "Enchanted Pork",
+    "expected": "Enchanted Raw Porkchop",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_QUARTZ",
+    "name": "Enchanted Quartz",
+    "expected": "Enchanted Nether Quartz",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_RAW_FISH",
+    "name": "Enchanted Raw Fish",
+    "expected": "Enchanted Raw Cod",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_REDSTONE",
+    "name": "Enchanted Redstone",
+    "expected": "Enchanted Redstone Dust",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_SLIME_BALL",
+    "name": "Enchanted Slime Ball",
+    "expected": "Enchanted Slimeball",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BOX_OF_SEEDS",
+    "name": "Box Of Seeds",
+    "expected": "Box of Seeds",
+    "path": "configuration\\skyblock\\items\\compactedItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MIDAS_SWORD",
+    "name": "Midas Sword",
+    "expected": "Midas' Sword",
+    "path": "configuration\\skyblock\\items\\darkauction.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "TIGHTLY_TIED_HAY_BALE",
+    "name": "Tightly Tied Hay Bale",
+    "expected": "Tightly-Tied Hay Bale",
+    "path": "configuration\\skyblock\\items\\farming\\farming.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MINNOW_BAIT",
+    "name": "Minnow Bait",
+    "expected": "Basic Bait",
+    "path": "configuration\\skyblock\\items\\fishing\\baits.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "LIGHT_BAIT",
+    "name": "Light Bait",
+    "expected": "Legendary Bait",
+    "path": "configuration\\skyblock\\items\\fishing\\baits.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "DARK_BAIT",
+    "name": "Dark Bait",
+    "expected": "Epic Bait",
+    "path": "configuration\\skyblock\\items\\fishing\\baits.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PHANTOM_HOOK",
+    "name": "Phantom Hook",
+    "expected": "Spooky Hook",
+    "path": "configuration\\skyblock\\items\\fishing\\parts.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "CHALLENGE_ROD",
+    "name": "Challenge Rod",
+    "expected": "Challenging Rod",
+    "path": "configuration\\skyblock\\items\\fishing\\rods.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "CHAMP_ROD",
+    "name": "Champ Rod",
+    "expected": "Rod of Champions",
+    "path": "configuration\\skyblock\\items\\fishing\\rods.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "LEGEND_ROD",
+    "name": "Legend Rod",
+    "expected": "Rod of Legends",
+    "path": "configuration\\skyblock\\items\\fishing\\rods.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ROD_OF_THE_SEA",
+    "name": "Rod Of The Sea",
+    "expected": "Rod of the Sea",
+    "path": "configuration\\skyblock\\items\\fishing\\rods.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "POLISHED_TOPAZ_ROD",
+    "name": "Polished Topaz Rod",
+    "expected": "Topaz Rod",
+    "path": "configuration\\skyblock\\items\\fishing\\rods.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "FARMER_ROD",
+    "name": "Farmer Rod",
+    "expected": "Farmer's Rod",
+    "path": "configuration\\skyblock\\items\\fishing\\rods.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "THE_SHREDDER",
+    "name": "The Shredder",
+    "expected": "Shredder",
+    "path": "configuration\\skyblock\\items\\fishing\\rods.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "RAW_FISH",
+    "name": "Raw Fish",
+    "expected": "Raw Cod",
+    "path": "configuration\\skyblock\\items\\fishing\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "CAN_OF_WORMS",
+    "name": "Can Of Worms",
+    "expected": "Can of Worms",
+    "path": "configuration\\skyblock\\items\\fishing\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WASHED_UP_SOUVENIR",
+    "name": "Washed Up Souvenir",
+    "expected": "Washed-up Souvenir",
+    "path": "configuration\\skyblock\\items\\fishing\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ROOKIE_AXE",
+    "name": "Rookie Axe",
+    "expected": "Rookie Foraging Axe",
+    "path": "configuration\\skyblock\\items\\foraging\\foraging.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENDSTONE_ROSE",
+    "name": "Endstone Rose",
+    "expected": "Wilted Rose",
+    "path": "configuration\\skyblock\\items\\foraging\\foraging.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HALF_EATEN_MUSHROOM",
+    "name": "Half Eaten Mushroom",
+    "expected": "Half-Eaten Mushroom",
+    "path": "configuration\\skyblock\\items\\foraging\\foraging.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SWEEP_BOOSTER",
+    "name": "Sweep Booster",
+    "expected": "Common Sweep Booster",
+    "path": "configuration\\skyblock\\items\\hunting\\attributes.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "FORAGING_WISDOM_BOOSTER",
+    "name": "Foraging Wisdom Booster",
+    "expected": "Common Foraging Wisdom Booster",
+    "path": "configuration\\skyblock\\items\\hunting\\attributes.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "TREE_THE_FISH",
+    "name": "Tree The Fish",
+    "expected": "Tree the Fish",
+    "path": "configuration\\skyblock\\items\\hunting\\attributes.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "DIVAN_ALLOY",
+    "name": "Divan Alloy",
+    "expected": "Divan's Alloy",
+    "path": "configuration\\skyblock\\items\\mining\\crystal.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "FTX_3070",
+    "name": "Ftx 3070",
+    "expected": "FTX 3070",
+    "path": "configuration\\skyblock\\items\\mining\\crystal.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HELIX",
+    "name": "Helix",
+    "expected": "Helix Fossil",
+    "path": "configuration\\skyblock\\items\\mining\\crystal.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SULPHUR",
+    "name": "Sulphur",
+    "expected": "Gunpowder",
+    "path": "configuration\\skyblock\\items\\mining\\dwarven.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ROOKIE_PICKAXE",
+    "name": "Rookie Pickaxe",
+    "expected": "Golemheart Ripper",
+    "path": "configuration\\skyblock\\items\\mining\\mining.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "LANTERN",
+    "name": "Lantern",
+    "expected": "Golemheart Lantern",
+    "path": "configuration\\skyblock\\items\\mining\\mining.yml",
+    "pet": false,
+    "custom": true
+  },
+  {
+    "id": "COAL_BLOCK",
+    "name": "Coal Block",
+    "expected": "Block of Coal",
+    "path": "configuration\\skyblock\\items\\mining\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "DIAMOND_BLOCK",
+    "name": "Diamond Block",
+    "expected": "Block of Diamond",
+    "path": "configuration\\skyblock\\items\\mining\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "EMERALD_BLOCK",
+    "name": "Emerald Block",
+    "expected": "Block of Emerald",
+    "path": "configuration\\skyblock\\items\\mining\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "GOLD_BLOCK",
+    "name": "Gold Block",
+    "expected": "Block of Gold",
+    "path": "configuration\\skyblock\\items\\mining\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "IRON_BLOCK",
+    "name": "Iron Block",
+    "expected": "Block of Iron",
+    "path": "configuration\\skyblock\\items\\mining\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "QUARTZ",
+    "name": "Quartz",
+    "expected": "Nether Quartz",
+    "path": "configuration\\skyblock\\items\\mining\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "REDSTONE",
+    "name": "Redstone",
+    "expected": "Redstone Dust",
+    "path": "configuration\\skyblock\\items\\mining\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "REDSTONE_BLOCK",
+    "name": "Redstone Block",
+    "expected": "Block of Redstone",
+    "path": "configuration\\skyblock\\items\\mining\\vanilla.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "EXCEEDINGLY_RARE_ENDER_ARTIFACT_UPGRADER",
+    "name": "Exceedingly Rare Ender Artifact Upgrader",
+    "expected": "Exceedingly Rare Ender Artifact Upgrade",
+    "path": "configuration\\skyblock\\items\\miscellaneous\\dungeon.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "DEAD_BUSH_OF_LOVE",
+    "name": "Dead Bush Of Love",
+    "expected": "Dead Bush of Love",
+    "path": "configuration\\skyblock\\items\\miscellaneous\\gifts.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SKYBLOCK_MENU",
+    "name": "Skyblock Menu",
+    "expected": "SkyBlock Menu",
+    "path": "configuration\\skyblock\\items\\miscellaneous\\miscellaneous.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARLYN_PRIZE",
+    "name": "Starlyn Prize",
+    "expected": "Agatha's Prize",
+    "path": "configuration\\skyblock\\items\\miscellaneous\\miscellaneous.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WILSON_ENGINEERING_PLANS",
+    "name": "Wilson Engineering Plans",
+    "expected": "Wilson's Engineering Plans",
+    "path": "configuration\\skyblock\\items\\miscellaneous\\miscellaneous.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BUDGET_HOPPER",
+    "name": "Budget Hopper",
+    "expected": "Golden Hopper",
+    "path": "configuration\\skyblock\\items\\miscellaneous\\shipping.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ENCHANTED_HOPPER",
+    "name": "Enchanted Hopper",
+    "expected": "Enchanted Golden Hopper",
+    "path": "configuration\\skyblock\\items\\miscellaneous\\shipping.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HORSEMAN_CANDLE",
+    "name": "Horseman Candle",
+    "expected": "Horseman's Candle",
+    "path": "configuration\\skyblock\\items\\spooky.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SPOOKY_SHARD",
+    "name": "Spooky Shard",
+    "expected": "Spooky Fragment",
+    "path": "configuration\\skyblock\\items\\spooky.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HUB_CASTLE_TRAVEL_SCROLL",
+    "name": "Hub Castle Travel Scroll",
+    "expected": "Travel Scroll to Hub Castle",
+    "path": "configuration\\skyblock\\items\\travelscroll.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "FORAGING_1_TRAVEL_SCROLL",
+    "name": "Foraging 1 Travel Scroll",
+    "expected": "Travel Scroll to The Park",
+    "path": "configuration\\skyblock\\items\\travelscroll.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HUB_CRYPTS_TRAVEL_SCROLL",
+    "name": "Hub Crypts Travel Scroll",
+    "expected": "Travel Scroll to Hub Crypts",
+    "path": "configuration\\skyblock\\items\\travelscroll.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "JACK_O_LANTERN",
+    "name": "Jack O Lantern",
+    "expected": "Jack o' Lantern",
+    "path": "configuration\\skyblock\\items\\vanilla\\blocks\\others.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MOSSY_COBBLESTONE",
+    "name": "Mossy Cobblestone",
+    "expected": "Moss Stone",
+    "path": "configuration\\skyblock\\items\\vanilla\\blocks\\stone\\mossyCobblestone.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "NETHER_BRICK",
+    "name": "Nether Brick",
+    "expected": "Nether Bricks",
+    "path": "configuration\\skyblock\\items\\vanilla\\blocks\\stone\\netherBrick.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "QUARTZ_BLOCK",
+    "name": "Quartz Block",
+    "expected": "Block of Quartz",
+    "path": "configuration\\skyblock\\items\\vanilla\\blocks\\stone\\quartz.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MELON_BLOCK",
+    "name": "Melon Block",
+    "expected": "Melon",
+    "path": "configuration\\skyblock\\items\\vanilla\\items\\crops.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MUTTON",
+    "name": "Mutton",
+    "expected": "Raw Mutton",
+    "path": "configuration\\skyblock\\items\\vanilla\\items\\friendlyMobDrops.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "RABBIT",
+    "name": "Rabbit",
+    "expected": "Raw Rabbit",
+    "path": "configuration\\skyblock\\items\\vanilla\\items\\friendlyMobDrops.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "EYE_OF_ENDER",
+    "name": "Eye Of Ender",
+    "expected": "Eye of Ender",
+    "path": "configuration\\skyblock\\items\\vanilla\\items\\hostileMobDrops.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SLIME_BALL",
+    "name": "Slime Ball",
+    "expected": "Slimeball",
+    "path": "configuration\\skyblock\\items\\vanilla\\items\\hostileMobDrops.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "NOTE_BLOCK",
+    "name": "Note Block",
+    "expected": "Noteblock",
+    "path": "configuration\\skyblock\\items\\vanillaItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HOPPER_MINECART",
+    "name": "Hopper Minecart",
+    "expected": "Minecart with Hopper",
+    "path": "configuration\\skyblock\\items\\vanillaItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "TNT",
+    "name": "Tnt",
+    "expected": "TNT",
+    "path": "configuration\\skyblock\\items\\vanillaItems.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ALCHEMISTS_STAFF",
+    "name": "Alchemists Staff",
+    "expected": "The Alchemist's Staff",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ANTI_SENTIENT_PICKAXE",
+    "name": "Anti Sentient Pickaxe",
+    "expected": "Anti-Sentient Pickaxe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ARCHER_DUNGEON_ABILITY_2",
+    "name": "Archer Dungeon Ability 2",
+    "expected": "Stun Bow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ARCHER_DUNGEON_ABILITY_3",
+    "name": "Archer Dungeon Ability 3",
+    "expected": "Healing Bow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ASPECT_OF_THE_END",
+    "name": "Aspect Of The End",
+    "expected": "Aspect of the End",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ASPECT_OF_THE_JERRY",
+    "name": "Aspect Of The Jerry",
+    "expected": "Aspect of the Jerry",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ASPECT_OF_THE_JERRY_SIGNATURE",
+    "name": "Aspect Of The Jerry Signature",
+    "expected": "Aspect of the Jerry, Signature Edition",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ASPECT_OF_THE_LEECH_1",
+    "name": "Aspect Of The Leech 1",
+    "expected": "Aspect of the Leech",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ASPECT_OF_THE_LEECH_2",
+    "name": "Aspect Of The Leech 2",
+    "expected": "Aspect of the Leech",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ASPECT_OF_THE_LEECH_3",
+    "name": "Aspect Of The Leech 3",
+    "expected": "Aspect of the Leech",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "AXE_OF_THE_SHREDDED",
+    "name": "Axe Of The Shredded",
+    "expected": "Halberd of the Shredded",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BASIC_MUSHROOM_COW_AXE",
+    "name": "Basic Mushroom Cow Axe",
+    "expected": "Basic Mooshroom Axe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BAT_WAND",
+    "name": "Bat Wand",
+    "expected": "Spirit Sceptre",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BLADE_OF_THE_VOLCANO",
+    "name": "Blade Of The Volcano",
+    "expected": "Blade of the Volcano",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BONE_BOOMERANG",
+    "name": "Bone Boomerang",
+    "expected": "Bonemerang",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BONZO_STAFF",
+    "name": "Bonzo Staff",
+    "expected": "Bonzo's Staff",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BOSS_SPIRIT_BOW",
+    "name": "Boss Spirit Bow",
+    "expected": "Spirit Bow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BOUQUET_OF_LIES",
+    "name": "Bouquet Of Lies",
+    "expected": "Bouquet of Lies",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BURSTFIRE_DAGGER",
+    "name": "Burstfire Dagger",
+    "expected": "Kindlebane Dagger",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "BURSTMAW_DAGGER",
+    "name": "Burstmaw Dagger",
+    "expected": "Mawdredge Dagger",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "CHICKEN_AXE",
+    "name": "Chicken Axe",
+    "expected": "Advanced Chicken Axe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "CONJURING_SWORD",
+    "name": "Conjuring Sword",
+    "expected": "Conjuring",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "COW_AXE",
+    "name": "Cow Axe",
+    "expected": "Advanced Cow Axe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "CROWN_OF_GREED",
+    "name": "Crown Of Greed",
+    "expected": "Crown of Greed",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "CRYPT_BOW",
+    "name": "Crypt Bow",
+    "expected": "Soulstealer Bow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "CRYPT_DREADLORD_SWORD",
+    "name": "Crypt Dreadlord Sword",
+    "expected": "Dreadlord Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "DAEDALUS_AXE",
+    "name": "Daedalus Axe",
+    "expected": "Daedalus Blade",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "EARTH_SHARD",
+    "name": "Earth Shard",
+    "expected": "Earthen Blade",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ELECTRIC_WAND_ITEM",
+    "name": "Electric Wand Item",
+    "expected": "Electric Wand",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "FARMING_WAND",
+    "name": "Farming Wand",
+    "expected": "Wand of Farming",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "FLOWER_OF_TRUTH",
+    "name": "Flower Of Truth",
+    "expected": "Flower of Truth",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "GENERALS_HOPE_OF_THE_RESISTANCE",
+    "name": "Generals Hope Of The Resistance",
+    "expected": "Staff of the Rising Sun",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "GOLD_SWORD",
+    "name": "Gold Sword",
+    "expected": "Golden Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HEALING_CIRCLE_ITEM",
+    "name": "Healing Circle Item",
+    "expected": "Healing Circle",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HEARTFIRE_DAGGER",
+    "name": "Heartfire Dagger",
+    "expected": "Pyrochaos Dagger",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HEARTMAW_DAGGER",
+    "name": "Heartmaw Dagger",
+    "expected": "Deathripper Dagger",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HELLSTORM_STAFF",
+    "name": "Hellstorm Staff",
+    "expected": "Hellstorm Wand",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HOPE_OF_THE_RESISTANCE",
+    "name": "Hope Of The Resistance",
+    "expected": "Staff of the Rising Sun",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "HORSEMAN_SCYTHE",
+    "name": "Horseman Scythe",
+    "expected": "Horseman's Scythe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "ITEM_SPIRIT_BOW",
+    "name": "Item Spirit Bow",
+    "expected": "Spirit Shortbow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "JERRY_STAFF",
+    "name": "Jerry Staff",
+    "expected": "Jerry-chine Gun",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MACHINE_GUN_BOW",
+    "name": "Machine Gun Bow",
+    "expected": "Machine Gun Shortbow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MAWDUST_DAGGER",
+    "name": "Mawdust Dagger",
+    "expected": "Twilight Dagger",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MERCENARY_AXE",
+    "name": "Mercenary Axe",
+    "expected": "Mercenary Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MIDAS_SWORD",
+    "name": "Midas Sword",
+    "expected": "Midas' Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MIRRORED_BOW",
+    "name": "Mirrored Bow",
+    "expected": "woB",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MOSQUITO_BOW",
+    "name": "Mosquito Bow",
+    "expected": "Mosquito Shortbow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "MUSHROOM_COW_AXE",
+    "name": "Mushroom Cow Axe",
+    "expected": "Advanced Mooshroom Axe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "NECRON_BLADE",
+    "name": "Necron Blade",
+    "expected": "Necron's Blade (Unrefined)",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PIGMAN_SWORD",
+    "name": "Pigman Sword",
+    "expected": "Piglin Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "PIG_AXE",
+    "name": "Pig Axe",
+    "expected": "Advanced Pig Axe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "RABBIT_AXE",
+    "name": "Rabbit Axe",
+    "expected": "Advanced Rabbit Axe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "RAGNAROCK_AXE",
+    "name": "Ragnarock Axe",
+    "expected": "Ragnarock",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "RAIDER_AXE",
+    "name": "Raider Axe",
+    "expected": "Raider Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "REAPER_SWORD",
+    "name": "Reaper Sword",
+    "expected": "Reaper Falchion",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "REVENANT_SWORD",
+    "name": "Revenant Sword",
+    "expected": "Revenant Falchion",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "RUNAANS_BOW",
+    "name": "Runaans Bow",
+    "expected": "Runaan's Bow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "RUNIC_STAFF",
+    "name": "Runic Staff",
+    "expected": "Aurora Staff",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SAVANA_BOW",
+    "name": "Savana Bow",
+    "expected": "Savanna Bow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SCORPION_BOW",
+    "name": "Scorpion Bow",
+    "expected": "Spider Shortbow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SEISMIC_WAVE_STICK",
+    "name": "Seismic Wave Stick",
+    "expected": "Seismic Wave",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SELF_RECURSIVE_PICKAXE",
+    "name": "Self Recursive Pickaxe",
+    "expected": "Self-Recursive Pickaxe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SHARP_STEAK_STAKE",
+    "name": "Sharp Steak Stake",
+    "expected": "Super Sharp 'n Stabby Steak Stake",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SHEEP_AXE",
+    "name": "Sheep Axe",
+    "expected": "Advanced Sheep Axe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SILK_EDGE_SWORD",
+    "name": "Silk Edge Sword",
+    "expected": "Silk-Edge Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SILVERTWIST_KARAMBIT",
+    "name": "Silvertwist Karambit",
+    "expected": "Silver-Twist Karambit",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SILVER_LACED_KARAMBIT",
+    "name": "Silver Laced Karambit",
+    "expected": "Silver-Laced Karambit",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SPIDER_QUEENS_STINGER",
+    "name": "Spider Queens Stinger",
+    "expected": "Spider Queen's Stinger",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STAFF_OF_THE_RISING_MOON",
+    "name": "Staff Of The Rising Moon",
+    "expected": "Staff of the Rising Moon",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STAFF_OF_THE_VOLCANO",
+    "name": "Staff Of The Volcano",
+    "expected": "Staff of the Volcano",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_BAT_WAND",
+    "name": "Starred Bat Wand",
+    "expected": "Spirit Sceptre",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_BONE_BOOMERANG",
+    "name": "Starred Bone Boomerang",
+    "expected": "Bonemerang",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_BONZO_STAFF",
+    "name": "Starred Bonzo Staff",
+    "expected": "Bonzo's Staff",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_DAEDALUS_AXE",
+    "name": "Starred Daedalus Axe",
+    "expected": "Daedalus Blade",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_GLACIAL_SCYTHE",
+    "name": "Starred Glacial Scythe",
+    "expected": "Glacial Scythe",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_ICE_SPRAY_WAND",
+    "name": "Starred Ice Spray Wand",
+    "expected": "Ice Spray Wand",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_ITEM_SPIRIT_BOW",
+    "name": "Starred Item Spirit Bow",
+    "expected": "Spirit Shortbow",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_LAST_BREATH",
+    "name": "Starred Last Breath",
+    "expected": "Last Breath",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_MIDAS_STAFF",
+    "name": "Starred Midas Staff",
+    "expected": "Midas Staff",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_MIDAS_SWORD",
+    "name": "Starred Midas Sword",
+    "expected": "Midas' Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_SHADOW_FURY",
+    "name": "Starred Shadow Fury",
+    "expected": "Shadow Fury",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_SPIDER_QUEENS_STINGER",
+    "name": "Starred Spider Queens Stinger",
+    "expected": "Spider Queen's Stinger",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_STONE_BLADE",
+    "name": "Starred Stone Blade",
+    "expected": "Adaptive Blade",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_VENOMS_TOUCH",
+    "name": "Starred Venoms Touch",
+    "expected": "Venom's Touch",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STARRED_YETI_SWORD",
+    "name": "Starred Yeti Sword",
+    "expected": "Yeti Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "STONE_BLADE",
+    "name": "Stone Blade",
+    "expected": "Adaptive Blade",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SWORD_OF_BAD_HEALTH",
+    "name": "Sword Of Bad Health",
+    "expected": "Sword of Bad Health",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "SWORD_OF_REVELATIONS",
+    "name": "Sword Of Revelations",
+    "expected": "Sword of Revelations",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "TACTICIAN_MURDER_WEAPON",
+    "name": "Tactician Murder Weapon",
+    "expected": "Tactician's Murder Weapon",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "TACTICIAN_SWORD",
+    "name": "Tactician Sword",
+    "expected": "Tactician's Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "TEST_WAND_WEAPON",
+    "name": "Test Wand Weapon",
+    "expected": "Test Rift Wand",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "TIME_KNIFE",
+    "name": "Time Knife",
+    "expected": "Time Shuriken",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "VENOMS_TOUCH",
+    "name": "Venoms Touch",
+    "expected": "Venom's Touch",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WAND_OF_ATONEMENT",
+    "name": "Wand Of Atonement",
+    "expected": "Wand of Atonement",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WAND_OF_HEALING",
+    "name": "Wand Of Healing",
+    "expected": "Wand of Healing",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WAND_OF_MENDING",
+    "name": "Wand Of Mending",
+    "expected": "Wand of Mending",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WAND_OF_RECALL",
+    "name": "Wand Of Recall",
+    "expected": "Wand of Recall",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WAND_OF_RESTORATION",
+    "name": "Wand Of Restoration",
+    "expected": "Wand of Restoration",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WAND_OF_STRENGTH",
+    "name": "Wand Of Strength",
+    "expected": "Wand of Strength",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WITHER_CLOAK",
+    "name": "Wither Cloak",
+    "expected": "Wither Cloak Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  },
+  {
+    "id": "WOOD_SWORD",
+    "name": "Wood Sword",
+    "expected": "Wooden Sword",
+    "path": "configuration\\skyblock\\items\\weapons.yml",
+    "pet": false,
+    "custom": false
+  }
+]

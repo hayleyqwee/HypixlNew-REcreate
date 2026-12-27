@@ -55,8 +55,17 @@ public class GUIAuctionBrowser extends HypixelInventoryGUI implements Refreshing
 
     public GUIAuctionBrowser() {
         super(Text.key("gui_auction.browser.title"), InventoryType.CHEST_6_ROW);
+    }
 
+    @Override
+    public void open(HypixelPlayer player) {
+        if (!GUIAuctionHouse.canOpen(player)) return;
+        if (net.swofty.type.skyblockgeneric.market.SoloMarketData.enabled()) {
+            net.swofty.type.skyblockgeneric.market.SoloMarketView.openAuctions((SkyBlockPlayer) player);
+            return;
+        }
         Thread.startVirtualThread(this::updateItemsCache);
+        super.open(player);
     }
 
     private void updateItemsCache() {

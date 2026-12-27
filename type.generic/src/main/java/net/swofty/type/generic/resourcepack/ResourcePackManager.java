@@ -5,12 +5,18 @@ import net.kyori.adventure.resource.ResourcePackInfo;
 import net.kyori.adventure.resource.ResourcePackRequest;
 import net.swofty.commons.text.Text;
 import net.minestom.server.entity.Player;
+import net.minestom.server.tag.Tag;
 import org.tinylog.Logger;
 
 import java.net.URI;
 import java.util.UUID;
 
 public class ResourcePackManager {
+    private static final Tag<Boolean> APPLIED_PACK = Tag.Boolean("hypixel:resource_pack_applied").defaultValue(false);
+
+    public boolean isPackLoaded(Player player) {
+        return player.getTag(APPLIED_PACK);
+    }
     @Getter
     private static ResourcePackManager instance;
 
@@ -37,6 +43,7 @@ public class ResourcePackManager {
      * already-received chunk sections permanently unrendered on the client.
      */
     public void sendPackBlocking(Player player, int timeoutSeconds) {
+        player.setTag(APPLIED_PACK, false);
         String packUrl = activePack.getPackUrl();
         String packHash = activePack.getPackHash();
 
@@ -53,6 +60,7 @@ public class ResourcePackManager {
                     .fetchCookie("hypixel:applied_pack")
                     .get(3, java.util.concurrent.TimeUnit.SECONDS);
             if (applied != null && packHash.equals(new String(applied, java.nio.charset.StandardCharsets.UTF_8))) {
+                player.setTag(APPLIED_PACK, true);
                 Logger.info("Pack {} already applied for {}, skipping push",
                         packHash.substring(0, 8), player.getUsername());
                 return;
@@ -73,9 +81,13 @@ public class ResourcePackManager {
                 .packs(info)
                 .replace(true)
                 .required(activePack.isRequired())
-                .prompt(Text.of("<a>This resource pack is required to play on Hypixel.").asComponent())
+                .prompt(Text.of(activePack.isRequired()
+                        ? "<a>This resource pack is required to play on Hypixel."
+                        : "<a>This optional resource pack adds custom textures and sounds.").asComponent())
                 .callback((packId, status, audience) -> {
                     if (status.intermediate()) return;
+                    player.setTag(APPLIED_PACK,
+                            status == net.kyori.adventure.resource.ResourcePackStatus.SUCCESSFULLY_LOADED);
                     if (status == net.kyori.adventure.resource.ResourcePackStatus.SUCCESSFULLY_LOADED) {
                         player.getPlayerConnection().storeCookie("hypixel:applied_pack",
                                 packHash.getBytes(java.nio.charset.StandardCharsets.UTF_8));

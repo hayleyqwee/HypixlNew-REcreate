@@ -1,9 +1,12 @@
 package net.swofty.type.skyblockgeneric.minion.minions.farming;
 
 import net.minestom.server.color.Color;
+import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.Material;
+import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.type.skyblockgeneric.minion.MinionAction;
 import net.swofty.type.skyblockgeneric.minion.SkyBlockMinion;
+import net.swofty.type.skyblockgeneric.minion.actions.MinionHarvestAction;
 
 import java.util.List;
 
@@ -67,11 +70,14 @@ public class MinionSugarCane extends SkyBlockMinion {
 
     @Override
     public List<MinionExpectation> getExpectations() {
-        throw new RuntimeException("Not implemented yet");
+        return List.of(
+                new BlockExpectation(-1, Block.SAND, Block.RED_SAND, Block.DIRT, Block.GRASS_BLOCK),
+                new BlockExpectation(0, Block.AIR, Block.SUGAR_CANE)
+        );
     }
 
     @Override
     public MinionAction getAction() {
-        throw new RuntimeException("Not implemented yet");
+        return new MinionHarvestAction(Block.SUGAR_CANE, ItemType.SUGAR_CANE);
     }
 }

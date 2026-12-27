@@ -23,10 +23,10 @@ public final class FishingBaitService {
                 continue;
             }
 
-            FishingBaitComponent baitComponent = item.getComponent(FishingBaitComponent.class);
-            if (baitComponent == null) {
+            if (!item.hasComponent(FishingBaitComponent.class)) {
                 continue;
             }
+            FishingBaitComponent baitComponent = item.getComponent(FishingBaitComponent.class);
             if (!baitComponent.getMediums().isEmpty() && !baitComponent.getMediums().contains(medium)) {
                 continue;
             }

@@ -1,16 +1,14 @@
 package net.swofty.type.island.lifecycle;
 
-import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.minion.IslandMinionData;
-import net.swofty.type.skyblockgeneric.minion.MinionAction;
-import net.swofty.type.skyblockgeneric.minion.SkyBlockMinion;
 import net.swofty.type.skyblockgeneric.user.island.IslandLifecycleContext;
 import net.swofty.type.skyblockgeneric.user.island.IslandLifecyclePhase;
 import net.swofty.type.skyblockgeneric.user.island.IslandLifecycleStep;
 import org.bson.Document;
 
-import java.util.List;
+import java.util.HashSet;
 import java.util.Map;
+import java.util.concurrent.CompletableFuture;
 
 public class MinionLoadStep implements IslandLifecycleStep {
     @Override
@@ -25,45 +23,33 @@ public class MinionLoadStep implements IslandLifecycleStep {
 
     @Override
     public void run(IslandLifecycleContext context) {
-        Document document = context.island().getDatabase().getDocument();
+        var island = context.island();
+        Document document = island.getDatabase().getDocument();
         Map<String, Object> rawData = document == null ? null : (Map<String, Object>) document.get("minions");
-
-        IslandMinionData minionData = rawData == null
-                ? new IslandMinionData(context.island())
-                : IslandMinionData.deserialize(rawData, context.island());
-
-        context.island().setMinionData(minionData);
-
-        long lastSaved = context.island().getLastSaved();
-        long currentTime = System.currentTimeMillis();
-
-        minionData.getMinions().forEach(data -> {
-            int tierIndex = data.getTier();
-            SkyBlockMinion.MinionTier tier = data.getMinion().asSkyBlockMinion().getTiers().get(tierIndex - 1);
-
-            long timeBetweenActions = (long) tier.timeBetweenActions();
-            double percentageSpeedIncrease = data.getSpeedPercentage();
-
-            timeBetweenActions = (long) (timeBetweenActions / (1 + (percentageSpeedIncrease / 100)));
-
-            int amountOfActions = Math.round((float) (currentTime - lastSaved) / (timeBetweenActions * 1000L));
-
-            data.spawnMinion(context.island().getIslandInstance());
-            if (lastSaved != 0) {
-                Thread.startVirtualThread(() -> {
-                    for (int i = 0; i < amountOfActions; i++) {
-                        MinionAction action = data.getMinion().asSkyBlockMinion().getAction();
-                        List<SkyBlockItem> items = action.onAction(
-                                new MinionAction.MinionActionEvent(),
-                                data,
-                                context.island().getIslandInstance());
-
-                        if (!items.isEmpty()) {
-                            MinionAction.onMinionIteration(data, data.getMinionEntity().getMinion(), items);
-                        }
+        var data = rawData == null ? new IslandMinionData(island) : IslandMinionData.deserialize(rawData, island);
+        var world = island.getIslandInstance();
+        long lastSaved = island.getLastSaved();
+        long now = System.currentTimeMillis();
+        if (lastSaved > 0 && now > lastSaved && !data.getMinions().isEmpty()) {
+            var chunks = new HashSet<CompletableFuture<?>>();
+            for (var minion : data.getMinions()) {
+                int range = 2 + minion.getBonusRange();
+                var min = minion.getPosition().sub(range, 0, range);
+                var max = minion.getPosition().add(range, 0, range);
+                for (int x = min.chunkX(); x <= max.chunkX(); x++) {
+                    for (int z = min.chunkZ(); z <= max.chunkZ(); z++) {
+                        if (!world.isChunkLoaded(x, z)) chunks.add(world.loadChunk(x, z));
                     }
-                });
+                }
             }
-        });
+            // LOAD already runs on the island's virtual thread, before any entity can tick.
+            CompletableFuture.allOf(chunks.toArray(CompletableFuture[]::new)).join();
+            boolean changed = false;
+            for (var minion : data.getMinions()) changed |= minion.produceOffline(world, lastSaved, now);
+            // A failed or retried load must see the inventory and its processed time together.
+            if (changed) island.getDatabase().insertOrUpdate("minions", data.serialize());
+        }
+        island.setMinionData(data);
+        data.getMinions().forEach(minion -> minion.spawnMinion(world));
     }
 }

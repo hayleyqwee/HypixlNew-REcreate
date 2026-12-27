@@ -3,8 +3,11 @@ package net.swofty.type.skyblockgeneric.item.handlers.lore;
 import net.swofty.commons.StringUtility;
 import net.swofty.commons.skyblock.item.PotatoType;
 import net.swofty.commons.text.Text;
+import net.swofty.type.skyblockgeneric.enchantment.EnchantmentType;
 import net.swofty.type.skyblockgeneric.enchantment.SkyBlockEnchantment;
+import net.swofty.type.skyblockgeneric.enchantment.impl.EnchantmentUltimateWise;
 import net.swofty.type.skyblockgeneric.fishing.rod.FishingRodLoreBuilder;
+import net.swofty.type.skyblockgeneric.item.ItemLore;
 import net.swofty.type.skyblockgeneric.utility.groups.EnchantItemGroups;
 
 import java.util.ArrayList;
@@ -25,7 +28,8 @@ public class LoreRegistry {
                     ArrayList<String> lore = new ArrayList<>();
 
                     enchantments.forEach(enchantment -> {
-                        lore.add(Text.of("<9>{} {:roman}",
+                        String pattern = enchantment.type() == EnchantmentType.ULTIMATE_WISE ? "<d><b>{} {:roman}" : "<9>{} {:roman}";
+                        lore.add(Text.of(pattern,
                                 StringUtility.toNormalCase(enchantment.type().name()),
                                 enchantment.level()).serialize());
                         Text.of("<7><wrap:30>{}</wrap>",
@@ -45,6 +49,9 @@ public class LoreRegistry {
                             .collect(Collectors.toSet());
 
                     lore.add("<7>Applicable on: <9>" + String.join("<7>, <9>", sourceTypes));
+                    if (enchantments.stream().anyMatch(enchantment -> enchantment.type() == EnchantmentType.ULTIMATE_WISE)) {
+                        lore.add("<7>Requires <3>Enchanting Level " + EnchantmentUltimateWise.REQUIRED_ENCHANTING_LEVEL);
+                    }
                     lore.add("<7>Use this on an item in an Anvil to");
                     lore.add("<7>apply it!");
 
@@ -65,7 +72,7 @@ public class LoreRegistry {
             },
             (item, player) -> {
                 var lore = FishingRodLoreBuilder.build(item, player);
-                return lore == null ? item.getDisplayName() : lore.displayName();
+                return lore == null ? ItemLore.displayName(item).serialize() : lore.displayName();
             }
         ));
         register("MIDAS_SWORD", new LoreConfig((item, player) -> {

@@ -44,7 +44,7 @@ public class GUIProfileManagement extends StatelessView {
         Components.back(layout, 30, ctx);
 
         SkyBlockPlayer player = (SkyBlockPlayer) ctx.player();
-        SkyBlockPlayerProfiles profiles = player.getProfiles();
+        SkyBlockPlayerProfiles profiles = new net.swofty.type.generic.data.mongodb.UserDatabase(player.getUuid()).getProfiles();
         List<UUID> profileIds = profiles.getProfiles();
 
         for (int profileCount = 0; profileCount <= 4; profileCount++) {
@@ -68,7 +68,7 @@ public class GUIProfileManagement extends StatelessView {
                 try {
                     ProfilesDatabase profileDb = new ProfilesDatabase(profileId.toString());
                     dataHandler = SkyBlockDataHandler.createFromProfileOnly(profileDb.getDocument());
-                } catch (NullPointerException profileNotYetSaved) {
+                } catch (IllegalArgumentException profileNotYetSaved) {
                     dataHandler = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), profileId);
                 }
             }
@@ -123,7 +123,7 @@ public class GUIProfileManagement extends StatelessView {
         }
 
         List<String> missionLore = new ArrayList<>();
-        SkyBlockRecipe.getMissionDisplay(missionLore, handler.getUuid());
+        try { if (handler.getUuid() != null) SkyBlockRecipe.getMissionDisplay(missionLore, handler.getUuid()); } catch (Exception ignored) {}
         missionLore.forEach(line -> lore.add(Text.parse(line)));
         lore.add(Text.literal(" "));
 

@@ -15,9 +15,26 @@ import net.swofty.type.generic.gui.inventory.RefreshingGUI;
 import net.swofty.type.generic.gui.inventory.item.GUIClickableItem;
 import net.swofty.type.generic.user.HypixelPlayer;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointUUIDList;
+import net.swofty.type.skyblockgeneric.market.SoloMarket;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
 public class GUIAuctionHouse extends HypixelInventoryGUI implements RefreshingGUI {
+    static boolean canOpen(HypixelPlayer player) {
+        if (!((SkyBlockPlayer) player).isIronman()) return true;
+        player.sendMessage("<c>" + SoloMarket.IRONMAN_AUCTION);
+        return false;
+    }
+
+    @Override
+    public void open(HypixelPlayer player) {
+        if (!canOpen(player)) return;
+        if (net.swofty.type.skyblockgeneric.market.SoloMarketData.enabled()) {
+            net.swofty.type.skyblockgeneric.market.SoloMarketView.openAuctions((SkyBlockPlayer) player);
+            return;
+        }
+        super.open(player);
+    }
+
     public GUIAuctionHouse() {
         super(Text.key("gui_auction.house.title"), InventoryType.CHEST_4_ROW);
     }

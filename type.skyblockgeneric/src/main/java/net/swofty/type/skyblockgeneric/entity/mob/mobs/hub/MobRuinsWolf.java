@@ -106,7 +106,7 @@ public class MobRuinsWolf extends BestiaryMob implements RegionPopulator {
     @Override
     public List<Populator> getPopulators() {
         return List.of(
-            new Populator(RegionType.RUINS, 20)
+            new Populator(RegionType.RUINS, 10)
         );
     }
 

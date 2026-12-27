@@ -1,9 +1,4 @@
 items:
-  - id: SILVER_FANG
-    material: IRON_SWORD
-    rarity: RARE
-    name: "Silver Fang"
-
   - id: AIMING_BOW
     material: BOW
     rarity: EPIC
@@ -15,6 +10,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/broken/broken_bow
   - id: ALCHEMISTS_STAFF
+    name: "The Alchemist's Staff"
     material: POPPY
     rarity: RARE
     default_statistics:
@@ -32,6 +28,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/alchemists_staff
   - id: ANTI_SENTIENT_PICKAXE
+    name: "Anti-Sentient Pickaxe"
     material: WOODEN_PICKAXE
     rarity: EPIC
     default_statistics:
@@ -52,6 +49,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/combat_1/arack
   - id: ARCHER_DUNGEON_ABILITY_2
+    name: "Stun Bow"
     material: BOW
     rarity: UNCOMMON
     components:
@@ -61,6 +59,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/broken/broken_bow
   - id: ARCHER_DUNGEON_ABILITY_3
+    name: "Healing Bow"
     material: BOW
     rarity: RARE
     components:
@@ -85,6 +84,8 @@ items:
             level: 4
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/artisanal_shortbow
+      - id: SELLABLE
+        value: 200.0
   - id: ASPECT_OF_THE_DRAGON
     material: DIAMOND_SWORD
     name: "Aspect Of The Dragon"
@@ -121,7 +122,7 @@ items:
         item_model: hypixel_skyblock:item/uncategorized/aspect_of_the_dragon
   - id: ASPECT_OF_THE_END
     material: DIAMOND_SWORD
-    name: "Aspect Of The End"
+    name: "Aspect of the End"
     rarity: RARE
     default_statistics:
       damage: 100
@@ -166,7 +167,7 @@ items:
         item_model: hypixel_skyblock:item/uncategorized/aspect_of_the_end
   - id: ASPECT_OF_THE_JERRY
     material: WOODEN_SWORD
-    name: "Aspect Of The Jerry"
+    name: "Aspect of the Jerry"
     rarity: COMMON
     default_statistics:
       damage: 1
@@ -196,6 +197,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/aspect_of_the_jerry
   - id: ASPECT_OF_THE_JERRY_SIGNATURE
+    name: "Aspect of the Jerry, Signature Edition"
     material: WOODEN_SWORD
     rarity: UNCOMMON
     default_statistics:
@@ -206,6 +208,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/events/century/aspect_of_the_jerry_signature
   - id: ASPECT_OF_THE_LEECH_1
+    name: "Aspect of the Leech"
     material: WOODEN_SHOVEL
     rarity: UNCOMMON
     components:
@@ -214,6 +217,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/rift/wands/aspect_of_the_leech_1
   - id: ASPECT_OF_THE_LEECH_2
+    name: "Aspect of the Leech"
     material: WOODEN_SHOVEL
     rarity: RARE
     components:
@@ -222,6 +226,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/rift/wands/aspect_of_the_leech_2
   - id: ASPECT_OF_THE_LEECH_3
+    name: "Aspect of the Leech"
     material: WOODEN_SHOVEL
     rarity: EPIC
     components:
@@ -266,6 +271,8 @@ items:
       ferocity: 30
       intelligence: 50
     components:
+      - id: ABILITY
+        wither_scrolls: true
       - id: STANDARD_ITEM
         standard_item_type: SWORD
       - id: DUNGEON_ITEM
@@ -304,8 +311,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=enderman level=6
+          - type: SLAYER
+            slayer: VOIDGLOOM_SERAPH
+            level: 6
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: JASPER
@@ -355,8 +363,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=zombie level=8
+          - type: SLAYER
+            slayer: REVENANT_HORROR
+            level: 8
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: JASPER
@@ -393,6 +402,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/basic_cow_axe
   - id: BASIC_MUSHROOM_COW_AXE
+    name: "Basic Mooshroom Axe"
     material: WOODEN_AXE
     rarity: COMMON
     default_statistics:
@@ -433,6 +443,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/basic_sheep_axe
   - id: BAT_WAND
+    name: "Spirit Sceptre"
     material: PAPER
     rarity: LEGENDARY
     default_statistics:
@@ -467,6 +478,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/bingo/bingo_blaster
   - id: BLADE_OF_THE_VOLCANO
+    name: "Blade of the Volcano"
     material: IRON_SWORD
     rarity: RARE
     default_statistics:
@@ -484,6 +496,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/blade_of_the_volcano
   - id: BONE_BOOMERANG
+    name: "Bonemerang"
     material: BONE
     rarity: LEGENDARY
     default_statistics:
@@ -500,7 +513,11 @@ items:
             tier: 4
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/dungeons/bonemerang
+      - id: ABILITY
+        abilities:
+          - BONEMERANG_SWING
   - id: BONZO_STAFF
+    name: "Bonzo's Staff"
     material: BLAZE_ROD
     rarity: RARE
     default_statistics:
@@ -521,6 +538,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/dungeons/bonzos_staff
   - id: BOSS_SPIRIT_BOW
+    name: "Spirit Bow"
     material: BOW
     rarity: EPIC
     default_statistics:
@@ -532,6 +550,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/dungeons/spirit_shortbow
   - id: BOUQUET_OF_LIES
+    name: "Bouquet of Lies"
     material: SUNFLOWER
     rarity: LEGENDARY
     default_statistics:
@@ -555,14 +574,6 @@ items:
               - FINE_JASPER_GEM:20
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/dungeons/bouqet_of_lies
-  - id: BOW
-    material: BOW
-    rarity: COMMON
-    default_statistics:
-      damage: 30
-    components:
-      - id: STANDARD_ITEM
-        standard_item_type: BOW
   - id: BURSTFIRE_DAGGER
     material: STONE_SWORD
     rarity: EPIC
@@ -576,8 +587,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=blaze level=4
+          - type: SLAYER
+            slayer: INFERNO_DEMONLORD
+            level: 4
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -599,8 +611,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=blaze level=4
+          - type: SLAYER
+            slayer: INFERNO_DEMONLORD
+            level: 4
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -623,6 +636,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/celeste_wand
   - id: CHICKEN_AXE
+    name: "Advanced Chicken Axe"
     material: STONE_AXE
     rarity: UNCOMMON
     default_statistics:
@@ -659,6 +673,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/cleaver
   - id: CONJURING_SWORD
+    name: "Conjuring"
     material: STONE_SWORD
     rarity: RARE
     components:
@@ -673,6 +688,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/conjuring
   - id: COW_AXE
+    name: "Advanced Cow Axe"
     material: STONE_AXE
     rarity: UNCOMMON
     default_statistics:
@@ -689,7 +705,7 @@ items:
         item_model: hypixel_skyblock:item/uncategorized/cow_axe
   - id: CROWN_OF_GREED
     material: GOLDEN_HELMET
-    name: "Crown Of Greed"
+    name: "Crown of Greed"
     rarity: LEGENDARY
     default_statistics:
       defense: 50
@@ -698,6 +714,7 @@ items:
       - id: STANDARD_ITEM
         standard_item_type: SWORD
   - id: CRYPT_BOW
+    name: "Soulstealer Bow"
     material: BOW
     rarity: RARE
     components:
@@ -712,6 +729,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/soulstealer_bow
   - id: CRYPT_DREADLORD_SWORD
+    name: "Dreadlord Sword"
     material: IRON_SWORD
     rarity: RARE
     components:
@@ -796,14 +814,6 @@ items:
         standard_item_type: BOW
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/decent_bow
-  - id: DIAMOND_SWORD
-    material: DIAMOND_SWORD
-    rarity: UNCOMMON
-    default_statistics:
-      damage: 35
-    components:
-      - id: STANDARD_ITEM
-        standard_item_type: SWORD
   - id: DRAGON_SHORTBOW
     material: BOW
     rarity: EPIC
@@ -843,11 +853,13 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=wolf level=5
+          - type: SLAYER
+            slayer: SVEN_PACKMASTER
+            level: 5
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/wolf/weapons/edible_mace
   - id: ELECTRIC_WAND_ITEM
+    name: "Electric Wand"
     material: STICK
     rarity: RARE
     default_statistics:
@@ -1027,8 +1039,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=blaze level=2
+          - type: SLAYER
+            slayer: INFERNO_DEMONLORD
+            level: 2
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -1155,6 +1168,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/florid_zombie_sword
   - id: FLOWER_OF_TRUTH
+    name: "Flower of Truth"
     material: PAPER
     rarity: LEGENDARY
     default_statistics:
@@ -1229,6 +1243,7 @@ items:
           value: ewogICJ0aW1lc3RhbXAiIDogMTYxODUyMTY2MzY1NCwKICAicHJvZmlsZUlkIiA6ICIxZDUyMzNkMzg4NjI0YmFmYjAwZTMxNTBhN2FhM2E4OSIsCiAgInByb2ZpbGVOYW1lIiA6ICIwMDAwMDAwMDAwMDAwMDBKIiwKICAic2lnbmF0dXJlUmVxdWlyZWQiIDogdHJ1ZSwKICAidGV4dHVyZXMiIDogewogICAgIlNLSU4iIDogewogICAgICAidXJsIiA6ICJodHRwOi8vdGV4dHVyZXMubWluZWNyYWZ0Lm5ldC90ZXh0dXJlLzdiZjAxYzE5OGY2ZTE2OTY1ZTIzMDIzNWNkMjJhNWE5ZjRhNDBlNDA5NDEyMzQ0Nzg5NDhmZjlhNTZlNTE3NzUiLAogICAgICAibWV0YWRhdGEiIDogewogICAgICAgICJtb2RlbCIgOiAic2xpbSIKICAgICAgfQogICAgfQogIH0KfQ==
           signature: SOQb/wJC4uwWbZOKEdbt9k6yVTvofC/ax8qME9rSairtZhZe4vuA7iV+QVXi9rYP1ssh9gMCyeuIA7+jcQ1xwg4l+TUzZUUTV9zPz+lvKTKdQNFLHbfUWo452MTy3Gf79UbRQprkCBSgi8Tl4NPwlIVxFV7s+D+/agS4oga6skqvZDX5/lakZBVWeed6gJtgBOsRJQZWAolJrOK7nz1wLR2I5w4nWKZhuKsHa5Xe47OKwopEuGLH8ZH4hjovY77vszmjJ6g31dq92WnKKhwkifb9k520FYlwZcH1tbXf5h8RBqoT7dylBlMuQg3MaRqn3QMb1ZeU8Y/3On/VmWP8GGH/rv44MoBQ0bNlG9ZI3b2qhRF5lCVER2cRt2J2U2NNLFTL8AkcHNqWt8bVnlFIFPzhypdVRzUKi6xOtDVwQZmvlHUPnQUbH30Xkb99nducU0JNcQPIFIV1WDdEXKvM7541zVBl3tqQogUVqfHza+wzH3uQZUGqY2xmQA70HcQDby35d4ilQh++AMoqK/J97Z3QIde/znWEv2M3z9IF1no+GRmclq/bM4MAcdhN5PxsH60hOINwwVmQCtPV8spWQHYia5zM8nXuyOsEfKNQBLuJHUXirHKf3kiWiRbt5aTqtkUHh1k2DYpAiHViAlY2cpWHnwUByxiRTDAoDUEMaLw=
   - id: GENERALS_HOPE_OF_THE_RESISTANCE
+    name: "Staff of the Rising Sun"
     material: SUNFLOWER
     rarity: LEGENDARY
     components:
@@ -1281,6 +1296,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/winter/weapons/glacial_scythe
   - id: GOLD_SWORD
+    name: "Golden Sword"
     material: GOLDEN_SWORD
     rarity: COMMON
     default_statistics:
@@ -1319,8 +1335,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=enderman level=6
+          - type: SLAYER
+            slayer: VOIDGLOOM_SERAPH
+            level: 6
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/enderman/support_items/gyrokinetic_wand
   - id: HARVESTING_SWORD
@@ -1332,6 +1349,7 @@ items:
       - id: STANDARD_ITEM
         standard_item_type: SWORD
   - id: HEALING_CIRCLE_ITEM
+    name: "Healing Circle"
     material: STICK
     rarity: RARE
     default_statistics:
@@ -1356,8 +1374,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=blaze level=6
+          - type: SLAYER
+            slayer: INFERNO_DEMONLORD
+            level: 6
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -1380,8 +1399,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=blaze level=6
+          - type: SLAYER
+            slayer: INFERNO_DEMONLORD
+            level: 6
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -1430,6 +1450,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/crimson_isle/armors/hollow/hollow_wand
   - id: HOPE_OF_THE_RESISTANCE
+    name: "Staff of the Rising Sun"
     material: SUNFLOWER
     rarity: EPIC
     components:
@@ -1438,6 +1459,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/staff_of_the_rising_sun
   - id: HORSEMAN_SCYTHE
+    name: "Horseman's Scythe"
     material: DIAMOND_HOE
     rarity: LEGENDARY
     default_statistics:
@@ -1487,8 +1509,7 @@ items:
       - <b>Intelligence <7>per <c>Catacombs <7>level.
     components:
       - id: ABILITY
-        abilities:
-          - WITHER_IMPACT
+        wither_scrolls: true
       - id: MUSEUM
         museum_category: WEAPONS
       - id: TRACKED_UNIQUE
@@ -1564,14 +1585,6 @@ items:
         standard_item_type: SWORD
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/ink_wand
-  - id: IRON_SWORD
-    material: IRON_SWORD
-    rarity: COMMON
-    default_statistics:
-      damage: 30
-    components:
-      - id: STANDARD_ITEM
-        standard_item_type: SWORD
   - id: ITEM_SPIRIT_BOW
     material: BOW
     rarity: LEGENDARY
@@ -1590,6 +1603,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/dungeons/spirit_shortbow
   - id: JERRY_STAFF
+    name: "Jerry-chine Gun"
     material: GOLDEN_HORSE_ARMOR
     rarity: EPIC
     default_statistics:
@@ -1614,8 +1628,9 @@ items:
         standard_item_type: BOW
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=enderman level=5
+          - type: SLAYER
+            slayer: VOIDGLOOM_SERAPH
+            level: 5
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/enderman/weapons/juju_shortbow
   - id: LAST_BREATH
@@ -1726,8 +1741,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=blaze level=2
+          - type: SLAYER
+            slayer: INFERNO_DEMONLORD
+            level: 2
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -1736,7 +1752,7 @@ items:
         item_model: hypixel_skyblock:item/slayer/blaze/swords/twilight_dagger
   - id: MERCENARY_AXE
     material: IRON_SWORD
-    name: "Mercenary Axe"
+    name: "Mercenary Sword"
     rarity: RARE
     default_statistics:
       strength: 20
@@ -1765,36 +1781,8 @@ items:
         standard_item_type: SWORD
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/community_center/mayor/scorpius/midas_staff
-  - id: MIDAS_SWORD
-    material: GOLDEN_SWORD
-    name: "Midas Sword"
-    rarity: LEGENDARY
-    default_statistics:
-      damage: 170
-    components:
-      - id: STANDARD_ITEM
-        standard_item_type: SWORD
-      - id: ITEM_REQUIREMENTS
-        requirements:
-          - type: SKILL
-            skill: COMBAT
-            level: 20
-      - id: GEMSTONE
-        gemstone_slots:
-          - gemstone: JASPER
-            coins: 50000
-            items:
-              - FINE_JASPER_GEM:20
-          - gemstone: COMBAT
-            coins: 100000
-            items:
-              - FINE_JASPER_GEM:40
-              - FINE_SAPPHIRE_GEM:40
-              - FINE_RUBY_GEM:40
-              - FINE_AMETHYST_GEM:40
-      - id: ITEM_MODEL
-        item_model: hypixel_skyblock:item/uncategorized/midas_sword
   - id: MIRRORED_BOW
+    name: "woB"
     material: BOW
     rarity: COMMON
     components:
@@ -1815,11 +1803,13 @@ items:
         standard_item_type: BOW
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=spider level=7
+          - type: SLAYER
+            slayer: TARANTULA_BROODFATHER
+            level: 7
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/spider/weapons/mosquito_shortbow
   - id: MUSHROOM_COW_AXE
+    name: "Advanced Mooshroom Axe"
     material: STONE_AXE
     rarity: UNCOMMON
     default_statistics:
@@ -1853,6 +1843,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/necromancers_sword
   - id: NECRON_BLADE
+    name: "Necron's Blade (Unrefined)"
     material: IRON_SWORD
     rarity: LEGENDARY
     default_statistics:
@@ -1861,6 +1852,8 @@ items:
       ferocity: 30
       intelligence: 50
     components:
+      - id: ABILITY
+        wither_scrolls: true
       - id: STANDARD_ITEM
         standard_item_type: SWORD
       - id: DUNGEON_ITEM
@@ -1933,6 +1926,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/pigman_sword
   - id: PIG_AXE
+    name: "Advanced Pig Axe"
     material: STONE_AXE
     rarity: UNCOMMON
     default_statistics:
@@ -1969,8 +1963,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=wolf level=6
+          - type: SLAYER
+            slayer: SVEN_PACKMASTER
+            level: 6
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: JASPER
@@ -2024,6 +2019,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/prismarine_bow
   - id: RABBIT_AXE
+    name: "Advanced Rabbit Axe"
     material: STONE_AXE
     rarity: UNCOMMON
     default_statistics:
@@ -2068,23 +2064,8 @@ items:
         standard_item_type: SWORD
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/raider_sword
-  - id: REAPER_SCYTHE
-    material: DIAMOND_HOE
-    name: "Reaper Scythe"
-    rarity: LEGENDARY
-    default_statistics:
-      speed: 10
-      damage: 333
-    components:
-      - id: STANDARD_ITEM
-        standard_item_type: SWORD
-      - id: ITEM_REQUIREMENTS
-        requirements:
-          - type: PENDING
-            description: slayer_boss_type=zombie level=7
-      - id: ITEM_MODEL
-        item_model: hypixel_skyblock:item/slayer/zombie/weapons/reaper_scythe
   - id: REAPER_SWORD
+    name: "Reaper Falchion"
     material: DIAMOND_SWORD
     rarity: EPIC
     default_statistics:
@@ -2096,8 +2077,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=zombie level=6
+          - type: SLAYER
+            slayer: REVENANT_HORROR
+            level: 6
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: JASPER
@@ -2119,11 +2101,13 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=spider level=2
+          - type: SLAYER
+            slayer: TARANTULA_BROODFATHER
+            level: 2
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/spider/weapons/recluse_fang
   - id: REVENANT_SWORD
+    name: "Revenant Falchion"
     material: DIAMOND_SWORD
     rarity: RARE
     default_statistics:
@@ -2135,8 +2119,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=zombie level=3
+          - type: SLAYER
+            slayer: REVENANT_HORROR
+            level: 3
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/zombie/weapons/revenant_falchion
   - id: ROGUE_SWORD
@@ -2157,6 +2142,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/rogue_sword
   - id: RUNAANS_BOW
+    name: "Runaan's Bow"
     material: BOW
     rarity: LEGENDARY
     default_statistics:
@@ -2168,6 +2154,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/runaans_bow
   - id: RUNIC_STAFF
+    name: "Aurora Staff"
     material: BLAZE_ROD
     rarity: LEGENDARY
     default_statistics:
@@ -2192,6 +2179,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/aurora_staff
   - id: SAVANA_BOW
+    name: "Savanna Bow"
     material: BOW
     rarity: UNCOMMON
     default_statistics:
@@ -2214,8 +2202,9 @@ items:
         standard_item_type: BOW
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=spider level=3
+          - type: SLAYER
+            slayer: TARANTULA_BROODFATHER
+            level: 3
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/spider/weapons/spider_shortbow
   - id: SCORPION_FOIL
@@ -2231,8 +2220,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=spider level=6
+          - type: SLAYER
+            slayer: TARANTULA_BROODFATHER
+            level: 6
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -2249,6 +2239,8 @@ items:
       ferocity: 30
       intelligence: 50
     components:
+      - id: ABILITY
+        wither_scrolls: true
       - id: STANDARD_ITEM
         standard_item_type: SWORD
       - id: DUNGEON_ITEM
@@ -2276,6 +2268,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/scylla
   - id: SEISMIC_WAVE_STICK
+    name: "Seismic Wave"
     material: STICK
     rarity: RARE
     default_statistics:
@@ -2287,6 +2280,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/broken/broken_wand
   - id: SELF_RECURSIVE_PICKAXE
+    name: "Self-Recursive Pickaxe"
     material: DIAMOND_PICKAXE
     rarity: RARE
     default_statistics:
@@ -2334,11 +2328,13 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=wolf level=3
+          - type: SLAYER
+            slayer: SVEN_PACKMASTER
+            level: 3
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/wolf/weapons/shaman_sword
   - id: SHARP_STEAK_STAKE
+    name: "Super Sharp 'n Stabby Steak Stake"
     material: COOKED_MUTTON
     rarity: EPIC
     components:
@@ -2346,11 +2342,13 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=vampire level=3
+          - type: SLAYER
+            slayer: RIFTSTALKER_BLOODFIEND
+            level: 3
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/rift/zones/castle/super_sharp_and_stabby_steak_stake
   - id: SHEEP_AXE
+    name: "Advanced Sheep Axe"
     material: STONE_AXE
     rarity: UNCOMMON
     default_statistics:
@@ -2380,6 +2378,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/silent_death
   - id: SILK_EDGE_SWORD
+    name: "Silk-Edge Sword"
     material: GOLDEN_SWORD
     rarity: LEGENDARY
     default_statistics:
@@ -2413,6 +2412,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/silver_fang
   - id: SILVERTWIST_KARAMBIT
+    name: "Silver-Twist Karambit"
     material: IRON_SWORD
     rarity: EPIC
     default_statistics:
@@ -2422,11 +2422,13 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=vampire level=4
+          - type: SLAYER
+            slayer: RIFTSTALKER_BLOODFIEND
+            level: 4
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/rift/zones/castle/swords/silver_twist_karambit
   - id: SILVER_LACED_KARAMBIT
+    name: "Silver-Laced Karambit"
     material: IRON_SWORD
     rarity: EPIC
     default_statistics:
@@ -2436,8 +2438,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=vampire level=1
+          - type: SLAYER
+            slayer: RIFTSTALKER_BLOODFIEND
+            level: 1
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/rift/zones/castle/swords/silver_laced_karambit
   - id: SINSEEKER_SCYTHE
@@ -2452,8 +2455,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=enderman level=6
+          - type: SLAYER
+            slayer: VOIDGLOOM_SERAPH
+            level: 6
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/enderman/weapons/sinseeker_scythe
   - id: SLIME_BOW
@@ -2524,6 +2528,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/soul_whip
   - id: SPIDER_QUEENS_STINGER
+    name: "Spider Queen's Stinger"
     material: BOW
     rarity: EPIC
     default_statistics:
@@ -2588,6 +2593,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/squire_sword
   - id: STAFF_OF_THE_RISING_MOON
+    name: "Staff of the Rising Moon"
     material: POPPY
     rarity: EPIC
     components:
@@ -2596,6 +2602,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/rift/wands/staff_of_the_rising_moon
   - id: STAFF_OF_THE_VOLCANO
+    name: "Staff of the Volcano"
     material: WHEAT
     rarity: RARE
     default_statistics:
@@ -2625,6 +2632,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/starlight_wand
   - id: STARRED_BAT_WAND
+    name: "Spirit Sceptre"
     material: PAPER
     rarity: LEGENDARY
     default_statistics:
@@ -2648,6 +2656,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/dungeons/spirit_sceptre_fragged
   - id: STARRED_BONE_BOOMERANG
+    name: "Bonemerang"
     material: BONE
     rarity: LEGENDARY
     default_statistics:
@@ -2664,7 +2673,11 @@ items:
             tier: 4
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/dungeons/bonemerang
+      - id: ABILITY
+        abilities:
+          - BONEMERANG_SWING
   - id: STARRED_BONZO_STAFF
+    name: "Bonzo's Staff"
     material: BLAZE_ROD
     rarity: RARE
     default_statistics:
@@ -2707,6 +2720,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/community_center/mayor/diana/daedalus_blade_fragged
   - id: STARRED_GLACIAL_SCYTHE
+    name: "Glacial Scythe"
     material: DIAMOND_HOE
     rarity: EPIC
     default_statistics:
@@ -2721,6 +2735,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/winter/weapons/glacial_scythe
   - id: STARRED_ICE_SPRAY_WAND
+    name: "Ice Spray Wand"
     material: STICK
     rarity: RARE
     components:
@@ -2758,6 +2773,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/dungeons/spirit_shortbow
   - id: STARRED_LAST_BREATH
+    name: "Last Breath"
     material: BOW
     rarity: LEGENDARY
     default_statistics:
@@ -2776,6 +2792,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/last_breath
   - id: STARRED_MIDAS_STAFF
+    name: "Midas Staff"
     material: GOLDEN_SHOVEL
     rarity: LEGENDARY
     default_statistics:
@@ -2788,6 +2805,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/community_center/mayor/scorpius/midas_staff_fragged
   - id: STARRED_MIDAS_SWORD
+    name: "Midas' Sword"
     material: GOLDEN_SWORD
     rarity: LEGENDARY
     default_statistics:
@@ -2816,6 +2834,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/midas_sword_fragged
   - id: STARRED_SHADOW_FURY
+    name: "Shadow Fury"
     material: DIAMOND_SWORD
     rarity: LEGENDARY
     default_statistics:
@@ -2848,6 +2867,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/shadow_fury_fragged
   - id: STARRED_SPIDER_QUEENS_STINGER
+    name: "Spider Queen's Stinger"
     material: BOW
     rarity: EPIC
     default_statistics:
@@ -2858,6 +2878,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/spider_queens_stinger
   - id: STARRED_STONE_BLADE
+    name: "Adaptive Blade"
     material: STONE_SWORD
     rarity: EPIC
     default_statistics:
@@ -2877,6 +2898,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/adaptive_blade_fragged
   - id: STARRED_VENOMS_TOUCH
+    name: "Venom's Touch"
     material: BOW
     rarity: EPIC
     default_statistics:
@@ -2888,6 +2910,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/venoms_touch
   - id: STARRED_YETI_SWORD
+    name: "Yeti Sword"
     material: IRON_SWORD
     rarity: LEGENDARY
     default_statistics:
@@ -2917,8 +2940,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=vampire level=2
+          - type: SLAYER
+            slayer: RIFTSTALKER_BLOODFIEND
+            level: 2
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/rift/zones/castle/steak_stake
   - id: STING
@@ -2933,8 +2957,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=spider level=8
+          - type: SLAYER
+            slayer: TARANTULA_BROODFATHER
+            level: 8
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -2962,6 +2987,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/broken/broken_bow
   - id: STONE_BLADE
+    name: "Adaptive Blade"
     material: STONE_SWORD
     rarity: EPIC
     default_statistics:
@@ -2980,14 +3006,6 @@ items:
           - gemstone: DEFENSIVE
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/adaptive_blade
-  - id: STONE_SWORD
-    material: STONE_SWORD
-    rarity: COMMON
-    default_statistics:
-      damage: 25
-    components:
-      - id: STANDARD_ITEM
-        standard_item_type: SWORD
   - id: STRETCHING_STICKS
     material: STICK
     name: "Stretching Sticks"
@@ -3046,6 +3064,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/super_undead_bow
   - id: SWORD_OF_BAD_HEALTH
+    name: "Sword of Bad Health"
     material: WOODEN_SWORD
     rarity: UNCOMMON
     default_statistics:
@@ -3064,7 +3083,7 @@ items:
         item_model: hypixel_skyblock:item/uncategorized/sword_of_bad_health
   - id: SWORD_OF_REVELATIONS
     material: WOODEN_SWORD
-    name: "Sword Of Revelations"
+    name: "Sword of Revelations"
     rarity: EPIC
     default_statistics:
       damage: 180
@@ -3078,6 +3097,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/community_center/mayor/diana/sword_of_revelations
   - id: TACTICIAN_MURDER_WEAPON
+    name: "Tactician's Murder Weapon"
     material: STONE_SWORD
     rarity: RARE
     default_statistics:
@@ -3088,6 +3108,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/island_relevant/rift/weapons/tacticians_murder_weapon
   - id: TACTICIAN_SWORD
+    name: "Tactician's Sword"
     material: WOODEN_SWORD
     rarity: RARE
     default_statistics:
@@ -3110,8 +3131,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=spider level=4
+          - type: SLAYER
+            slayer: TARANTULA_BROODFATHER
+            level: 4
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: COMBAT
@@ -3131,11 +3153,13 @@ items:
         standard_item_type: BOW
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=enderman level=7
+          - type: SLAYER
+            slayer: VOIDGLOOM_SERAPH
+            level: 7
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/enderman/weapons/terminator
   - id: TEST_WAND_WEAPON
+    name: "Test Rift Wand"
     material: STICK
     rarity: RARE
     default_statistics:
@@ -3233,6 +3257,8 @@ items:
       ferocity: 60
       intelligence: 60
     components:
+      - id: ABILITY
+        wither_scrolls: true
       - id: STANDARD_ITEM
         standard_item_type: SWORD
       - id: DUNGEON_ITEM
@@ -3267,6 +3293,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/broken/broken_sword
   - id: VENOMS_TOUCH
+    name: "Venom's Touch"
     material: BOW
     rarity: EPIC
     default_statistics:
@@ -3291,8 +3318,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=enderman level=3
+          - type: SLAYER
+            slayer: VOIDGLOOM_SERAPH
+            level: 3
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: JASPER
@@ -3342,8 +3370,9 @@ items:
         standard_item_type: SWORD
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=enderman level=5
+          - type: SLAYER
+            slayer: VOIDGLOOM_SERAPH
+            level: 5
       - id: GEMSTONE
         gemstone_slots:
           - gemstone: JASPER
@@ -3356,43 +3385,119 @@ items:
               - FINE_SAPPHIRE_GEM:40
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/enderman/weapons/katanas/vorpal_katana
+  - id: RADIANT_POWER_ORB
+    name: "Radiant Power Orb"
+    material: PLAYER_HEAD
+    rarity: UNCOMMON
+    components:
+      - id: SKULL_HEAD
+        texture: c94d0a068ea50a9de2cef23a92bca4b3678d12ca8a1815d13beac94dfd557125
+      - id: ABILITY
+        abilities:
+          - RADIANT_POWER_ORB
+      - id: ITEM_REQUIREMENTS
+        requirements:
+          - type: SLAYER
+            slayer: SVEN_PACKMASTER
+            level: 2
+  - id: MANA_FLUX_POWER_ORB
+    name: "Mana Flux Power Orb"
+    material: PLAYER_HEAD
+    rarity: RARE
+    components:
+      - id: SKULL_HEAD
+        texture: 82ada1c7fcc8cf35defeb944a4f8ffa9a9d260560fc7f5f5826de8085435967c
+      - id: ABILITY
+        abilities:
+          - MANA_FLUX_POWER_ORB
+      - id: ITEM_REQUIREMENTS
+        requirements:
+          - type: SLAYER
+            slayer: SVEN_PACKMASTER
+            level: 4
+  - id: OVERFLUX_POWER_ORB
+    name: "Overflux Power Orb"
+    material: PLAYER_HEAD
+    rarity: EPIC
+    components:
+      - id: SKULL_HEAD
+        texture: 20de5e8974940375934d32f71c91ad2d5728d38e51647dcc8f39206c099a54c2
+      - id: ABILITY
+        abilities:
+          - OVERFLUX_POWER_ORB
+      - id: ITEM_REQUIREMENTS
+        requirements:
+          - type: SLAYER
+            slayer: SVEN_PACKMASTER
+            level: 6
+  - id: PLASMAFLUX_POWER_ORB
+    name: "Plasmaflux Power Orb"
+    material: PLAYER_HEAD
+    rarity: LEGENDARY
+    components:
+      - id: SKULL_HEAD
+        texture: 83ed4ce23933e66e04df16070644f7599eeb55307f7eafe8d92f40fb3520863c
+      - id: ABILITY
+        abilities:
+          - PLASMAFLUX_POWER_ORB
+      - id: ITEM_REQUIREMENTS
+        requirements:
+          - type: SLAYER
+            slayer: SVEN_PACKMASTER
+            level: 7
   - id: WAND_OF_ATONEMENT
+    name: "Wand of Atonement"
     material: STICK
     rarity: LEGENDARY
     components:
       - id: STANDARD_ITEM
         standard_item_type: SWORD
+      - id: ABILITY
+        abilities:
+          - HUGE_HEAL
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=zombie level=7
+          - type: SLAYER
+            slayer: REVENANT_HORROR
+            level: 7
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/zombie/wands/wand_of_atonement
   - id: WAND_OF_HEALING
+    name: "Wand of Healing"
     material: STICK
     rarity: UNCOMMON
     components:
       - id: STANDARD_ITEM
         standard_item_type: SWORD
+      - id: ABILITY
+        abilities:
+          - SMALL_HEAL
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=zombie level=1
+          - type: SLAYER
+            slayer: REVENANT_HORROR
+            level: 1
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/zombie/wands/wand_of_healing
   - id: WAND_OF_MENDING
+    name: "Wand of Mending"
     material: STICK
     rarity: RARE
     components:
       - id: STANDARD_ITEM
         standard_item_type: SWORD
+      - id: ABILITY
+        abilities:
+          - MEDIUM_HEAL
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=zombie level=3
+          - type: SLAYER
+            slayer: REVENANT_HORROR
+            level: 3
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/zombie/wands/wand_of_mending
   - id: WAND_OF_RECALL
+    name: "Wand of Recall"
     material: IRON_HOE
     rarity: EPIC
     components:
@@ -3401,18 +3506,24 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/broken/broken_wand
   - id: WAND_OF_RESTORATION
+    name: "Wand of Restoration"
     material: STICK
     rarity: EPIC
     components:
       - id: STANDARD_ITEM
         standard_item_type: SWORD
+      - id: ABILITY
+        abilities:
+          - BIG_HEAL
       - id: ITEM_REQUIREMENTS
         requirements:
-          - type: PENDING
-            description: slayer_boss_type=zombie level=6
+          - type: SLAYER
+            slayer: REVENANT_HORROR
+            level: 6
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/zombie/wands/wand_of_restoration
   - id: WAND_OF_STRENGTH
+    name: "Wand of Strength"
     material: STICK
     rarity: EPIC
     default_statistics:
@@ -3439,7 +3550,10 @@ items:
         standard_item_type: BOW
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/wither_bow
+      - id: SELLABLE
+        value: 1.0
   - id: WITHER_CLOAK
+    name: "Wither Cloak Sword"
     material: STONE_SWORD
     rarity: EPIC
     default_statistics:
@@ -3466,6 +3580,7 @@ items:
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/wizard_wand
   - id: WOOD_SWORD
+    name: "Wooden Sword"
     material: WOODEN_SWORD
     rarity: COMMON
     default_statistics:

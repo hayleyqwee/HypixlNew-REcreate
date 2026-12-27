@@ -1,7 +1,7 @@
 items:
   - id: MIDAS_SWORD
     material: GOLDEN_SWORD
-    name: "Midas Sword"
+    name: "Midas' Sword"
     rarity: LEGENDARY
     lore:
       - "\xA76Ability: Greed \xA7e\xA7lPASSIVE"
@@ -38,6 +38,11 @@ items:
         is_absolute: false
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/uncategorized/midas_sword
+      - id: ITEM_REQUIREMENTS
+        requirements:
+          - type: SKILL
+            skill: COMBAT
+            level: 20
     default_statistics:
       damage: 170.0
   - id: BIGFOOT_LASSO

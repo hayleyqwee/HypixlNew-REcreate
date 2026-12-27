@@ -20,19 +20,20 @@ public interface RegionPopulator {
 
     static void populateRegion(MobRegistry registry, Populator populator) {
         if (HypixelConst.getInstanceContainer() == null) return;
-        SkyBlockRegion region = SkyBlockRegion.getRandomRegionOfType(populator.regionType());
+        int spawns = 1;
+        for (int i = 0; i < spawns; i++) {
+            SkyBlockRegion region = SkyBlockRegion.getRandomRegionOfType(populator.regionType());
+            if (region == null) return;
 
-        if (region == null) return;
+            Pos randomPosition = region.getRandomPositionForEntity(HypixelConst.getInstanceContainer());
+            if (randomPosition == null) continue;
 
-        Pos randomPosition = region.getRandomPositionForEntity(HypixelConst.getInstanceContainer());
+            if (!HypixelConst.getInstanceContainer().isChunkLoaded(randomPosition))
+                HypixelConst.getInstanceContainer().loadChunk(randomPosition).join();
 
-        if (randomPosition == null) return;
-
-        if (!HypixelConst.getInstanceContainer().isChunkLoaded(randomPosition))
-            HypixelConst.getInstanceContainer().loadChunk(randomPosition).join();
-
-        SkyBlockMob mob = registry.asMob();
-        mob.setInstance(HypixelConst.getInstanceContainer(), randomPosition);
+            SkyBlockMob mob = registry.asMob();
+            mob.setInstance(HypixelConst.getInstanceContainer(), randomPosition);
+        }
     }
 
     @Builder

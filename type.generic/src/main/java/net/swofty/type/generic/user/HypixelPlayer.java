@@ -58,6 +58,9 @@ public class HypixelPlayer extends Player {
 	private ServerType originServer;
 	@Getter
 	private boolean readyForEvents = false;
+    @Getter
+    @Setter
+    private volatile boolean dataTransitioning;
 	@Getter
 	private PlayerHookManager hookManager;
     @Getter

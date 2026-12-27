@@ -6,6 +6,7 @@ import net.minestom.server.event.EventNode;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.components.AbilityComponent;
+import net.swofty.type.skyblockgeneric.item.components.ItemRequirementsComponent;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import org.tinylog.Logger;
 
@@ -42,8 +43,10 @@ public class RegisteredPassiveAbility extends RegisteredAbility {
 						return false;
 					}
 					SkyBlockItem item = new SkyBlockItem(player.getItemInMainHand());
-					return item.hasComponent(AbilityComponent.class) &&
-							item.getComponent(AbilityComponent.class).getAbilityIds().contains(abilityId);
+					return item.hasComponent(AbilityComponent.class)
+							&& item.getComponent(AbilityComponent.class).hasAbility(item, abilityId)
+							&& (!item.hasComponent(ItemRequirementsComponent.class)
+									|| item.getComponent(ItemRequirementsComponent.class).canUse(player));
 				} catch (Exception e) {
 					Logger.warn("Failed to evaluate default condition for Action", e);
 					return false;

@@ -37,7 +37,7 @@ public class DatapointBackpacks extends SkyBlockDatapoint<DatapointBackpacks.Pla
 
         @Override
         public PlayerBackpacks clone(PlayerBackpacks value) {
-            return new PlayerBackpacks(value.backpacks, value.unlockedSlots);
+            return deserialize(serialize(value));
         }
     };
 

@@ -1,7 +1,7 @@
 package net.swofty.dungeons.catacombs.instance;
 
-import net.swofty.dungeons.DungeonRoomType;
 import net.swofty.dungeons.CatacombsDungeon;
+import net.swofty.dungeons.DungeonRoomType;
 import net.swofty.dungeons.catacombs.CatacombsAPI;
 import net.swofty.dungeons.catacombs.CatacombsFloorDefinition;
 import net.swofty.dungeons.catacombs.boss.state.BossFightController;
@@ -41,8 +41,10 @@ public final class CatacombsInstanceService {
 
     private Map<Integer, DungeonRoomEncounter> encounters(CatacombsFloorDefinition floor, CatacombsDungeon dungeon) {
         Map<Integer, DungeonRoomEncounter> encounters = new HashMap<>();
-        int roomId = 0;
-        for (CatacombsDungeon.DungeonRoom room : dungeon.getRooms().values()) {
+        int width = floor.floor().dungeonSize().width();
+        for (var cell : dungeon.getRooms().entrySet()) {
+            int roomId = cell.getKey().getValue() * width + cell.getKey().getKey();
+            var room = cell.getValue();
             List<DungeonMobDefinition> mobs = switch (room.getRoomType()) {
                 case MINI_BOSS -> CatacombsAPI.mobs(floor.floor(), DungeonMobRole.MINIBOSS).stream().limit(1).toList();
                 case PUZZLE -> CatacombsAPI.mobs(floor.floor(), DungeonMobRole.PUZZLE).stream().limit(1).toList();
@@ -56,7 +58,6 @@ public final class CatacombsInstanceService {
             if (room.getRoomType() == DungeonRoomType.EXIT) {
                 room.setRoomType(DungeonRoomType.BLOOD);
             }
-            roomId++;
         }
         return encounters;
     }

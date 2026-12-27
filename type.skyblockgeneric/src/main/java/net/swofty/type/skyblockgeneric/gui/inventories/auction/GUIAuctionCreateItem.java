@@ -43,6 +43,8 @@ public class GUIAuctionCreateItem extends HypixelInventoryGUI implements Refresh
 
     @Override
     public void onOpen(InventoryGUIOpenEvent e) {
+        if (!GUIAuctionHouse.canOpen(e.player())) return;
+        var data = ((SkyBlockPlayer) e.player()).getSkyblockDataHandler();
         fill(Material.BLACK_STAINED_GLASS_PANE, "");
         set(GUIClickableItem.getGoBackItem(49, previousGUI));
 
@@ -75,6 +77,7 @@ public class GUIAuctionCreateItem extends HypixelInventoryGUI implements Refresh
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
+                if (player.isIronman() || player.getSkyblockDataHandler() != data) return;
                 if (escrow.getItem() == null) return;
                 player.addAndUpdateItem(escrow.getItem());
                 escrow.setItem(null);
@@ -133,10 +136,11 @@ public class GUIAuctionCreateItem extends HypixelInventoryGUI implements Refresh
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
+                if (player.isIronman() || player.getSkyblockDataHandler() != data) return;
                 ProxyService auctionService = new ProxyService(ServiceType.AUCTION_HOUSE);
 
                 auctionService.isOnline().thenAccept((response) -> {
-                    if (escrow.getItem() == null || !response)
+                    if (player.isIronman() || player.getSkyblockDataHandler() != data || escrow.getItem() == null || !response)
                         return;
 
                     long fee = (long) ((escrow.getPrice() * 0.05) + ((double) escrow.getDuration() / 180000));
@@ -256,6 +260,10 @@ public class GUIAuctionCreateItem extends HypixelInventoryGUI implements Refresh
 
     @Override
     public void onBottomClick(InventoryPreClickEvent e) {
+        if (((SkyBlockPlayer) e.getPlayer()).isIronman()) {
+            e.setCancelled(true);
+            return;
+        }
         ItemStack current = e.getClickedItem();
         SkyBlockItem item = new SkyBlockItem(current);
 

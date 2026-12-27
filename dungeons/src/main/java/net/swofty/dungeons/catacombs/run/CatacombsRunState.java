@@ -2,15 +2,20 @@ package net.swofty.dungeons.catacombs.run;
 
 import net.swofty.dungeons.catacombs.blessing.BlessingSet;
 import net.swofty.dungeons.catacombs.blessing.BlessingType;
+import net.swofty.dungeons.catacombs.CatacombsFloor;
+import net.swofty.dungeons.catacombs.CatacombsMode;
 
+import java.time.Clock;
 import java.time.Duration;
 import java.time.Instant;
+import java.time.InstantSource;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.Map;
 
 public final class CatacombsRunState {
     private final CatacombsRunConfig config;
+    private final InstantSource clock;
     private final Instant startedAt;
     private final Map<Integer, DungeonRoomState> rooms = new HashMap<>();
     private final BlessingSet blessings = new BlessingSet();
@@ -23,16 +28,21 @@ public final class CatacombsRunState {
     private boolean spiritPetFirstDeathReduction;
     private Instant finishedAt;
 
-    private CatacombsRunState(CatacombsRunConfig config) {
+    private CatacombsRunState(CatacombsRunConfig config, InstantSource clock) {
         this.config = config;
-        this.startedAt = Instant.now();
+        this.clock = clock;
+        this.startedAt = clock.instant();
         for (int room = 0; room < config.totalRooms(); room++) {
             rooms.put(room, DungeonRoomState.UNDISCOVERED);
         }
     }
 
     public static CatacombsRunState start(CatacombsRunConfig config) {
-        return new CatacombsRunState(config);
+        return start(config, Clock.systemUTC());
+    }
+
+    static CatacombsRunState start(CatacombsRunConfig config, InstantSource clock) {
+        return new CatacombsRunState(config, clock);
     }
 
     public CatacombsRunConfig config() {
@@ -72,7 +82,7 @@ public final class CatacombsRunState {
     }
 
     public Duration elapsed() {
-        return Duration.between(startedAt, finishedAt == null ? Instant.now() : finishedAt);
+        return Duration.between(startedAt, finishedAt == null ? clock.instant() : finishedAt);
     }
 
     public CatacombsRunState enterClearing() {
@@ -92,13 +102,29 @@ public final class CatacombsRunState {
 
     public CatacombsRunState complete() {
         phase = DungeonRunPhase.COMPLETED;
-        finishedAt = Instant.now();
+        finishedAt = clock.instant();
         return this;
+    }
+
+    public CatacombsFloor floor() {
+        return config.floor().floor();
+    }
+
+    public CatacombsMode mode() {
+        return config.floor().mode();
+    }
+
+    public Map<java.util.UUID, net.swofty.dungeons.catacombs.classes.DungeonClassType> partyClasses() {
+        return config.partyClasses();
+    }
+
+    public boolean isCompleted() {
+        return phase == DungeonRunPhase.COMPLETED;
     }
 
     public CatacombsRunState fail() {
         phase = DungeonRunPhase.FAILED;
-        finishedAt = Instant.now();
+        finishedAt = clock.instant();
         return this;
     }
 
@@ -111,9 +137,7 @@ public final class CatacombsRunState {
     }
 
     public CatacombsRunState recordDeath(boolean spiritPetReduced) {
-        if (spiritPetReduced && !spiritPetFirstDeathReduction) {
-            spiritPetFirstDeathReduction = true;
-        }
+        if (deaths == 0) spiritPetFirstDeathReduction = spiritPetReduced;
         deaths++;
         return this;
     }
@@ -182,13 +206,16 @@ public final class CatacombsRunState {
         if (spiritPetFirstDeathReduction && deaths > 0) {
             deathPenalty--;
         }
-        return clamp(100 - deathPenalty - failedPuzzles * 10, 20, 100);
+        int roomPoints = (int) Math.floor(80 * ratio(completedRooms, config.totalRooms()));
+        return clamp(20 + roomPoints - deathPenalty - failedPuzzles * 10, 20, 100);
     }
 
     private int explorationScore() {
-        double roomCompletion = ratio(completedRooms, config.totalRooms());
-        double secretCompletion = ratio(secretsFound, config.totalSecrets());
-        return clamp((int) Math.floor(roomCompletion * 60 + secretCompletion * 40), 0, 100);
+        int roomPoints = (int) Math.floor(60 * ratio(completedRooms, config.totalRooms()));
+        int threshold = config.floor().floor().secretScoreThresholdPercent(config.floor().mode());
+        int secretPoints = config.totalSecrets() <= 0 ? 40 :
+                (int) Math.min(40, 4_000L * secretsFound / ((long) threshold * config.totalSecrets()));
+        return roomPoints + secretPoints;
     }
 
     private int speedScore() {
@@ -197,38 +224,24 @@ public final class CatacombsRunState {
         if (elapsedSeconds <= target) {
             return 100;
         }
-        double percentOver = ((double) elapsedSeconds / target - 1) * 100;
-        return clamp(100 - speedPenalty(percentOver), 0, 100);
+        long percentOver = (elapsedSeconds - target) * 100 / target;
+        return (int) Math.max(0, 100 - speedPenalty(percentOver));
     }
 
     private int bonusScore() {
-        int bonus = Math.min(5, crypts);
-        if (secretsFound >= config.totalSecrets()) {
-            bonus += 5;
-        }
-        return clamp(bonus, 0, config.floor().rules().bonusScoreCap());
+        return clamp(Math.min(5, crypts), 0, config.floor().rules().bonusScoreCap());
     }
 
-    private int speedPenalty(double percentOver) {
-        double remaining = percentOver;
-        int penalty = 0;
-        penalty += consumeSpeedBand(remaining, 20, 2);
-        remaining -= Math.min(remaining, 20);
-        penalty += consumeSpeedBand(remaining, 20, 4);
-        remaining -= Math.min(remaining, 20);
-        penalty += consumeSpeedBand(remaining, 10, 5);
-        remaining -= Math.min(remaining, 10);
-        penalty += consumeSpeedBand(remaining, 10, 6);
-        remaining -= Math.min(remaining, 10);
-        penalty += consumeSpeedBand(remaining, Double.MAX_VALUE, 7);
-        return penalty;
+    private long speedPenalty(long percentOver) {
+        return Math.min(percentOver, 20) / 2
+                + speedBand(percentOver, 20, 20) / 4
+                + speedBand(percentOver, 40, 10) / 5
+                + speedBand(percentOver, 50, 10) / 6
+                + Math.max(0, percentOver - 60) / 7;
     }
 
-    private int consumeSpeedBand(double remainingPercent, double bandSize, double percentPerPoint) {
-        if (remainingPercent <= 0) {
-            return 0;
-        }
-        return (int) Math.floor(Math.min(remainingPercent, bandSize) / percentPerPoint);
+    private long speedBand(long percentOver, int bandStart, int bandSize) {
+        return Math.min(bandSize, Math.max(0, percentOver - bandStart));
     }
 
     private double ratio(int current, int total) {

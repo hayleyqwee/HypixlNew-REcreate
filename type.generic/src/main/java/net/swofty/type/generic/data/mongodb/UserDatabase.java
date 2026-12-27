@@ -27,14 +27,12 @@ public class UserDatabase {
 
     public SkyBlockPlayerProfiles getProfiles() {
         String stored = SwoftyData.account().get(id, PROFILES_INDEX);
-        if (stored == null || stored.isEmpty()) {
-            return new SkyBlockPlayerProfiles(id);
-        }
         SkyBlockPlayerProfiles profiles = new SkyBlockPlayerProfiles(id);
-        String[] parts = stored.split(";", 2);
-        if (!parts[0].isEmpty()) profiles.setCurrentlySelected(UUID.fromString(parts[0]));
-        if (parts.length > 1 && !parts[1].isEmpty()) {
-            for (String profile : parts[1].split(",")) profiles.addProfile(UUID.fromString(profile));
+        profiles.setCurrentlySelected(ProfileIndexes.decodeSelected(stored));
+        ProfileIndexes.decodeProfiles(stored).forEach(profiles::addProfile);
+        if (profiles.getCurrentlySelected() != null) profiles.addProfile(profiles.getCurrentlySelected());
+        if (profiles.getCurrentlySelected() == null && !profiles.getProfiles().isEmpty()) {
+            profiles.setCurrentlySelected(profiles.getProfiles().getFirst());
         }
         return profiles;
     }
@@ -47,5 +45,6 @@ public class UserDatabase {
         String selected = profiles.getCurrentlySelected() == null ? "" : profiles.getCurrentlySelected().toString();
         String list = profiles.getProfiles().stream().map(UUID::toString).collect(Collectors.joining(","));
         SwoftyData.account().set(id, PROFILES_INDEX, selected + ";" + list);
+        SwoftyData.account().flush(id);
     }
 }

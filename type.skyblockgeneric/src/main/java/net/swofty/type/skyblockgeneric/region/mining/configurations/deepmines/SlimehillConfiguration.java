@@ -36,7 +36,7 @@ public class SlimehillConfiguration extends SkyBlockRegenConfiguration {
 
     @Override
     public List<Material> getMineableBlocks(Instance instance, Point point) {
-        return List.of(Material.EMERALD_ORE, Material.COBBLESTONE, Material.STONE);
+        return List.of(Material.EMERALD_ORE, Material.EMERALD_BLOCK, Material.COBBLESTONE, Material.STONE);
     }
 
     @Override

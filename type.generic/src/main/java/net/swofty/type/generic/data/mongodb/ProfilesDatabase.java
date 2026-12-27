@@ -100,6 +100,7 @@ public record ProfilesDatabase(String id) implements MongoDB {
     private static void writeDocument(UUID profileId, String json) {
         try {
             SwoftyData.profile().set(profileId, DOCUMENT, json);
+            SwoftyData.profile().flush(profileId);
         } finally {
             release(profileId);
         }

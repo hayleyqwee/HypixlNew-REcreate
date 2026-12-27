@@ -79,7 +79,10 @@ public final class SlayerService {
         }
 
         if (quest.bossSpawned()) {
-            return;
+            boolean bossAlive = SkyBlockMob.getMobs().stream().anyMatch(m ->
+                m instanceof SlayerBossMob b && b.getOwnerUuid().equals(player.getUuid()) && !m.isRemoved() && !m.isDead());
+            if (bossAlive) return;
+            quest = new SlayerQuest(quest.type(), quest.tier(), quest.startedAt(), quest.combatXp(), false, null);
         }
 
         SlayerDefinition definition = SlayerRegistry.get(quest.type());
@@ -92,7 +95,7 @@ public final class SlayerService {
             return;
         }
 
-        int gainedXp = Math.max(1, (int) mob.getOtherLoot().getSkillXPAmount());
+        int gainedXp = Math.max(1, (int) mob.getOtherLoot().getSkillXPAmount()) * 10;
         SlayerQuest progressedQuest = quest.addCombatXp(gainedXp, tierDefinition.requiredCombatXp());
         if (progressedQuest.combatXp() >= tierDefinition.requiredCombatXp()) {
             SlayerBossMob boss = spawnBoss(player, definition, tierDefinition, mob.getPosition());
@@ -157,9 +160,9 @@ public final class SlayerService {
 
     private static int slayerXpReward(SlayerTierDefinition tierDefinition) {
         if (ElectionManager.isPerkActive(SkyBlockMayor.Perk.SLAYER_XP_BUFF)) {
-            return (int) Math.round(tierDefinition.slayerXp() * 1.25D);
+            return (int) Math.round(tierDefinition.slayerXp() * 12.5D);
         }
-        return tierDefinition.slayerXp();
+        return tierDefinition.slayerXp() * 10;
     }
 
     private static @Nullable SlayerBossMob spawnBoss(SkyBlockPlayer player, SlayerDefinition definition, SlayerTierDefinition tierDefinition, Pos position) {

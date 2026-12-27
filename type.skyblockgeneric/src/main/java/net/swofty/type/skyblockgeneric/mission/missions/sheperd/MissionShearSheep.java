@@ -17,7 +17,7 @@ import net.swofty.type.generic.event.phase.PhasedEvent;
 
 public class MissionShearSheep extends SkyBlockProgressMission {
 
-    @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
     public void onKilledSheep(PlayerKilledSkyBlockMobEvent event) {
         if (event.getKilledMob().getEntityType() != EntityType.SHEEP) return;
 

@@ -70,6 +70,19 @@ public class ItemAttributeHandler {
         item.getAttribute("hot_potato_book_data").setValue(data);
     }
 
+    public List<ItemType> getWitherScrolls() {
+        return ((ItemAttributeWitherScrolls) item.getAttribute("ability_scroll")).getValue();
+    }
+
+    public void addWitherScroll(ItemType scroll) {
+        var attribute = (ItemAttributeWitherScrolls) item.getAttribute("ability_scroll");
+        var scrolls = attribute.getValue();
+        if (!ItemAttributeWitherScrolls.isWitherScroll(scroll) || scrolls.contains(scroll)) return;
+        var updated = new ArrayList<>(scrolls);
+        updated.add(scroll);
+        attribute.setValue(List.copyOf(updated));
+    }
+
     public ItemAttributeRuneInfusedWith.RuneData getRuneData() {
         return ((ItemAttributeRuneInfusedWith) item.getAttribute("rune_infused_with")).getValue();
     }
@@ -336,13 +349,12 @@ public class ItemAttributeHandler {
     }
 
     public @Nullable SkyBlockEnchantment getEnchantment(EnchantmentType type) {
-        return ((ItemAttributeEnchantments) item.getAttribute("enchantments")).getValue()
-                .enchantments()
-                .stream()
-                .filter(enchantment -> new SkyBlockEnchantment(enchantment).type() == type)
-                .findFirst()
-                .map(SkyBlockEnchantment::new)
-                .orElse(null);
+        for (var enchantment : ((ItemAttributeEnchantments) item.getAttribute("enchantments")).getValue().enchantments()) {
+            if (EnchantmentType.fromId(enchantment.getEnchantmentType()) == type) {
+                return new SkyBlockEnchantment(type, enchantment.getLevel());
+            }
+        }
+        return null;
     }
 
     public Stream<SkyBlockEnchantment> getEnchantments() {

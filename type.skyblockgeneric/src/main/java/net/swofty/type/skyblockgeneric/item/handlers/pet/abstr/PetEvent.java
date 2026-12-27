@@ -75,8 +75,17 @@ public abstract sealed class PetEvent {
     @Getter
     @Accessors(fluent = true)
     public static final class BlockMining extends PetEvent {
-        public BlockMining(SkyBlockPlayer player, SkyBlockItem pet) {
+        private final Material material;
+        private final Point point;
+
+        public BlockMining(SkyBlockPlayer player, SkyBlockItem pet, Material material, Point point) {
             super(player, pet);
+            this.material = material;
+            this.point = point;
+        }
+
+        public BlockMining(SkyBlockPlayer player, SkyBlockItem pet) {
+            this(player, pet, null, null);
         }
     }
 

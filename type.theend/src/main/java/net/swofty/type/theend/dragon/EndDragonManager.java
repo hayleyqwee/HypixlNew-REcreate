@@ -106,12 +106,12 @@ public final class EndDragonManager {
         endInstance.setBlock(frame, endInstance.getBlock(frame).withProperty("eye", "true"));
         eyePlacers.put(frame, player.getUuid());
         int eyes = occupiedFrames.size();
-        String countColor = eyes == 8 ? "§a" : "§e";
+        String countColor = eyes == 4 ? "§a" : "§e";
         for (SkyBlockPlayer viewer : players()) {
             String name = viewer.getUuid().equals(player.getUuid()) ? "You" : player.getUsername();
-            viewer.sendMessage("§5⇒ " + name + " §5placed a Summoning Eye! §7(" + countColor + eyes + "§7/§a8§7)");
+            viewer.sendMessage("§5⇒ " + name + " §5placed a Summoning Eye! §7(" + countColor + eyes + "§7/§a4§7)");
         }
-        if (eyes == 8) beginSummoning();
+        if (eyes == 4) beginSummoning();
         return true;
     }
 

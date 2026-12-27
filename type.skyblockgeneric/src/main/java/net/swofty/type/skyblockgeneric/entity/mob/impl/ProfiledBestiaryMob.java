@@ -49,7 +49,7 @@ public abstract class ProfiledBestiaryMob extends BestiaryMob implements RegionP
     @Override
     public List<RegionPopulator.Populator> getPopulators() {
         return definition.targetRegion() == null ? List.of()
-                : List.of(new RegionPopulator.Populator(definition.targetRegion(), 1));
+                : List.of(new RegionPopulator.Populator(definition.targetRegion(), definition.mobId().equals("GOLDEN_GHOUL") ? 2 : definition.targetRegion() == net.swofty.type.skyblockgeneric.region.RegionType.SPIDERS_DEN ? 5 : 5));
     }
 
     @Override

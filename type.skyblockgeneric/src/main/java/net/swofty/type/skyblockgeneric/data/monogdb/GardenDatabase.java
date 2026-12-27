@@ -6,6 +6,8 @@ import com.mongodb.client.MongoCollection;
 import com.mongodb.client.MongoDatabase;
 import com.mongodb.client.model.Filters;
 import com.mongodb.client.model.Updates;
+import com.mongodb.client.model.UpdateOptions;
+import org.bson.types.Binary;
 import net.swofty.type.generic.data.mongodb.MongoDB;
 import org.bson.Document;
 
@@ -66,17 +68,14 @@ public record GardenDatabase(String profileUuid) implements MongoDB {
     }
 
     public void insertOrUpdate(String key, Object value) {
-        if (exists()) {
-            Document query = new Document("_id", profileUuid);
-            Document found = collection.find(query).first();
-            assert found != null;
-            collection.updateOne(found, Updates.set(key, value));
-            return;
-        }
+        collection.updateOne(Filters.eq("_id", profileUuid), Updates.set(key, value), new UpdateOptions().upsert(true));
+    }
 
-        Document document = new Document("_id", profileUuid);
-        document.append(key, value);
-        collection.insertOne(document);
+    public void saveWorld(Binary data, long lastSaved, int version) {
+        collection.updateOne(Filters.eq("_id", profileUuid), Updates.combine(
+                Updates.set("polar_blob", data),
+                Updates.set("last_saved", lastSaved),
+                Updates.set("version", version)), new UpdateOptions().upsert(true));
     }
 
     public boolean exists() {

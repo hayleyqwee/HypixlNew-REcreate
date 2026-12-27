@@ -57,7 +57,7 @@ public class DatapointSkyBlockExperience extends SkyBlockDatapoint<DatapointSkyB
 
         @Override
         public PlayerSkyBlockExperience clone(PlayerSkyBlockExperience value) {
-            return new PlayerSkyBlockExperience(value.getCompletedExperienceCauses(), value.getCurrentEmblem());
+            return deserialize(serialize(value));
         }
     };
 
@@ -150,15 +150,17 @@ public class DatapointSkyBlockExperience extends SkyBlockDatapoint<DatapointSkyB
          * @return a String representation of the next level's progress or "<c>MAX" if the maximum level is reached.
          */
         public String getNextLevelDisplay() {
-            SkyBlockLevelRequirement nextLevel = getLevel().getNextLevel();
+            SkyBlockLevelRequirement currentLevel = getLevel();
+            SkyBlockLevelRequirement nextLevel = currentLevel.getNextLevel();
             if (nextLevel == null) return "<c>MAX";
 
-            int nextLevelXP = nextLevel.getExperience() - nextLevel.getExperienceOfAllPreviousLevels();
-            double totalXP = getTotalXP() - nextLevel.getExperienceOfAllPreviousLevels();
+            int prevLevelXP = currentLevel.getExperience();
+            int nextLevelXP = Math.max(1, nextLevel.getExperience() - prevLevelXP);
+            double totalXP = Math.max(0.0, getTotalXP() - prevLevelXP);
 
             String baseLoadingBar = "─────────────────";
             int maxBarLength = baseLoadingBar.length();
-            int completedLength = (int) ((totalXP / (double) nextLevelXP) * maxBarLength);
+            int completedLength = Math.max(0, Math.min(maxBarLength, (int) ((totalXP / (double) Math.max(1, nextLevelXP)) * maxBarLength)));
 
             String completedLoadingBar = baseLoadingBar.substring(0, Math.min(completedLength, maxBarLength));
             String uncompletedLoadingBar = baseLoadingBar.substring(Math.min(completedLoadingBar.length(), maxBarLength));
@@ -173,7 +175,7 @@ public class DatapointSkyBlockExperience extends SkyBlockDatapoint<DatapointSkyB
          */
         public Double getTotalXP() {
             if (completedExperienceCauses.isEmpty()) return 0.0;
-            return completedExperienceCauses.stream().mapToDouble(SkyBlockLevelCauseAbstr::xpReward).sum();
+            return completedExperienceCauses.stream().mapToDouble(SkyBlockLevelCauseAbstr::xpReward).sum() * 10.0D;
         }
 
         /**

@@ -7,7 +7,6 @@ import net.minestom.server.event.inventory.InventoryPreClickEvent;
 import net.minestom.server.inventory.PlayerInventory;
 import net.minestom.server.inventory.click.Click;
 import net.minestom.server.item.ItemStack;
-import net.minestom.server.item.Material;
 import net.swofty.commons.StringUtility;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.generic.event.HypixelEventClass;
@@ -88,10 +87,6 @@ public class ActionPlayerInventoryClick implements HypixelEventClass {
 
                 if (item instanceof GUIClickableItem clickable) {
                     clickable.run(event, player);
-                    if (!(cursorItem.material() == Material.AIR) && player.getOpenInventory() != event.getInventory()
-                        && player.getOpenInventory() != null && !(event.getClick() instanceof Click.HotbarSwap)) {
-                        player.getInventory().addItemStack(cursorItem);
-                    }
                 }
 
                 if (item instanceof GUIQueryItem query) {

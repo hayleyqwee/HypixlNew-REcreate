@@ -35,8 +35,12 @@ public class ActionItemDrop implements HypixelEventClass {
         boolean hideMessage = player.getToggles().get(DatapointToggles.Toggles.ToggleType.DISABLE_DROP_MESSAGES);
 
         if (!hideMessage) {
-            player.sendMessage("<hover:'<e>Click here to disable the alert!'><click:run:'/toggledropalert'><e>⚠ <a>Your drops can't be seen by other players in <b>SkyBlock<a>!</click></hover>");
-            player.sendMessage("<hover:'<e>Click here to disable the alert!'><click:run:'/toggledropalert'><a>Only you can pickup your dropped items!</click></hover>");
+            player.sendMessage(player.isCoop()
+                    ? "<hover:'<e>Click here to disable the alert!'><click:run:'/toggledropalert'><e>⚠ <a>Your drops can't be seen by players outside your co-op in <b>SkyBlock<a>!</click></hover>"
+                    : "<hover:'<e>Click here to disable the alert!'><click:run:'/toggledropalert'><e>⚠ <a>Your drops can't be seen by other players in <b>SkyBlock<a>!</click></hover>");
+            player.sendMessage(player.isCoop()
+                    ? "<hover:'<e>Click here to disable the alert!'><click:run:'/toggledropalert'><a>Only you and your co-op can pick up your dropped items!</click></hover>"
+                    : "<hover:'<e>Click here to disable the alert!'><click:run:'/toggledropalert'><a>Only you can pickup your dropped items!</click></hover>");
             player.sendMessage("<hover:'<e>Click here to disable the alert!'><click:run:'/toggledropalert'><e>Click here to disable this alert forever!</click></hover>");
         }
 

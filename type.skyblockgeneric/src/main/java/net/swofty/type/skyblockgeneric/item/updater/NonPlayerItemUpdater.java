@@ -15,6 +15,7 @@ import net.swofty.commons.skyblock.item.attribute.ItemAttribute;
 import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeGemData;
 import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributePotionData;
 import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeRarity;
+import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeWitherScrolls;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
 import net.swofty.type.skyblockgeneric.item.ItemLore;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
@@ -67,6 +68,9 @@ public class NonPlayerItemUpdater {
         }
 
         ItemStack.Builder builder = ItemStack.builder(baseMaterial).amount(item.getAmount());
+        if (baseMaterial == Material.PAPER && ItemAttributeWitherScrolls.isWitherScroll(item.getItemType())) {
+            builder.set(DataComponents.MAX_STACK_SIZE, 1);
+        }
         // Copy tags from original builder
         for (ItemAttribute attribute : ItemAttribute.getPossibleAttributes()) {
             builder = builder.set(Tag.String(attribute.getKey()),

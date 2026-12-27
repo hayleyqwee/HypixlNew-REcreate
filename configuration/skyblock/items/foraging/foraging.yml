@@ -159,7 +159,7 @@ items:
   - id: HALF_EATEN_MUSHROOM
     rarity: UNCOMMON
     material: PLAYER_HEAD
-    name: "Half Eaten Mushroom"
+    name: "Half-Eaten Mushroom"
     components:
       - id: SELLABLE
         value: 500.0

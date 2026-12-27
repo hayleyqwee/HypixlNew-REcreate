@@ -2,7 +2,9 @@ package net.swofty.type.skyblockgeneric.block.placement;
 
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.instance.block.Block;
+import net.swofty.type.generic.utility.BlockProps;
 import net.swofty.type.skyblockgeneric.block.placement.rules.*;
+import net.swofty.type.skyblockgeneric.block.placement.states.WallState;
 
 import java.util.function.Function;
 import java.util.function.Predicate;
@@ -109,7 +111,7 @@ public enum BlockPlacementManager {
             ChestBlockPlacement::new
     ),
     WALL(
-        BlockPlacementManager::isWallBlock,
+            WallState::isWall,
             WallPlacement::new
     ),
     SLAB(
@@ -129,7 +131,7 @@ public enum BlockPlacementManager {
             TrapdoorPlacement::new
     ),
     DOOR(
-            block -> block.name().toLowerCase().contains("door") && !block.name().toLowerCase().contains("trapdoor"),
+            BlockProps::isDoor,
             DoorPlacement::new
     ),
     BUTTON_AND_LEVER(
@@ -151,15 +153,6 @@ public enum BlockPlacementManager {
     BlockPlacementManager(Predicate<Block> condition, Function<Block, PlacementRule> placementSupplier) {
         this.condition = condition;
         this.placementSupplier = placementSupplier;
-    }
-
-    private static boolean isWallBlock(Block block) {
-        var properties = block.properties();
-        return properties.containsKey("north")
-            && properties.containsKey("east")
-            && properties.containsKey("south")
-            && properties.containsKey("west")
-            && properties.containsKey("up");
     }
 
     public static void register(Block block) {

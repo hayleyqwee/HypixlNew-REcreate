@@ -37,6 +37,7 @@ public class AuctionViewThirdBin implements AuctionView {
                     gui.set(new GUIClickableItem(31) {
                         @Override
                         public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                            if (!gui.canInteract(p)) return;
                             SkyBlockPlayer player = (SkyBlockPlayer) p;
                             player.sendMessage(Text.key("gui_auction.view_third_bin.claiming_item"));
                             activeBids.setValue(new ArrayList<>(activeBids.getValue()) {{
@@ -92,16 +93,20 @@ public class AuctionViewThirdBin implements AuctionView {
         gui.set(new GUIClickableItem(31) {
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                if (!gui.canInteract(p)) return;
                 Thread.startVirtualThread(() -> {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
-                double coins = player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class).getValue();
+                if (!gui.canInteract(player)) return;
+                var data = player.getSkyblockDataHandler();
+                var balance = data.get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class);
+                double coins = balance.getValue();
                 if (coins < item.getStartingPrice()) {
                     player.sendMessage(Text.key("gui_auction.view_third_bin.not_enough_coins"));
                     return;
                 }
 
                 player.sendMessage(Text.key("gui_auction.view_third_bin.escrow_message"));
-                player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class).setValue(coins - item.getStartingPrice());
+                balance.setValue(coins - item.getStartingPrice());
 
                 player.sendMessage(Text.key("gui_auction.view_third_bin.processing"));
 
@@ -109,11 +114,15 @@ public class AuctionViewThirdBin implements AuctionView {
                     new AuctionFetchItemProtocol.AuctionFetchItemMessage(item.getUuid())
                 );
                 AuctionItem item = future.join().item();
+                if (!gui.canInteract(player)) {
+                    balance.setValue(balance.getValue() + item.getStartingPrice());
+                    return;
+                }
 
                 if (!item.getBids().isEmpty()) {
                     player.sendMessage(Text.key("gui_auction.view_third_bin.already_sold"));
                     player.sendMessage(Text.key("gui_auction.view_third_bin.returning_escrow"));
-                    player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class).setValue(coins + item.getStartingPrice());
+                    balance.setValue(balance.getValue() + item.getStartingPrice());
                     return;
                 }
 
@@ -122,15 +131,14 @@ public class AuctionViewThirdBin implements AuctionView {
                 if (originatorCoop != null && purchaserCoop != null && originatorCoop.isSameAs(purchaserCoop)) {
                     player.sendMessage(Text.key("gui_auction.view_third_bin.same_coop"));
                     player.sendMessage(Text.key("gui_auction.view_third_bin.returning_escrow"));
-                    player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class).setValue(coins + item.getStartingPrice());
+                    balance.setValue(balance.getValue() + item.getStartingPrice());
                     return;
                 }
 
-                DatapointUUIDList activeBids = player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.AUCTION_ACTIVE_BIDS, DatapointUUIDList.class);
+                DatapointUUIDList activeBids = data.get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.AUCTION_ACTIVE_BIDS, DatapointUUIDList.class);
                 activeBids.setValue(new ArrayList<>(activeBids.getValue()) {{
                     add(item.getUuid());
                 }});
-                player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.AUCTION_ACTIVE_BIDS, DatapointUUIDList.class).setValue(activeBids.getValue());
 
                 item.setBids(new ArrayList<>(item.getBids()) {{
                     add(new AuctionItem.Bid(System.currentTimeMillis(), player.getUuid(), item.getStartingPrice().longValue()));

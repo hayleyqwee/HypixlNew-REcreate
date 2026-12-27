@@ -36,7 +36,7 @@ public class DiamondReserveConfiguration extends SkyBlockRegenConfiguration {
 
     @Override
     public List<Material> getMineableBlocks(Instance instance, Point point) {
-        return List.of(Material.DIAMOND_ORE, Material.COBBLESTONE, Material.STONE);
+        return List.of(Material.DIAMOND_ORE, Material.DIAMOND_BLOCK, Material.COBBLESTONE, Material.STONE);
     }
 
     @Override

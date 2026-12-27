@@ -29,90 +29,111 @@ public abstract class SkyBlockRegenConfiguration {
     public abstract long getRegenerationTime();
 
     public void addToQueue(SkyBlockPlayer player, Pos block, SharedInstance instance) {
-        Optional<MiningTask> taskExists = findMiningTask(block);
+        synchronized (activeMiningTasks) {
+            Optional<MiningTask> taskExists = findMiningTask(block);
 
-        if (taskExists.isPresent()) {
-            // Stage 2 Handler
-            var task = handleStageTwo(new MiningTask(
-                    player,
-                    block,
-                    null,
-                    null,
-                    instance,
-                    System.currentTimeMillis() + getRegenerationTime(),
-                    2,
-                    getInitialBlockFromPos(block).get(),
-                    taskExists.get().getInitialMinedBlock()), block);
-            if (task.getIntermediaryBlock() == null || task.getReviveBlock() == null) {
-                // There is no stage 2 for this MiningConfiguration
-                return;
+            if (taskExists.isPresent()) {
+                var task = handleStageTwo(new MiningTask(
+                        player,
+                        block,
+                        null,
+                        null,
+                        instance,
+                        System.currentTimeMillis() + getRegenerationTime(),
+                        2,
+                        getInitialBlockFromPos(block).orElse(taskExists.get().getInitialMinedBlock()),
+                        taskExists.get().getInitialMinedBlock()), block);
+                if (task.getIntermediaryBlock() == null || task.getReviveBlock() == null) {
+                    return;
+                }
+
+                instance.setBlock(block, task.getIntermediaryBlock());
+                removeExistingTask(block);
+                activeMiningTasks.add(task);
+            } else {
+                var task = handleStageOne(new MiningTask(
+                        player,
+                        block,
+                        null,
+                        null,
+                        instance,
+                        System.currentTimeMillis() + getRegenerationTime(),
+                        1,
+                        null,
+                        instance.getBlock(block)), block);
+                if (task.getIntermediaryBlock() == null || task.getReviveBlock() == null) {
+                    return;
+                }
+                task.setInitialReviveBlock(task.getReviveBlock());
+                activeMiningTasks.add(task);
+                instance.setBlock(block, task.getIntermediaryBlock());
             }
-
-            instance.setBlock(block, task.getIntermediaryBlock());
-            removeExistingTask(block);
-            activeMiningTasks.add(task);
-        } else {
-            // Stage 1 Handler
-            var task = handleStageOne(new MiningTask(
-                    player,
-                    block,
-                    null,
-                    null,
-                    instance,
-                    System.currentTimeMillis() + getRegenerationTime(),
-                    1,
-                    null,
-                    instance.getBlock(block)), block);
-            task.setInitialReviveBlock(task.getReviveBlock());
-            activeMiningTasks.add(task);
-            instance.setBlock(block, task.getIntermediaryBlock());
         }
     }
 
     private Optional<MiningTask> findMiningTask(Pos block) {
-        return activeMiningTasks.stream().filter(task -> task.getPosition().equals(block)).findFirst();
+        synchronized (activeMiningTasks) {
+            return activeMiningTasks.stream().filter(task -> task.getPosition().equals(block)).findFirst();
+        }
     }
 
     public Optional<Block> getInitialBlockFromPos(Pos block) {
-        return activeMiningTasks.stream()
-                .filter(task -> task.getPosition().equals(block))
-                .map(MiningTask::getInitialReviveBlock)
-                .findFirst();
+        synchronized (activeMiningTasks) {
+            return activeMiningTasks.stream()
+                    .filter(task -> task.getPosition().equals(block))
+                    .map(MiningTask::getInitialReviveBlock)
+                    .findFirst();
+        }
     }
 
     public void removeExistingTask(Pos block) {
-        activeMiningTasks.removeIf(task -> task.getPosition().equals(block));
+        synchronized (activeMiningTasks) {
+            activeMiningTasks.removeIf(task -> task.getPosition().equals(block));
+        }
     }
 
     public static void startRepeater(Scheduler scheduler) {
         scheduler.submitTask(() -> {
-            Arrays.stream(RegionType.values())
-                    .parallel() // parallelism for time-consuming operations
-                    .map(RegionType::getMiningHandler) // map to mining handlers
-                    .filter(Objects::nonNull) // filter out null mining handlers
-                    .forEach((mining) -> {
+            try {
+                for (RegionType regionType : RegionType.values()) {
+                    SkyBlockRegenConfiguration mining = regionType.getMiningHandler();
+                    if (mining == null) continue;
+
+                    synchronized (mining.activeMiningTasks) {
+                        if (mining.activeMiningTasks.isEmpty()) continue;
+
                         List<Pos> toRemove = new ArrayList<>();
                         List<MiningTask> toAdd = new ArrayList<>();
+                        long now = System.currentTimeMillis();
 
-                        mining.activeMiningTasks.forEach(task -> {
-                            if (task.getRegenerationTime() <= System.currentTimeMillis()) {
-                                task.getInstance().setBlock(task.getPosition(), task.getReviveBlock());
-
+                        for (MiningTask task : mining.activeMiningTasks) {
+                            if (task.getRegenerationTime() <= now) {
+                                if (task.getReviveBlock() != null) {
+                                    task.getInstance().setBlock(task.getPosition(), task.getReviveBlock());
+                                }
                                 toRemove.add(task.getPosition());
 
                                 if (task.getStage() == 2) {
                                     task.setStage(1);
-                                    task.setRegenerationTime(System.currentTimeMillis() + mining.getRegenerationTime());
+                                    task.setRegenerationTime(now + mining.getRegenerationTime());
                                     task.setIntermediaryBlock(task.getReviveBlock());
                                     task.setReviveBlock(task.getInitialReviveBlock());
                                     toAdd.add(task);
                                 }
                             }
-                        });
+                        }
 
-                        toRemove.forEach(mining::removeExistingTask);
-                        mining.activeMiningTasks.addAll(toAdd);
-                    });
+                        if (!toRemove.isEmpty()) {
+                            mining.activeMiningTasks.removeIf(t -> toRemove.contains(t.getPosition()));
+                        }
+                        if (!toAdd.isEmpty()) {
+                            mining.activeMiningTasks.addAll(toAdd);
+                        }
+                    }
+                }
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
             return TaskSchedule.tick(20);
         });
     }

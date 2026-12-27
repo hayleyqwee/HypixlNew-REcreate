@@ -191,7 +191,7 @@ public class SkyBlockLevelRequirement {
         SkyBlockLevelRequirement toReturn = getLevel(0);
         if (toReturn == null) return null;
 
-        for (SkyBlockLevelRequirement requirement : values()) {
+        for (SkyBlockLevelRequirement requirement : LEVELS.values()) {
             if (xp < requirement.experience) {
                 return toReturn;
             } else {

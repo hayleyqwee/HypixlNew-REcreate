@@ -31,6 +31,7 @@ import java.util.UUID;
 public class GUIAuctionViewItem extends HypixelInventoryGUI implements RefreshingGUI {
     public final UUID auctionID;
     public final HypixelInventoryGUI previousGUI;
+    private UUID profile;
     public long bidAmount = 0;
     public long minimumBidAmount = 0;
 
@@ -39,13 +40,24 @@ public class GUIAuctionViewItem extends HypixelInventoryGUI implements Refreshin
 
         this.auctionID = auctionID;
         this.previousGUI = previousGUI;
+    }
 
-        Thread.startVirtualThread(this::updateItems);
+    @Override
+    public void open(HypixelPlayer player) {
+        if (!GUIAuctionHouse.canOpen(player)) return;
+        profile = ((SkyBlockPlayer) player).getSkyblockDataHandler().getCurrentProfileId();
+        super.open(player);
+    }
+
+    public boolean canInteract(HypixelPlayer player) {
+        return player == getPlayer() && profile != null && profile.equals(((SkyBlockPlayer) player).getSkyblockDataHandler().getCurrentProfileId())
+                && GUIAuctionHouse.canOpen(player);
     }
 
     @Override
     public void onOpen(InventoryGUIOpenEvent e) {
         fill(ItemStacks.named(Material.BLACK_STAINED_GLASS_PANE, ""));
+        Thread.startVirtualThread(this::updateItems);
     }
 
     public void updateItems() {

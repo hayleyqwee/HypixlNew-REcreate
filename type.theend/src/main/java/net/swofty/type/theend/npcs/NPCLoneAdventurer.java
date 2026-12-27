@@ -33,7 +33,7 @@ public class NPCLoneAdventurer extends EndNpc {
                     }
                 });
             } else {
-                setDialogue(player, "finished");
+                setDialogue(player, "finished").thenRun(() -> player.openView(new GUIShopLoneAdventurer()));
             }
             return;
         }

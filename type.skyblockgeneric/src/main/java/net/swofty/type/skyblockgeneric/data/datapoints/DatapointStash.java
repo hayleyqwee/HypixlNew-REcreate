@@ -77,10 +77,7 @@ public class DatapointStash extends SkyBlockDatapoint<DatapointStash.PlayerStash
 
         @Override
         public PlayerStash clone(PlayerStash value) {
-            return new PlayerStash(
-                    new ArrayList<>(value.itemStash),
-                    new HashMap<>(value.materialStash)
-            );
+            return deserialize(serialize(value));
         }
     };
 

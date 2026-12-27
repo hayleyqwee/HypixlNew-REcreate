@@ -1,7 +1,7 @@
 items:
   - id: DEAD_BUSH_OF_LOVE
     material: dead_bush
-    name: "Dead Bush Of Love"
+    name: "Dead Bush of Love"
     rarity: SPECIAL
     components:
       - id: SELLABLE

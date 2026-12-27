@@ -139,7 +139,7 @@ public class MobMinerZombie_15 extends BestiaryMob implements RegionPopulator {
 	@Override
 	public List<Populator> getPopulators() {
 		return List.of(
-				new Populator(RegionType.DIAMOND_RESERVE, 20)
+				new Populator(RegionType.DIAMOND_RESERVE, 10)
 		);
 	}
 }

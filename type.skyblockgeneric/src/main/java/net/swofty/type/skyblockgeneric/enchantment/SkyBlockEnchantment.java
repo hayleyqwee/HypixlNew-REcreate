@@ -9,7 +9,7 @@ import java.util.List;
 @Builder
 public record SkyBlockEnchantment(EnchantmentType type, int level) {
     public SkyBlockEnchantment(UnderstandableSkyBlockEnchantment enchantment) {
-        this(EnchantmentType.valueOf(enchantment.getEnchantmentType()), enchantment.getLevel());
+        this(EnchantmentType.fromId(enchantment.getEnchantmentType()), enchantment.getLevel());
     }
 
     public record ItemEnchantments(List<SkyBlockEnchantment> enchantments) {

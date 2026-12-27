@@ -28,6 +28,19 @@ import java.util.Map;
 import java.util.concurrent.CompletableFuture;
 
 public class GUIBazaarItemSet extends HypixelInventoryGUI implements RefreshingGUI {
+    @Override
+    public void open(HypixelPlayer player) {
+        if (net.swofty.type.skyblockgeneric.market.SoloMarketData.enabled()) {
+            net.swofty.type.skyblockgeneric.market.SoloMarketView.openBazaar((SkyBlockPlayer) player);
+            return;
+        }
+        if (((SkyBlockPlayer) player).isIronman()) {
+            player.openView(new GUISpecialBazaar());
+            return;
+        }
+        super.open(player);
+    }
+
     private static final Map<Integer, int[]> SLOTS = Map.of(
             1, new int[]{13},
             2, new int[]{12, 14},

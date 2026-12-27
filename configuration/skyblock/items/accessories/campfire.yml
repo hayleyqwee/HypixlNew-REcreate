@@ -1,7 +1,7 @@
 items:
   - id: CAMPFIRE_TALISMAN_1
     material: PLAYER_HEAD
-    name: "Campfire Talisman"
+    name: "Campfire Initiate Badge I"
     rarity: COMMON
     lore:
       - "<7>Heal <c>4❤ <7> per second while burning"
@@ -15,7 +15,7 @@ items:
       - id: DEFAULT_SOULBOUND
         coop_allowed: false
       - id: CUSTOM_DISPLAY_NAME
-        name: "<f>Campfire Initiate Badge I"
+        display_name: "<f>Campfire Initiate Badge I"
 
   - id: CAMPFIRE_TALISMAN_2
     material: PLAYER_HEAD

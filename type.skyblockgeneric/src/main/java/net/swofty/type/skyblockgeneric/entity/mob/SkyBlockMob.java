@@ -294,8 +294,30 @@ public abstract class SkyBlockMob extends EntityCreature {
         for (SkyBlockLootTable.LootRecord record : drops) {
             if (SkyBlockLootTable.LootRecord.isNone(record)) continue;
 
-            SkyBlockItem item = new SkyBlockItem(record.getItemType(), record.getAmount());
-            player.giveLoot(item, record.getAmount(), getPosition());
+            String itemName = record.getItemType().name();
+            boolean isGearOrSpecial = itemName.contains("DYE") || itemName.contains("CORE")
+                    || itemName.contains("EYE") && !itemName.equals("SPIDER_EYE")
+                    || itemName.contains("CRYSTAL") || itemName.contains("TALISMAN")
+                    || itemName.contains("RING") || itemName.contains("ARTIFACT")
+                    || itemName.contains("SWORD") || itemName.contains("BOW")
+                    || itemName.contains("PICKAXE") || itemName.contains("AXE")
+                    || itemName.contains("SHOVEL") || itemName.contains("HOE")
+                    || itemName.contains("DRILL") || itemName.contains("WAND")
+                    || itemName.contains("HELMET") || itemName.contains("CHESTPLATE")
+                    || itemName.contains("LEGGINGS") || itemName.contains("BOOTS")
+                    || itemName.contains("NECKLACE") || itemName.contains("CLOAK")
+                    || itemName.contains("BELT") || itemName.contains("GLOVES")
+                    || itemName.contains("PET") || itemName.contains("EGG")
+                    || itemName.contains("REWRITER") || itemName.contains("POWDER");
+            boolean isCommonResource = !isGearOrSpecial && record.getChancePercent() >= 10.0D
+                    && record.getRarity().ordinal() <= net.swofty.type.skyblockgeneric.loottable.BestiaryDropRarity.UNCOMMON.ordinal();
+            int amount = isCommonResource ? record.getAmount() * 10 : record.getAmount();
+            SkyBlockItem item = new SkyBlockItem(record.getItemType(), amount);
+            if (isCommonResource && (item.hasComponent(ArmorComponent.class) || item.hasComponent(PetComponent.class))) {
+                amount = record.getAmount();
+                item = new SkyBlockItem(record.getItemType(), amount);
+            }
+            player.giveLoot(item, amount, getPosition());
             record.getRarity().announcement().announce(player, record.getItemType().getDisplayName());
         }
     }
@@ -325,7 +347,7 @@ public abstract class SkyBlockMob extends EntityCreature {
 
                 regionPopulator.getPopulators().forEach(populator -> {
                     RegionType regionType = populator.regionType();
-                    int minimumAmountToPopulate = populator.minimumAmountToPopulate();
+                    int minimumAmountToPopulate = (regionType == RegionType.SPIDERS_DEN) ? populator.minimumAmountToPopulate() * 2 : populator.minimumAmountToPopulate();
 
                     int amountInRegion = 0;
 
@@ -353,7 +375,7 @@ public abstract class SkyBlockMob extends EntityCreature {
         Instance instance = getInstance();
         Pos position = getPosition();
 
-        if (instance == null) {
+        if (instance == null || instance.getPlayers().isEmpty()) {
             return;
         }
 
@@ -362,7 +384,7 @@ public abstract class SkyBlockMob extends EntityCreature {
         }
 
         // Entity collision handling
-        if (hasCollision()) {
+        if (hasCollision() && (time & 1L) == 0L) {
             applyEntityCollision();
         }
 

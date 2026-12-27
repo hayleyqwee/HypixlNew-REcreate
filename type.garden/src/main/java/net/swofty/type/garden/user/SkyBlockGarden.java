@@ -34,6 +34,7 @@ import org.tinylog.Logger;
 
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.NoSuchFileException;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
@@ -128,10 +129,13 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
                         .toList();
                 }
 
-                if (!database.exists() || !database.has("polar_blob")) {
+                boolean newGarden = !database.exists() || !database.has("polar_blob");
+                if (newGarden) {
                     gardenVersion = CURRENT_GARDEN_VERSION;
                     try {
                         world = PolarReader.read(Files.readAllBytes(GardenAssetRegistry.getGardenSeed()));
+                    } catch (NoSuchFileException missingSeed) {
+                        world = new PolarWorld();
                     } catch (IOException e) {
                         Logger.error(e, "Failed to create Garden world");
                         throw new RuntimeException("Failed to create Garden world", e);
@@ -149,6 +153,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
                 }
 
                 temporaryInstance.setChunkLoader(new PolarLoader(world));
+                if (newGarden) buildStarterGardenIfEmpty(temporaryInstance);
                 created = true;
 
                 future.complete(gardenInstance);
@@ -170,6 +175,62 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
         }).start();
 
         return future;
+    }
+
+    private void buildStarterGardenIfEmpty(InstanceContainer inst) {
+        try {
+            inst.loadChunk(0, 0).join();
+            boolean hasFloor = false;
+            for (int y = 50; y <= 110; y++) {
+                if (!inst.getBlock(0, y, 0).compare(net.minestom.server.instance.block.Block.AIR, net.minestom.server.instance.block.Block.Comparator.ID)) { hasFloor = true; break; }
+            }
+            if (hasFloor) return;
+            for (int cx = -2; cx <= 2; cx++)
+                for (int cz = -2; cz <= 2; cz++)
+                    inst.loadChunk(cx, cz).join();
+            var bGrass = net.minestom.server.instance.block.Block.GRASS_BLOCK;
+            var bDirt = net.minestom.server.instance.block.Block.DIRT;
+            var bStone = net.minestom.server.instance.block.Block.STONE_BRICKS;
+            var bFarm = net.minestom.server.instance.block.Block.FARMLAND.withProperty("moisture", "7");
+            var bWater = net.minestom.server.instance.block.Block.WATER;
+            for (int x = -24; x <= 24; x++) {
+                for (int z = -24; z <= 24; z++) {
+                    inst.setBlock(x, 68, z, bDirt);
+                    inst.setBlock(x, 69, z, bDirt);
+                    boolean path = Math.abs(x) <= 2 || Math.abs(z) <= 2;
+                    inst.setBlock(x, 70, z, path ? bStone : bGrass);
+                }
+            }
+            for (int x = 5; x <= 18; x++) {
+                for (int z = 5; z <= 18; z++) {
+                    if (z == 11) { inst.setBlock(x, 70, z, bWater); continue; }
+                    inst.setBlock(x, 70, z, bFarm);
+                    inst.setBlock(x, 71, z, net.minestom.server.instance.block.Block.WHEAT.withProperty("age", "7"));
+                }
+            }
+            for (int x = -18; x <= -5; x++) {
+                for (int z = 5; z <= 18; z++) {
+                    if (z == 11) { inst.setBlock(x, 70, z, bWater); continue; }
+                    inst.setBlock(x, 70, z, bFarm);
+                    inst.setBlock(x, 71, z, net.minestom.server.instance.block.Block.CARROTS.withProperty("age", "7"));
+                }
+            }
+            for (int x = 5; x <= 18; x++) {
+                for (int z = -18; z <= -5; z++) {
+                    if (z == -11) { inst.setBlock(x, 70, z, bWater); continue; }
+                    inst.setBlock(x, 70, z, bFarm);
+                    inst.setBlock(x, 71, z, net.minestom.server.instance.block.Block.POTATOES.withProperty("age", "7"));
+                }
+            }
+            for (int x = -18; x <= -5; x++) {
+                for (int z = -18; z <= -5; z++) {
+                    inst.setBlock(x, 70, z, net.minestom.server.instance.block.Block.SOUL_SAND);
+                    inst.setBlock(x, 71, z, net.minestom.server.instance.block.Block.NETHER_WART.withProperty("age", "3"));
+                }
+            }
+        } catch (Exception ex) {
+            throw new IllegalStateException("Failed to build starter garden", ex);
+        }
     }
 
     public synchronized void runVacantCheck() {
@@ -199,10 +260,9 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
             return;
         }
         new PolarLoader(world).saveInstance(gardenInstance);
-        database.insertOrUpdate("polar_blob", new Binary(PolarWriter.write(world)));
-        database.insertOrUpdate("last_saved", System.currentTimeMillis());
-        database.insertOrUpdate("version", gardenVersion);
-        lastSaved = System.currentTimeMillis();
+        long savedAt = System.currentTimeMillis();
+        database.saveWorld(new Binary(PolarWriter.write(world)), savedAt, gardenVersion);
+        lastSaved = savedAt;
     }
 
     private synchronized void flushForShutdown() {
@@ -280,6 +340,7 @@ public class SkyBlockGarden implements SkyBlockGardenHandle {
             return TaskSchedule.tick(4);
         }, ExecutionType.TICK_END);
     }
+
     private static void registerShutdownHook() {
         if (!SHUTDOWN_HOOK_REGISTERED.compareAndSet(false, true)) return;
         Runtime.getRuntime().addShutdownHook(new Thread(SkyBlockGarden::saveLoadedGardens, "skyblock-garden-shutdown-save"));

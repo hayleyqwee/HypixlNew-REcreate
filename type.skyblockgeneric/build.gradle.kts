@@ -55,6 +55,9 @@ val itemPresentationTest by tasks.registering(Test::class) {
     filter.includeTestsMatching("*ReforgeTest")
     filter.includeTestsMatching("*ProfileRecipeTest")
     filter.includeTestsMatching("*FishingGameplayTest")
+    filter.includeTestsMatching("*AccessorySelectionTest")
+    filter.includeTestsMatching("*JacobusPurchaseTest")
+    filter.includeTestsMatching("*ApexPredatorAbilityTest")
 }
 
 val soloMarketTest by tasks.registering(Test::class) {
@@ -69,7 +72,8 @@ val soloMarketTest by tasks.registering(Test::class) {
 
 tasks.test {
     dependsOn(itemPresentationTest, soloMarketTest)
-    exclude("**/ItemPresentationTest.class", "**/ReforgeTest.class", "**/ProfileRecipeTest.class", "**/FishingGameplayTest.class", "**/SoloMarket*Test.class")
+    exclude("**/ItemPresentationTest.class", "**/ReforgeTest.class", "**/ProfileRecipeTest.class", "**/FishingGameplayTest.class", "**/AccessorySelectionTest.class", "**/JacobusPurchaseTest.class", "**/SoloMarket*Test.class")
+    exclude("**/ApexPredatorAbilityTest.class")
 }
 
 val islandLifecycleTest by tasks.registering(Test::class) {

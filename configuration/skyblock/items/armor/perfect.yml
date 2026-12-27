@@ -1,7 +1,7 @@
 items:
   - id: PERFECT_HELMET_1
     material: DIAMOND_HELMET
-    name: Perfect Helmet
+    name: "Perfect Helmet - Tier I"
     rarity: RARE
     default_statistics:
       defense: 110
@@ -28,7 +28,7 @@ items:
               amount: 1
   - id: PERFECT_CHESTPLATE_1
     material: DIAMOND_CHESTPLATE
-    name: Perfect Chestplate
+    name: "Perfect Chestplate - Tier I"
     rarity: RARE
     default_statistics:
       defense: 160
@@ -56,7 +56,7 @@ items:
               amount: 1
   - id: PERFECT_LEGGINGS_1
     material: DIAMOND_LEGGINGS
-    name: Perfect Leggings
+    name: "Perfect Leggings - Tier I"
     rarity: RARE
     default_statistics:
       defense: 140
@@ -84,7 +84,7 @@ items:
               amount: 1
   - id: PERFECT_BOOTS_1
     material: DIAMOND_BOOTS
-    name: Perfect Boots
+    name: "Perfect Boots - Tier I"
     rarity: RARE
     default_statistics:
       defense: 90

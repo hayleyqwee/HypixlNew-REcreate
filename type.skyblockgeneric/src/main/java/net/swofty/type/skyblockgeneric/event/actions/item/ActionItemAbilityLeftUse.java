@@ -22,8 +22,6 @@ public class ActionItemAbilityLeftUse implements HypixelEventClass {
         ItemStack itemStack = event.getPlayer().getItemInMainHand();
         SkyBlockItem item = new SkyBlockItem(itemStack);
         SkyBlockPlayer player = (SkyBlockPlayer) event.getPlayer();
-        if (item.hasComponent(ItemRequirementsComponent.class)
-                && !item.getComponent(ItemRequirementsComponent.class).ensureCanUse(player)) return;
 
         if (item.hasComponent(AbilityComponent.class)) {
             AbilityComponent abilityComponent = item.getComponent(AbilityComponent.class);
@@ -37,7 +35,9 @@ public class ActionItemAbilityLeftUse implements HypixelEventClass {
             }
 
             if (ability != null) {
-                if (!ability.getCost().canUse(player)) {
+                if (item.hasComponent(ItemRequirementsComponent.class)
+                        && !item.getComponent(ItemRequirementsComponent.class).ensureCanUse(player)) return;
+                if (!ability.getCost().canUse(player, item)) {
                     ability.getCost().onFail(player);
                     return;
                 }

@@ -28,6 +28,7 @@ public class AuctionViewSelfBIN implements AuctionView {
                 gui.set(new GUIClickableItem(31) {
                     @Override
                     public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                        if (!gui.canInteract(p)) return;
                         SkyBlockPlayer player = (SkyBlockPlayer) p;
                         double coins = player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class).getValue();
 
@@ -80,6 +81,7 @@ public class AuctionViewSelfBIN implements AuctionView {
 
                     @Override
                     public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                        if (!gui.canInteract(p)) return;
                         SkyBlockPlayer player = (SkyBlockPlayer) p;
                         player.sendMessage(Text.key("gui_auction.view_self_bin.claiming_item"));
                         ownedActive.remove(item.getUuid());

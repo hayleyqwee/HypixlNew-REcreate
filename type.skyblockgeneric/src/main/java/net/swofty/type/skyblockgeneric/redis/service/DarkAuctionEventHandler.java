@@ -47,6 +47,7 @@ public class DarkAuctionEventHandler implements RedisMessageHandler<Request, Res
 
             return Response.success(DarkAuctionHandler.getPlayersInAuctionCount());
         } catch (Exception e) {
+            if (e instanceof NullPointerException && e.getMessage() != null && e.getMessage().contains("localState")) return Response.failure("no local state");
             Logger.error(e, "Error handling Dark Auction event");
             return Response.failure(e.getMessage());
         }

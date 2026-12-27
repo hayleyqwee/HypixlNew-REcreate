@@ -77,14 +77,8 @@ public class PetComponent extends SkyBlockItemComponent {
 
     private void rightInteract(SkyBlockPlayer player, SkyBlockItem item) {
         DatapointPetData.UserPetData petData = player.getPetData();
-        ItemType type = item.getAttributeHandler().getPotentialType();
 
-        if (petData.getPet(type) != null) {
-            player.sendMessage("<c>You already have a pet of this type.");
-            return;
-        }
-
-        petData.addPet(item);
+        if (!petData.tryAddPet(item)) return;
         player.setItemInHand(null);
         player.sendMessage("<a>Successfully added {} <a>to your pet menu!", item.getDisplayNameText());
         player.playSound(Sound.sound()
@@ -137,7 +131,8 @@ public class PetComponent extends SkyBlockItemComponent {
         if (level < 100) {
             double experience = petData.getExperienceInCurrentLevel(rarity);
             int nextLevel = level + 1;
-            long nextLevelExperience = petData.getExperienceForLevel(nextLevel, rarity);
+            long nextLevelExperience = petData.getExperienceForLevel(nextLevel, rarity)
+                    - petData.getExperienceForLevel(level, rarity);
 
             lore.add(" ");
             lore.add(progressText("Progress to Level " + nextLevel, experience, nextLevelExperience));

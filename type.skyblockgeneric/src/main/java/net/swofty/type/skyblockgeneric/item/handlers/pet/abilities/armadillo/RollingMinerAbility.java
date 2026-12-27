@@ -16,7 +16,7 @@ import java.util.List;
 import static net.swofty.commons.StringUtility.decimalify;
 
 @PetAbilityRegistration(pet = PetHandler.ARMADILLO, minimumRarity = Rarity.RARE, order = 0,
-        implemented = false, notImplementedReason = "awaits a dispatch(PetEvent.BlockMined) hook")
+        implemented = true)
 public final class RollingMinerAbility implements PetAbility {
     private static final double BASE_SECONDS = 60;
     private static final RarityValue<Double> SECONDS_PER_LEVEL =

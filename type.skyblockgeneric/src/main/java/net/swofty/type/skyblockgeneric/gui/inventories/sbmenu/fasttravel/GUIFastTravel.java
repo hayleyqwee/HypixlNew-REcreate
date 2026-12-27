@@ -21,10 +21,10 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class GUIFastTravel extends StatelessView {
-    private static final int[] SLOTS = new int[]{
+    static final int[] SLOTS = new int[]{
             10, 11, 12, 13, 14, 15, 16,
             20, 21, 22, 23, 24,
-            30, 32
+            30, 31, 32
     };
 
     @Override
@@ -65,10 +65,7 @@ public class GUIFastTravel extends StatelessView {
 
             layout.slot(slot, (s, c) -> {
                 SkyBlockPlayer p = (SkyBlockPlayer) c.player();
-                boolean hasUnlockedIsland = p.getSkyblockDataHandler()
-                        .get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class)
-                        .getValue()
-                        .contains(island.getInternalName());
+                boolean hasUnlockedIsland = island.isWarpUnlocked(p);
                 boolean isPaper = p.getToggles().get(DatapointToggles.Toggles.ToggleType.PAPER_ICONS);
 
                 List<Text> lore = new ArrayList<>();
@@ -105,15 +102,14 @@ public class GUIFastTravel extends StatelessView {
                 }
             }, (click, c) -> {
                 SkyBlockPlayer p = (SkyBlockPlayer) c.player();
-                boolean hasUnlockedIsland = p.getSkyblockDataHandler()
-                        .get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class)
-                        .getValue()
-                        .contains(island.getInternalName());
+                boolean hasUnlockedIsland = island.isWarpUnlocked(p);
 
                 if (!hasUnlockedIsland) {
                     p.sendMessage("<c>You haven't unlocked this fast travel destination!");
                     return;
                 }
+
+                if (!island.ensureCanAccess(p)) return;
 
                 if (!hasSubMenu) {
                     p.closeInventory();

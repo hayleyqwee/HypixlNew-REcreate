@@ -19,6 +19,7 @@ import net.swofty.commons.text.Text;
 import net.swofty.commons.text.TextBody;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
 import net.swofty.type.skyblockgeneric.collection.CollectionCategories;
+import net.swofty.type.skyblockgeneric.enchantment.EnchantmentType;
 import net.swofty.type.skyblockgeneric.enchantment.SkyBlockEnchantment;
 import net.swofty.type.skyblockgeneric.fishing.rod.FishingRodLoreBuilder;
 import net.swofty.type.skyblockgeneric.gems.GemRarity;
@@ -59,7 +60,7 @@ public class ItemLore {
 		ItemAttributeHandler handler = item.getAttributeHandler();
 		Rarity rarity = handler.isRecombobulated() ? handler.getRarity().upgrade() : handler.getRarity();
 
-		Text displayName = displayName(item, stack.material());
+		Text displayName = displayName(item);
 
 		if (item.hasComponent(FishingRodMetadataComponent.class)) {
 			FishingRodLoreBuilder.FishingRodLore rodLore = FishingRodLoreBuilder.build(item, player);
@@ -95,11 +96,12 @@ public class ItemLore {
 		fillStatsWhenShot(lore);
 		fillUnfinished(lore);
 		fillDyeColor(lore);
+		fillRequirements(lore);
 		lore.section(LoreText.Sections.RARITY_FOOTER).line("{}", displayRarity(item, rarity));
 
 		this.stack = ItemStacks.lines(stack.builder(), lore.render())
 				.amount(item.getAmount())
-				.set(DataComponents.CUSTOM_NAME, reforgedName(item, displayName).asComponent()
+				.set(DataComponents.CUSTOM_NAME, displayName.asComponent()
 						.color(rarity.getColor()).decoration(TextDecoration.ITALIC, false))
 				.build();
 	}
@@ -109,6 +111,7 @@ public class ItemLore {
 		LoreText lore = new LoreText(item, player);
 		TextBody.Section section = lore.section(LoreText.Sections.ABSOLUTE);
 		rodLore.lore().forEach(line -> section.line(Text.parseLenient(line)));
+		fillRequirements(lore);
 
 		this.stack = ItemStacks.name(ItemStacks.lines(stack.builder(), lore.render()),
 				Text.parseLenient(rodLore.displayName())).build();
@@ -119,7 +122,7 @@ public class ItemLore {
 		if (item.hasComponent(CustomDisplayNameComponent.class)) {
 			forcedDisplayName = item.getComponent(CustomDisplayNameComponent.class).getDisplayName(item);
 		} else {
-			forcedDisplayName = Text.literal(StringUtility.toNormalCase(item.getAttributeHandler().getTypeAsString()));
+			forcedDisplayName = getConfiguredOrMaterialName(item, item.getMaterial());
 		}
 
 		if (loreConfig.displayNameGenerator() != null) {
@@ -131,9 +134,20 @@ public class ItemLore {
 			TextBody.Section section = lore.section(LoreText.Sections.ABSOLUTE);
 			loreConfig.loreGenerator().apply(item, player).forEach(line -> section.line(LoreText.gray(line)));
 		}
+		fillRequirements(lore);
 
 		this.stack = ItemStacks.name(ItemStacks.lines(stack.builder(), lore.render()),
 				forcedDisplayName).build();
+	}
+
+	private static void fillRequirements(LoreText lore) {
+		if (!lore.item().hasComponent(ItemRequirementsComponent.class)) return;
+		var requirements = lore.item().getComponent(ItemRequirementsComponent.class);
+		for (var requirement : requirements.getRequirements()) {
+			if (lore.viewer() == null || !requirement.isMet(lore.viewer())) {
+				lore.section(LoreText.Sections.REQUIREMENTS).line("<c>❣ Requires {}.", requirement.display());
+			}
+		}
 	}
 
 	private static void fillUnderName(LoreText lore) {
@@ -321,7 +335,8 @@ public class ItemLore {
 	}
 
 	private static Text enchantmentTitle(SkyBlockEnchantment enchantment) {
-		return Text.of("<9>{} {:roman}", Text.parseLenient(enchantment.type().getName()), enchantment.level());
+		String pattern = enchantment.type() == EnchantmentType.ULTIMATE_WISE ? "<d><b>{} {:roman}" : "<9>{} {:roman}";
+		return Text.of(pattern, Text.parseLenient(enchantment.type().getName()), enchantment.level());
 	}
 
 	private static void fillRune(LoreText lore) {
@@ -362,7 +377,7 @@ public class ItemLore {
 
 		TextBody.Section abilities = lore.section(LoreText.Sections.ABILITIES);
 		int index = 0;
-		for (RegisteredAbility ability : item.getComponent(AbilityComponent.class).getAbilities()) {
+		for (RegisteredAbility ability : item.getComponent(AbilityComponent.class).getAbilities(item)) {
 			TextBody.Section section = abilities.child("ability_" + index++).separated();
 
 			section.line(Text.key("items.lore.ability_label",
@@ -372,10 +387,12 @@ public class ItemLore {
 							Text.parseLenient(ability.getDescription().apply(lore.viewer(), item)))
 					.lines().forEach(section::line);
 
-			String costDisplay = ability.getCost().getLoreDisplay();
+			String costDisplay = ability.getCost().getLoreDisplay(item);
 			if (costDisplay != null) section.line(Text.parseLenient(costDisplay));
 
-			if (ability.getCooldownTicks() > 20) {
+			if (ability.getCooldownTicks() == 20 && ability.getCost() instanceof RegisteredAbility.AbilityVitalityCost) {
+				section.line(Text.key("items.lore.ability_cooldown", 1));
+			} else if (ability.getCooldownTicks() > 20) {
 				section.line("<key:'items.lore.ability_cooldown':'{:.1}'>",
 						(double) ability.getCooldownTicks() / 20);
 			}
@@ -387,14 +404,8 @@ public class ItemLore {
 		ItemType itemType = item.getAttributeHandler().getPotentialType();
 		SkyBlockPlayer viewer = lore.viewer();
 
-		Set<ItemType> wornItems = EnumSet.noneOf(ItemType.class);
-		if (viewer != null && viewer.isWearingItem(item)) {
-			for (SkyBlockItem armorItem : viewer.getArmor()) {
-				if (armorItem == null) continue;
-				ItemType armorType = armorItem.getAttributeHandler().getPotentialType();
-				if (armorType != null) wornItems.add(armorType);
-			}
-		}
+		Set<ItemType> wornItems = viewer != null && viewer.isWearingItem(item)
+				? ArmorSetContext.getWornItems(viewer) : Set.of();
 
 		TextBody.Section section = lore.section(LoreText.Sections.FULL_SET_BONUS);
 		boolean first = true;
@@ -465,6 +476,10 @@ public class ItemLore {
 		}
 	}
 
+	public static Text displayName(SkyBlockItem item) {
+		return reforgedName(item, displayName(item, item.getMaterial()));
+	}
+
 	private static Text displayName(SkyBlockItem item, Material material) {
 		if (item.hasComponent(CustomDisplayNameComponent.class)) {
 			return item.getComponent(CustomDisplayNameComponent.class).getDisplayName(item);
@@ -487,7 +502,12 @@ public class ItemLore {
 
 	private static Text getConfiguredOrMaterialName(SkyBlockItem item, Material material) {
 		String name = item.getConfig() == null ? null : item.getConfig().getName();
-		return name == null ? Text.of("{}", Component.translatable(material)) : Text.parseLenient(name);
+		if (name != null && !name.isBlank()) return Text.parseLenient(name);
+		ItemType type = item.getAttributeHandler().getPotentialType();
+		if (type != null && !type.name().equalsIgnoreCase(material.key().value())) {
+			return Text.parseLenient(type.getDisplayName());
+		}
+		return Text.of("{}", Component.translatable(material));
 	}
 
 	private static Text reforgedName(SkyBlockItem item, Text displayName) {

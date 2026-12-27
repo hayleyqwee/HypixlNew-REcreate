@@ -49,13 +49,13 @@ public class GUILoadoutPetSelection extends StatelessView {
     }
 
     private void select(SkyBlockPlayer player, SkyBlockItem pet) {
-        LoadoutManager.data(player).getLoadouts()[loadout].setPetType(pet.getAttributeHandler().getPotentialType().name());
+        LoadoutManager.data(player).getLoadouts()[loadout].setPet(pet);
         LoadoutManager.save(player);
         player.openView(new GUILoadoutEdit(loadout));
     }
 
     private void clear(SkyBlockPlayer player) {
-        LoadoutManager.data(player).getLoadouts()[loadout].setPetType(null);
+        LoadoutManager.data(player).getLoadouts()[loadout].setPet(null);
         LoadoutManager.save(player);
         player.openView(new GUILoadoutEdit(loadout));
     }

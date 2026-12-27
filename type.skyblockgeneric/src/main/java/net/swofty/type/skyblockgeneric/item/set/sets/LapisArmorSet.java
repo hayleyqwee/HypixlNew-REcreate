@@ -24,7 +24,7 @@ public class LapisArmorSet implements ArmorSet, SetEvents, MuseumableSet {
 
 	@Override
 	public void setPutOn(SkyBlockPlayer player) {
-		// TODO: Implement Exp boost when mining
+		net.swofty.type.skyblockgeneric.potion.PotionEffectType.MINING_XP_BOOST.getHandler().applyToPlayer(player, 3, 1800_000L);
 	}
 
 	@Override

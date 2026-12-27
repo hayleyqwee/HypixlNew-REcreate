@@ -26,12 +26,13 @@ import net.swofty.type.skyblockgeneric.item.components.FishingBaitComponent;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
+import java.util.concurrent.CopyOnWriteArrayList;
 
 public class FishingHook {
 
-	public static final List<FishingHook> activeHooks = new ArrayList<>();
+	public static final List<FishingHook> activeHooks = new CopyOnWriteArrayList<>();
 	private static final double INITIAL_SPEED_MULTIPLIER = 10.0;
 	private static final double BOB_SPEED = 0.1;
 	private static final double BOB_AMOUNT = 0.09;
@@ -42,6 +43,7 @@ public class FishingHook {
 	private static final double WATER_CHECK_OFFSET = -0.2;
 	private static final long BITE_WINDOW_TICKS = 20L;
 	private final SkyBlockPlayer owner;
+	private final UUID profileId;
 	private final SkyBlockItem rod;
 	private final FishingMedium requiredMedium;
 	private final Entity hook;
@@ -57,6 +59,7 @@ public class FishingHook {
 
 	public FishingHook(SkyBlockPlayer owner, SkyBlockItem rod) {
 		this.owner = owner;
+		this.profileId = owner.getSkyblockDataHandler().getCurrentProfileId();
 		this.rod = rod;
 		String itemId = rod.getAttributeHandler().getPotentialType() == null ? null : rod.getAttributeHandler().getPotentialType().name();
         var rodMetadata = FishingItemSupport.getRodMetadata(itemId);
@@ -117,12 +120,15 @@ public class FishingHook {
 	}
 
 	private boolean shouldKeepExisting() {
+		if (!owner.isOnline() || !profileId.equals(owner.getSkyblockDataHandler().getCurrentProfileId())) return false;
 		// Checks if the user is still in the same instance as the hook
 		Instance instance = controller.getInstance();
 		if (instance == null) return false;
 		if (owner.getInstance() != instance) return false;
 		// Checks if the owner is still holding a fishing rod
-		return owner.getItemInMainHand().material() == Material.FISHING_ROD;
+		return owner.getItemInMainHand().material() == Material.FISHING_ROD
+                && new SkyBlockItem(owner.getItemInMainHand()).getAttributeHandler().getPotentialType()
+                == rod.getAttributeHandler().getPotentialType();
 	}
 
 	private void tick(@NotNull Entity controller) {
@@ -135,6 +141,11 @@ public class FishingHook {
 
 		Pos pos = controller.getPosition();
 		if (notInWater()) {
+			if (sessionStarted) {
+				FishingService.clearSession(owner.getUuid());
+				sessionStarted = false;
+			}
+			cancelBiteTasks();
 			stableWaterY = null;
 			controller.setNoGravity(false); // Re-enable gravity to fall/stop
 			return;
@@ -232,6 +243,8 @@ public class FishingHook {
 	}
 
 	public void tryRetrieve(SkyBlockItem rodInHand) {
+		if (isRemoved || !shouldKeepExisting() || notInWater()
+                || rodInHand.getAttributeHandler().getPotentialType() != rod.getAttributeHandler().getPotentialType()) return;
 		FishingSession session = FishingService.getSession(owner.getUuid());
 		if (session == null || !session.biteReady() || System.currentTimeMillis() > session.biteWindowEndsAt()) {
 			return;

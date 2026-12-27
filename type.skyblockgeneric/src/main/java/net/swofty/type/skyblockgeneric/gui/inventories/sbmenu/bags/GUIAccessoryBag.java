@@ -103,14 +103,14 @@ public class GUIAccessoryBag implements StatefulView<GUIAccessoryBag.AccessoryBa
         if (page > 0) {
             layout.slot(45, (s, c) -> ItemStacks.item(Material.ARROW, 1,
                             Text.key("gui_sbmenu.bags.accessory.previous_page"), List.of()),
-                    (click, c) -> c.session(AccessoryBagState.class).update(s -> s.withPage(s.page() - 1)));
+                    (click, c) -> c.replace(new GUIAccessoryBag(), state.withPage(page - 1)));
         }
 
         // Next page
         if (page < totalPages - 1) {
             layout.slot(53, (s, c) -> ItemStacks.item(Material.ARROW, 1,
                             Text.key("gui_sbmenu.bags.accessory.next_page"), List.of()),
-                    (click, c) -> c.session(AccessoryBagState.class).update(s -> s.withPage(s.page() + 1)));
+                    (click, c) -> c.replace(new GUIAccessoryBag(), state.withPage(page + 1)));
         }
     }
 
@@ -133,14 +133,14 @@ public class GUIAccessoryBag implements StatefulView<GUIAccessoryBag.AccessoryBa
         return false;
     }
 
-    private int getTotalSlots(SkyBlockPlayer player) {
+    public static int getTotalSlots(SkyBlockPlayer player) {
         int totalSlots = 0;
         for (CustomCollectionAward entry : SLOTS_PER_UPGRADE.keySet()) {
             if (player.hasCustomCollectionAward(entry)) {
                 totalSlots = Math.max(totalSlots, SLOTS_PER_UPGRADE.get(entry));
             }
         }
-        return totalSlots;
+        return totalSlots + player.getAccessoryBag().getJacobusUpgrades() * 2;
     }
 
     private CustomCollectionAward getUpgradeNeededForSlotIndex(int slotIndex) {

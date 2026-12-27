@@ -1,8 +1,11 @@
 package net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.bags;
 
 import net.minestom.server.inventory.InventoryType;
+import net.minestom.server.inventory.click.Click;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.utils.inventory.PlayerInventoryUtils;
+import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.commons.text.Text;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
 import net.swofty.type.generic.gui.v2.Components;
@@ -10,9 +13,13 @@ import net.swofty.type.generic.gui.v2.StatefulView;
 import net.swofty.type.generic.gui.v2.ViewConfiguration;
 import net.swofty.type.generic.gui.v2.ViewLayout;
 import net.swofty.type.generic.gui.v2.ViewSession;
+import net.swofty.type.generic.gui.v2.context.ClickContext;
+import net.swofty.type.generic.gui.v2.context.RawClickContext;
 import net.swofty.type.generic.gui.v2.context.ViewContext;
 import net.swofty.type.skyblockgeneric.collection.CustomCollectionAward;
+import net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointQuiver;
+import net.swofty.type.skyblockgeneric.event.actions.player.ActionPlayerChangeHypixelMenuDisplay;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
@@ -69,20 +76,63 @@ public class GUIQuiver implements StatefulView<GUIQuiver.QuiverState> {
             int slotIndex = i;
             SkyBlockItem item = quiver.getInSlot(slotIndex);
 
-            layout.editable(slotIndex, (s, c) -> {
-                SkyBlockPlayer p = (SkyBlockPlayer) c.player();
-                if (item == null) {
-                    return ItemStack.builder(Material.AIR);
-                } else {
-                    return PlayerItemUpdater.playerUpdate(p, item.getItemStack());
-                }
-            }, (slot, oldItem, newItem, s) -> {
-                SkyBlockItem newSkyBlockItem = new SkyBlockItem(newItem);
-                if (!isItemAllowed(newSkyBlockItem)) {
-                    ctx.player().sendMessage(Text.key("gui_sbmenu.bags.quiver.msg.cannot_put"));
-                }
-            });
+            if (item == null) {
+                layout.editable(slotIndex);
+            } else {
+                layout.editable(slotIndex, (s, c) -> PlayerItemUpdater.playerUpdate((SkyBlockPlayer) c.player(),
+                        item.getItemStack()), null);
+            }
         }
+    }
+
+    @Override
+    public boolean onRawClick(RawClickContext<QuiverState> click, ViewContext ctx) {
+        if (!click.inViewInventory()) return false;
+        var player = (SkyBlockPlayer) click.player();
+        var inventory = player.getInventory();
+        int slot = click.slot();
+        int unlocked = getUnlockedSlots(player);
+        if (click.click() instanceof Click.Drag drag) {
+            if (drag.slots().stream().noneMatch(target -> target >= 0 && target < unlocked)) return false;
+        } else if (slot < 0 || slot >= unlocked) {
+            return false;
+        }
+        ItemStack incoming = switch (click.click()) {
+            case Click.Left _, Click.Right _, Click.LeftDrag _, Click.RightDrag _ -> inventory.getCursorItem();
+            case Click.HotbarSwap swap -> inventory.getItemStack(swap.hotbarSlot());
+            case Click.OffhandSwap _ -> inventory.getItemStack(PlayerInventoryUtils.OFFHAND_SLOT);
+            default -> ItemStack.AIR;
+        };
+        if (canInsert(player, incoming)) return false;
+        click.cancel();
+        return true;
+    }
+
+    @Override
+    public boolean onBottomClick(ClickContext<QuiverState> click, ViewContext ctx) {
+        if (!(click.click() instanceof Click.LeftShift || click.click() instanceof Click.RightShift)) return true;
+        var player = (SkyBlockPlayer) click.player();
+        var inventory = player.getInventory();
+        int slot = click.slot();
+        return slot >= 0 && slot < inventory.getSize() && canInsert(player, inventory.getItemStack(slot));
+    }
+
+    private boolean canInsert(SkyBlockPlayer player, ItemStack item) {
+        if (item.isAir() || item.material() == Material.ARROW || item.material() == Material.TIPPED_ARROW
+                || item.material() == Material.SPECTRAL_ARROW
+                || (SkyBlockItem.isSkyBlockItem(item) && DatapointQuiver.PlayerQuiver.isArrow(new SkyBlockItem(item)))) {
+            return true;
+        }
+        player.sendMessage(Text.key("gui_sbmenu.bags.quiver.msg.cannot_put"));
+        return false;
+    }
+
+    private SkyBlockItem readItem(ItemStack stack) {
+        if (SkyBlockItem.isSkyBlockItem(stack)) return new SkyBlockItem(stack);
+        if (stack.material() == Material.ARROW) return new SkyBlockItem(ItemType.FLINT_ARROW, stack.amount());
+        var item = new SkyBlockItem(stack.material());
+        item.setAmount(stack.amount());
+        return item;
     }
 
     @Override
@@ -101,22 +151,19 @@ public class GUIQuiver implements StatefulView<GUIQuiver.QuiverState> {
         return amountOfSlots;
     }
 
-    private boolean isItemAllowed(SkyBlockItem item) {
-        if (item.isNA()) return true;
-        if (item.getMaterial().equals(Material.AIR)) return true;
-        return item.getMaterial() == Material.ARROW;
-    }
-
     private void save(SkyBlockPlayer player, net.minestom.server.inventory.Inventory inventory, int slotToSaveUpTo) {
         DatapointQuiver.PlayerQuiver quiver = player.getQuiver();
         for (int i = 0; i < slotToSaveUpTo; i++) {
-            SkyBlockItem item = new SkyBlockItem(inventory.getItemStack(i));
-            if (item.isNA()) {
+            ItemStack stack = inventory.getItemStack(i);
+            SkyBlockItem item = stack.isAir() ? null : readItem(stack);
+            if (item == null || item.isNA()) {
                 quiver.getQuiverMap().remove(i);
             } else {
                 quiver.getQuiverMap().put(i, item);
             }
         }
+        player.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.QUIVER, DatapointQuiver.class).setValue(quiver);
+        ActionPlayerChangeHypixelMenuDisplay.runCheck(player);
     }
 
     public record QuiverState(int placeholder) {}

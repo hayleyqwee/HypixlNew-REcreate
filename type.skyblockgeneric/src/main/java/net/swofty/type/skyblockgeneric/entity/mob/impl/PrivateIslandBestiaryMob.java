@@ -70,7 +70,7 @@ public abstract class PrivateIslandBestiaryMob extends ProfiledBestiaryMob imple
 
     @Override
     public List<Populator> getPopulators() {
-        return List.of(new Populator(RegionType.PRIVATE_ISLAND, 20));
+        return List.of(new Populator(RegionType.PRIVATE_ISLAND, 10));
     }
 
     private void applyCombatLevel(int combatLevel) {

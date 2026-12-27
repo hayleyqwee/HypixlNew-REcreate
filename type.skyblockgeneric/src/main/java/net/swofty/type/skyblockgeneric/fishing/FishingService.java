@@ -16,6 +16,7 @@ import net.swofty.type.skyblockgeneric.fishing.rod.FishingRodPartService;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.components.FishingBaitComponent;
 import net.swofty.type.skyblockgeneric.item.components.FishingRodPartComponent;
+import net.swofty.type.skyblockgeneric.item.handlers.pet.abstr.PetEvent;
 import net.swofty.type.skyblockgeneric.region.SkyBlockRegion;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -59,7 +60,6 @@ public final class FishingService {
 
     public static long computeWaitTicks(SkyBlockPlayer player, SkyBlockItem rod, @Nullable FishingBaitComponent bait) {
         double fishingSpeed = player.getStatistics().allStatistics().getOverall(net.swofty.commons.skyblock.statistics.ItemStatistic.FISHING_SPEED)
-            + rod.getAttributeHandler().getStatistics().getOverall(net.swofty.commons.skyblock.statistics.ItemStatistic.FISHING_SPEED)
             + FishingRodPartService.getStatistics(rod).getOverall(net.swofty.commons.skyblock.statistics.ItemStatistic.FISHING_SPEED);
         if (bait != null) {
             SkyBlockItem baitItem = FishingItemSupport.getItem(bait.getItemId());
@@ -76,7 +76,9 @@ public final class FishingService {
 
     public static @Nullable CatchPayload resolveCatch(SkyBlockPlayer player, SkyBlockItem rod, FishingHook hook) {
         FishingSession session = getSession(player.getUuid());
-        if (session == null || session.resolved()) {
+        if (session == null || session.resolved() || !session.biteReady()
+                || System.currentTimeMillis() > session.biteWindowEndsAt()
+                || !session.rodItemId().equals(rod.getAttributeHandler().getTypeAsString())) {
             return null;
         }
 
@@ -104,9 +106,11 @@ public final class FishingService {
             return null;
         }
 
+        updateSession(session.withResolved(true));
+        payload = player.getPetData().dispatch(new PetEvent.FishCaught(player, null, payload, context.regionId())).payload();
+        if (payload == null) return null;
         consumeBait(player, rod, session);
         awardCatch(player, rod, hook, payload);
-        updateSession(session.withResolved(true));
         return payload;
     }
 

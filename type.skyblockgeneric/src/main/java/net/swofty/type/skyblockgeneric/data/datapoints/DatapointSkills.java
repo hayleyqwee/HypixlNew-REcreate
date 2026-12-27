@@ -66,7 +66,7 @@ public class DatapointSkills extends SkyBlockDatapoint<DatapointSkills.PlayerSki
 
         @Override
         public PlayerSkills clone(PlayerSkills value) {
-            return new PlayerSkills(value.getSkills(), value.getSkillStatistics());
+            return new PlayerSkills(new HashMap<>(value.getSkills()), value.getSkillStatistics().clone());
         }
     };
 
@@ -163,8 +163,18 @@ public class DatapointSkills extends SkyBlockDatapoint<DatapointSkills.PlayerSki
          */
         public void increase(SkyBlockPlayer player, SkillCategories category, Double value) {
             double wisdom = player.getStatistics().allStatistics().getOverall(category.getWisdomStatistic());
-            double modifiedValue = value * (1D + wisdom / 100D);
+            double modifiedValue = value * 10.0D * (1D + wisdom / 100D);
             setRaw(player, category, getRaw(category) + modifiedValue);
+            if (value != null && value > 0) {
+                double bitsChance = (category == SkillCategories.COMBAT) ? 0.25D : 0.10D;
+                if (java.util.concurrent.ThreadLocalRandom.current().nextDouble() < bitsChance) {
+                    int bonusBits = (category == SkillCategories.COMBAT)
+                            ? java.util.concurrent.ThreadLocalRandom.current().nextInt(150, 401)
+                            : java.util.concurrent.ThreadLocalRandom.current().nextInt(100, 301);
+                    player.addBits(bonusBits);
+                    player.sendMessage("<b>+{} Bits! <7>(Bonus)", bonusBits);
+                }
+            }
         }
 
         /**

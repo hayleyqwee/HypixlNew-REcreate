@@ -10,7 +10,6 @@ import net.swofty.type.generic.gui.v2.StatefulView;
 import net.swofty.type.generic.gui.v2.ViewConfiguration;
 import net.swofty.type.generic.gui.v2.ViewLayout;
 import net.swofty.type.generic.gui.v2.context.ViewContext;
-import net.swofty.type.skyblockgeneric.data.datapoints.DatapointLoadouts;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.loadout.LoadoutManager;
@@ -55,7 +54,6 @@ public class GUIEquipmentSets implements StatefulView<GUIEquipmentSets.Equipment
         for (int column = 0; column < 9; column++) {
             int setIndex = start + column;
             boolean available = setIndex < unlocked;
-            DatapointLoadouts.EquipmentSet set = LoadoutManager.data(player).getEquipmentSets()[setIndex];
             for (int row = 0; row < 4; row++) {
                 int guiSlot = row * 9 + column;
                 int equipmentComponent = row;
@@ -111,7 +109,7 @@ public class GUIEquipmentSets implements StatefulView<GUIEquipmentSets.Equipment
     }
 
     private ItemStack.Builder equipmentPiece(SkyBlockPlayer player, int setIndex, int equipmentComponent) {
-        SkyBlockItem item = LoadoutManager.data(player).getEquipmentSets()[setIndex].getPieces()[equipmentComponent];
+        SkyBlockItem item = LoadoutManager.equipmentSetPiece(player, setIndex, equipmentComponent);
         if (item != null && !item.isNA()) return PlayerItemUpdater.playerUpdate(player, item.getItemStack());
         List<Text> lore = switch (equipmentComponent) {
             case 0 -> List.of(Text.of("<7>Place a necklace here to add it to"), Text.of("<7>this set."));
@@ -124,7 +122,9 @@ public class GUIEquipmentSets implements StatefulView<GUIEquipmentSets.Equipment
     }
 
     private void editPiece(SkyBlockPlayer player, int setIndex, int equipmentComponent, ViewContext ctx) {
-        DatapointLoadouts.EquipmentSet set = LoadoutManager.data(player).getEquipmentSets()[setIndex];
+        var data = LoadoutManager.data(player);
+        if (data.getEquippedEquipmentSets()[equipmentComponent] == setIndex) return;
+        var set = data.getEquipmentSets()[setIndex];
         SkyBlockItem stored = set.getPieces()[equipmentComponent];
         ItemStack cursor = player.getInventory().getCursorItem();
         if (cursor.isAir()) {
@@ -146,20 +146,20 @@ public class GUIEquipmentSets implements StatefulView<GUIEquipmentSets.Equipment
     }
 
     private void select(SkyBlockPlayer player, int setIndex) {
-        SkyBlockItem selected = LoadoutManager.data(player).getEquipmentSets()[setIndex].getPieces()[component];
-        LoadoutManager.data(player).getLoadouts()[loadout].getEquipment()[component] = copy(selected);
+        if (!LoadoutManager.acceptsEquipment(component, LoadoutManager.equipmentSetPiece(player, setIndex, component))) return;
+        saveSelection(player, setIndex);
+    }
+
+    private void saveSelection(SkyBlockPlayer player, int slot) {
+        var selected = LoadoutManager.data(player).getLoadouts()[loadout];
+        selected.getEquipmentSlots()[component] = slot;
+        selected.getEquipment()[component] = null;
         LoadoutManager.save(player);
         player.openView(new GUILoadoutEdit(loadout));
     }
 
     private void clear(SkyBlockPlayer player) {
-        LoadoutManager.data(player).getLoadouts()[loadout].getEquipment()[component] = null;
-        LoadoutManager.save(player);
-        player.openView(new GUILoadoutEdit(loadout));
-    }
-
-    private static SkyBlockItem copy(SkyBlockItem item) {
-        return item == null || item.isNA() ? null : new SkyBlockItem(item.toUnderstandable());
+        saveSelection(player, -1);
     }
 
     public record EquipmentState(int page) {

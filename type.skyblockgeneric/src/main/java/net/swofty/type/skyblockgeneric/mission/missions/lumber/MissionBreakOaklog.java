@@ -23,7 +23,7 @@ import net.swofty.type.generic.event.phase.PhasedEvent;
 public class MissionBreakOaklog extends SkyBlockProgressMission {
     private final Map<UUID, Long> testTimes = new HashMap<>();
 
-    @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
     public void onTick(PlayerTickEvent event) {
         SkyBlockPlayer player = (SkyBlockPlayer) event.getPlayer();
         if (testTimes.containsKey(player.getUuid())) {

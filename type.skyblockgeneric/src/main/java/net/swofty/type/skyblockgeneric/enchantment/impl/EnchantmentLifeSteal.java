@@ -77,7 +77,7 @@ public class EnchantmentLifeSteal implements Ench, EnchFromTable, DamageEventEnc
 
     @Override
     public List<EnchantmentType> getConflictingEnchantments() {
-        return List.of(EnchantmentType.DRAIN, EnchantmentType.MANA_STEAL);
+        return List.of(EnchantmentType.MANA_STEAL);
     }
 }
 

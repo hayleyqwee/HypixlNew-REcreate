@@ -116,12 +116,14 @@ public abstract class SkyBlockRecipe<T> {
     }
 
     public static List<String> getMissionDisplay(List<String> lore, UUID uuid) {
+        return getMissionDisplay(lore, SkyBlockGenericLoader.getFromUUID(uuid));
+    }
+
+    public static List<String> getMissionDisplay(List<String> lore, SkyBlockPlayer player) {
         ArrayList<SkyBlockRecipe<?>> allRecipes = new ArrayList<>();
         ArrayList<SkyBlockRecipe<?>> allowedRecipes = new ArrayList<>();
         allRecipes.addAll(ShapedRecipe.CACHED_RECIPES);
         allRecipes.addAll(ShapelessRecipe.CACHED_RECIPES);
-
-        SkyBlockPlayer player = SkyBlockGenericLoader.getFromUUID(uuid);
 
         if (player != null) {
             allRecipes.forEach(recipe -> {

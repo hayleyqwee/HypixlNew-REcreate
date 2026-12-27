@@ -72,6 +72,11 @@ public class GUIFastTravelSubMenu extends StatelessView {
             }
         }, (click, c) -> {
             SkyBlockPlayer p = (SkyBlockPlayer) c.player();
+            if (!island.isWarpUnlocked(p)) {
+                p.sendMessage("<c>You haven't unlocked this fast travel destination!");
+                return;
+            }
+            if (!island.ensureCanAccess(p)) return;
             p.closeInventory();
             p.sendMessage("<7>Warping you to {}<7>...", island.getDescriptiveName());
             p.asProxyPlayer().transferToWithIndication(island.getServerType()).thenRun(() -> {
@@ -128,6 +133,8 @@ public class GUIFastTravelSubMenu extends StatelessView {
                     p.sendMessage("<c>You haven't unlocked this fast travel destination!");
                     return;
                 }
+
+                if (!island.ensureCanAccess(p)) return;
 
                 p.closeInventory();
                 p.sendMessage("<7>Warping you to {}<7>...", scroll.getDescription());

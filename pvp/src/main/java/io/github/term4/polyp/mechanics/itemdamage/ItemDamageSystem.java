@@ -17,8 +17,7 @@ import net.minestom.server.event.EventNode;
 import net.minestom.server.item.Material;
 import net.minestom.server.component.DataComponents;
 import net.minestom.server.item.component.DamageResistant;
-import net.minestom.server.registry.RegistryKey;
-import net.minestom.server.entity.damage.DamageType;
+import net.minestom.server.MinecraftServer;
 import net.minestom.server.tag.Tag;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -182,8 +181,9 @@ public final class ItemDamageSystem implements MechanicsModule {
     private static boolean resistsByComponent(ItemEntity item, Key source) {
         DamageResistant resistant = item.getItemStack().get(DataComponents.DAMAGE_RESISTANT);
         if (resistant == null) return false;
-        for (RegistryKey<DamageType> type : resistant.types()) {
-            if (sourceOf(type.key()).equals(source)) return true;
+        var registry = MinecraftServer.getDamageTypeRegistry();
+        for (var type : resistant.types().resolve(registry)) {
+            if (sourceOf(registry.getKey(type.resolve(registry)).key()).equals(source)) return true;
         }
         return false;
     }

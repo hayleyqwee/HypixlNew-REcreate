@@ -19,8 +19,13 @@ java {
 }
 
 repositories {
-    maven("https://jitpack.io")
     mavenCentral()
+    maven("https://repo.lucko.me/")
+    maven("https://jitpack.io") {
+        content {
+            includeGroupByRegex("com\\.github\\..*")
+        }
+    }
 }
 
 dependencies {

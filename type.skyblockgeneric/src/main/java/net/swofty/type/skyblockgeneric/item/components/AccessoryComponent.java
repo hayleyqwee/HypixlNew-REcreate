@@ -4,6 +4,7 @@ import net.swofty.type.skyblockgeneric.item.SkyBlockItemComponent;
 
 public class AccessoryComponent extends SkyBlockItemComponent {
     public AccessoryComponent() {
+        addInheritedComponent(new ConstantStatisticsComponent());
         addInheritedComponent(new ExtraRarityComponent("ACCESSORY"));
         addInheritedComponent(new TrackedUniqueComponent());
     }

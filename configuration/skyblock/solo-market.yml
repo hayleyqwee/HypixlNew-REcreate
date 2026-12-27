@@ -1,0 +1,4 @@
+enabled: true
+bazaar-refresh-seconds: 60
+auction-refresh-seconds: 300
+maximum-data-age-seconds: 900

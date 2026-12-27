@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-import java.util.concurrent.CountDownLatch;
 
 public class CatacombsDungeon extends GameDungeon {
     @Override
@@ -40,63 +39,15 @@ public class CatacombsDungeon extends GameDungeon {
     }
 
     public List<int[]> getDoors(int x, int y) {
-        final List<int[]> doors = new ArrayList<>();
-        final CountDownLatch latch = new CountDownLatch(4); // To wait for 4 threads
-
-        Thread.startVirtualThread(() -> {
-            try {
-                if (isConnected(x, y, x - 1, y)) {
-                    synchronized (doors) {
-                        doors.add(new int[]{x - 1, y});
-                    }
-                }
-            } finally {
-                latch.countDown();
+        List<int[]> neighbors = new ArrayList<>();
+        for (DungeonDoor door : doors) {
+            if (door.x1() == x && door.y1() == y) {
+                neighbors.add(new int[]{door.x2(), door.y2()});
+            } else if (door.x2() == x && door.y2() == y) {
+                neighbors.add(new int[]{door.x1(), door.y1()});
             }
-        });
-        Thread.startVirtualThread(() -> {
-            try {
-                if (isConnected(x, y, x + 1, y)) {
-                    synchronized (doors) {
-                        doors.add(new int[]{x + 1, y});
-                    }
-                }
-            } finally {
-                latch.countDown();
-            }
-        });
-        Thread.startVirtualThread(() -> {
-            try {
-                if (isConnected(x, y, x, y - 1)) {
-                    synchronized (doors) {
-                        doors.add(new int[]{x, y - 1});
-                    }
-                }
-            } finally {
-                latch.countDown();
-            }
-        });
-        Thread.startVirtualThread(() -> {
-            try {
-                if (isConnected(x, y, x, y + 1)) {
-                    synchronized (doors) {
-                        doors.add(new int[]{x, y + 1});
-                    }
-                }
-            } finally {
-                latch.countDown();
-            }
-        });
-
-        // Wait for all threads to finish
-        try {
-            latch.await();
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            // Handle interruption, perhaps logging it or throwing an exception
         }
-
-        return doors;
+        return neighbors;
     }
 
     public void connectRooms(int x1, int y1, int x2, int y2) {

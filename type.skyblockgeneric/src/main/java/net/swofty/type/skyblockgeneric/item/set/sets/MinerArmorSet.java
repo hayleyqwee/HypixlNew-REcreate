@@ -24,7 +24,13 @@ public class MinerArmorSet implements ArmorSet, SetEvents, MuseumableSet {
 
 	@Override
 	public void setPutOn(SkyBlockPlayer player) {
-		// TODO: implement
+		String srv = net.swofty.type.generic.HypixelConst.getTypeLoader().getType().name();
+        if (srv.contains("MINE") || srv.contains("CAVERN")) {
+            var stats = net.swofty.commons.skyblock.statistics.ItemStatistics.builder()
+                .withAdditive(net.swofty.commons.skyblock.statistics.ItemStatistic.DEFENSE, 250.0).build();
+            player.getStatistics().boostStatistic(net.swofty.type.skyblockgeneric.user.statistics.TemporaryStatistic.builder()
+                .withStatistics(stats).withExpirationInMs(300_000L).withDisplayName("Depth Coating").build());
+        }
 	}
 
 	@Override

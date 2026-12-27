@@ -3,6 +3,7 @@ package net.swofty.type.hub.events;
 import net.kyori.adventure.title.Title;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.event.player.PlayerDisconnectEvent;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.event.player.PlayerSpawnEvent;
 import net.minestom.server.instance.block.Block;
@@ -22,14 +23,14 @@ import net.swofty.type.skyblockgeneric.user.SkyBlockActionBar;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
 import java.time.Duration;
-import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
 
 public class ActionPlayerHandleTargetArchery implements HypixelEventClass {
     private static final Pos ARCHERY_POSITION = DatapointArcheryPractice.getArcheryPosition();
     private static final int TOTAL_TARGETS = 16;
-    private static final Map<UUID, TimedActivityHandler> activeArcheryHandlers = new HashMap<>();
+    private static final Map<UUID, TimedActivityHandler<SkyBlockPlayer>> activeArcheryHandlers = new ConcurrentHashMap<>();
 
     public ActionPlayerHandleTargetArchery() {}
 
@@ -42,13 +43,13 @@ public class ActionPlayerHandleTargetArchery implements HypixelEventClass {
     }
 
 
-    @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, isAsync = true, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.CUSTOM, phase = EventPhase.GAMEPLAY)
     public void handleOnArrowHit(ArrowHitBlockEvent event) {
         if (!event.isSkyBlockPlayer()) return;
         final SkyBlockPlayer player = (SkyBlockPlayer) event.getShooter();
-        if (!TimedActivityHandler.hasActiveHandler(player)) return;
+        var handler = activeArcheryHandlers.get(player.getUuid());
+        if (handler == null || !handler.isInProgress()) return;
 
-        Block hitBlock = event.getHitBlock();
         Point hitPosition = event.getHitPosition();
 
         PracticeTargets target = PracticeTargets.getFromPosition(hitPosition.asPos());
@@ -62,14 +63,11 @@ public class ActionPlayerHandleTargetArchery implements HypixelEventClass {
         data.incrementTargetsHit(target);
 
         if (data.getTargetsHitList().size() >= TOTAL_TARGETS) {
-            TimedActivityHandler handler = TimedActivityHandler.getActiveHandler(player);
             handler.complete();
-
-            data.incrementLevel(player);
         }
     }
 
-    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = true, isAsync = true, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = true, phase = EventPhase.GAMEPLAY)
     public void handleOnMove(PlayerMoveEvent event) {
         final SkyBlockPlayer player = (SkyBlockPlayer) event.getPlayer();
         boolean isNearArchery = event.getNewPosition().distance(ARCHERY_POSITION) < 0.5;
@@ -96,16 +94,21 @@ public class ActionPlayerHandleTargetArchery implements HypixelEventClass {
             return;
         }
 
-        if (activeArcheryHandlers.containsKey(player.getUuid())) {
-            TimedActivityHandler handler = activeArcheryHandlers.get(player.getUuid());
-            handler.cancel();
-            activeArcheryHandlers.remove(player.getUuid());
-            return;
-        }
+        cancelArcheryPractice(player);
+    }
+
+    @PhasedEvent(node = EventNodes.PLAYER, phase = EventPhase.GAMEPLAY)
+    public void handleOnDisconnect(PlayerDisconnectEvent event) {
+        cancelArcheryPractice((SkyBlockPlayer) event.getPlayer());
+    }
+
+    private static void cancelArcheryPractice(SkyBlockPlayer player) {
+        var handler = activeArcheryHandlers.get(player.getUuid());
+        if (handler != null) handler.cancel();
     }
 
     private static void startArcheryPractice(SkyBlockPlayer player, DatapointArcheryPractice.TargetPracticeLevels practiceLevel) {
-        TimedActivityHandler handler = TimedActivityHandler.<SkyBlockPlayer>builder(player)
+        var handler = TimedActivityHandler.<SkyBlockPlayer>builder(player)
                 .countdownSeconds(3)
                 .activityDurationSeconds(practiceLevel.getTimeLimitSeconds())
                 .onCountdownTick((p, remaining) -> {
@@ -137,15 +140,18 @@ public class ActionPlayerHandleTargetArchery implements HypixelEventClass {
                     updateActionBar(p, remaining, targetsHit);
                 })
                 .onActivityComplete(p -> {
-                    int targetsHit = p.getArcheryPracticeData().getTargetsHitList().size();
-                    if (targetsHit >= TOTAL_TARGETS) {
+                    var data = p.getArcheryPracticeData();
+                    activeArcheryHandlers.remove(p.getUuid());
+                    if (data.getTargetsHitList().size() >= TOTAL_TARGETS) {
+                        data.incrementLevel(p);
                         p.sendMessage("<a>You've successfully completed Target Practice {:roman}", practiceLevel.getLevelNumber());
                     } else {
                         p.sendMessage("<c>You ran out of time!");
                     }
-                    p.getArcheryPracticeData().resetTargetsHit();
+                    data.resetTargetsHit();
                 })
                 .onActivityCancelled(p -> {
+                    activeArcheryHandlers.remove(p.getUuid());
                     p.sendMessage("<c>Cancelled! You cannot leave the pressure plate!");
                     p.getArcheryPracticeData().resetTargetsHit();
                 })

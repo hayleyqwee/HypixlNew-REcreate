@@ -178,6 +178,8 @@ public class CollectionLoader {
 
             @Override
             public List<SkyBlockRecipe<?>> getRecipes() {
+                List<SkyBlockRecipe<?>> recipes = SkyBlockRecipe.getFromType(ItemType.valueOf(data.unlockedItemType));
+                if (!recipes.isEmpty()) return recipes;
                 SkyBlockRecipe<?> recipe = getRecipe();
                 return recipe != null ? List.of(recipe) : Collections.emptyList();
             }

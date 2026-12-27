@@ -19,8 +19,8 @@ import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ThreadLocalRandom;
 
 public class ActionEndMobKill implements HypixelEventClass {
-    private static final double SPECIAL_ZEALOT_CHANCE = 1D / 420D;
-    private static final double BRUISER_SPECIAL_ZEALOT_CHANCE = 1D / 210D;
+    private static final double SPECIAL_ZEALOT_CHANCE = 1D / 42D;
+    private static final double BRUISER_SPECIAL_ZEALOT_CHANCE = 1D / 21D;
     private static final Map<UUID, UUID> SPECIAL_CONTRIBUTORS = new ConcurrentHashMap<>();
 
     @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = true, phase = EventPhase.GAMEPLAY)

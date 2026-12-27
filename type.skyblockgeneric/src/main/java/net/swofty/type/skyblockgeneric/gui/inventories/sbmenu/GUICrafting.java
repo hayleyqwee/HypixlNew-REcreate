@@ -100,14 +100,16 @@ public class GUICrafting implements StatefulView<GUICrafting.CraftingState> {
 
         click.cancel();
 
-        SkyBlockCraftingBench bench = new SkyBlockCraftingBench(player);
-        CraftingGridModel model = snapshot(bench, player, ctx);
-        boolean changed = apply(model, raw, inView, player);
-
-        if (changed) {
-            commit(player, ctx, model);
-            announceCraft(player, bench, model);
-            ctx.session(CraftingState.class).setState(new CraftingState(click.state().revision() + 1));
+        synchronized (player) {
+            var session = ctx.session(CraftingState.class);
+            if (session.isClosed() || session.state().revision() != click.state().revision()) return true;
+            SkyBlockCraftingBench bench = new SkyBlockCraftingBench(player);
+            CraftingGridModel model = snapshot(bench, player, ctx);
+            if (apply(model, raw, inView, player)) {
+                commit(player, ctx, model);
+                session.setState(new CraftingState(click.state().revision() + 1));
+                announceCraft(player, bench, model);
+            }
         }
 
         return true;
@@ -308,12 +310,14 @@ public class GUICrafting implements StatefulView<GUICrafting.CraftingState> {
     @Override
     public void onClose(CraftingState state, ViewContext ctx, ViewSession.CloseReason reason) {
         SkyBlockPlayer player = (SkyBlockPlayer) ctx.player();
-        for (int slot : CRAFT_SLOTS) {
-            ItemStack item = ctx.inventory().getItemStack(slot);
-            if (item.isAir()) continue;
+        synchronized (player) {
+            for (int slot : CRAFT_SLOTS) {
+                ItemStack item = ctx.inventory().getItemStack(slot);
+                if (item.isAir()) continue;
 
-            ctx.inventory().setItemStack(slot, ItemStack.AIR);
-            player.addAndUpdateItem(new SkyBlockItem(item));
+                ctx.inventory().setItemStack(slot, ItemStack.AIR);
+                player.addAndUpdateItem(new SkyBlockItem(item));
+            }
         }
     }
 

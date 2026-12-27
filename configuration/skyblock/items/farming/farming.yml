@@ -113,7 +113,7 @@ items:
         item_model: hypixel_skyblock:item/uncategorized/rookie_hoe
   - id: TIGHTLY_TIED_HAY_BALE
     material: player_head
-    name: "Tightly Tied Hay Bale"
+    name: "Tightly-Tied Hay Bale"
     rarity: RARE
     components:
       - id: ENCHANTED

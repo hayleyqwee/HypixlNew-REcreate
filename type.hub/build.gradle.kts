@@ -14,6 +14,10 @@ java {
 }
 
 dependencies {
+    testImplementation(libs.mongodb.bson)
+    testImplementation(libs.minestom) {
+        exclude(group = "org.jboss.shrinkwrap.resolver", module = "shrinkwrap-resolver-depchain")
+    }
     implementation(project(":type.skyblockgeneric"))
     implementation(project(":type.generic"))
     implementation(project(":commons"))
@@ -23,4 +27,8 @@ dependencies {
     }
     implementation(libs.tinylog.api)
     implementation(libs.tinylog.impl)
+}
+
+tasks.test {
+    workingDir = rootProject.projectDir
 }

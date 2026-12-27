@@ -49,6 +49,7 @@ public abstract class DataHandler {
 
     public void saveBackedData(Predicate<Datapoint<?>> filter) {
         DataWriteQueue.drain(getUuid());
+        IllegalStateException failure = null;
         for (Datapoint<?> datapoint : datapoints.values()) {
             if (!filter.test(datapoint)) continue;
             try {
@@ -57,8 +58,11 @@ public abstract class DataHandler {
                 datapoint.markPersisted(serialized);
             } catch (Exception e) {
                 Logger.error(e, "Failed to save datapoint {} for user {}", datapoint.getKey(), getUuid());
+                if (failure == null) failure = new IllegalStateException("Failed to save player data for " + getUuid());
+                failure.addSuppressed(e);
             }
         }
+        if (failure != null) throw failure;
     }
 
     public void writeBackedValue(Enum<?> data, String key, String serialized) {

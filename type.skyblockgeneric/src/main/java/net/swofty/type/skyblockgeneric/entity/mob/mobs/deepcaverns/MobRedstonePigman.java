@@ -119,6 +119,6 @@ public class MobRedstonePigman extends BestiaryMob implements RegionPopulator {
 
 	@Override
 	public List<Populator> getPopulators() {
-		return List.of(new Populator(RegionType.PIGMENS_DEN, 20));
+		return List.of(new Populator(RegionType.PIGMENS_DEN, 10));
 	}
 }

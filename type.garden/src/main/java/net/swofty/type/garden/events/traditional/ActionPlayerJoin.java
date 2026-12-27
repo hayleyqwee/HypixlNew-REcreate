@@ -16,6 +16,6 @@ public class ActionPlayerJoin implements HypixelEventClass {
     public void run(AsyncPlayerConfigurationEvent event) {
         SkyBlockPlayer player = (SkyBlockPlayer) event.getPlayer();
         event.setSpawningInstance(HypixelConst.getEmptyInstance());
-        player.setRespawnPoint(new Pos(0, 100, 0));
+        player.setRespawnPoint(new Pos(0.5, 72, 0.5));
     }
 }

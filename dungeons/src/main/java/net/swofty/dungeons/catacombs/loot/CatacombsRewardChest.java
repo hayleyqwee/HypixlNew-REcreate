@@ -1,6 +1,8 @@
 package net.swofty.dungeons.catacombs.loot;
 
 import net.swofty.dungeons.catacombs.CatacombsFloor;
+import net.swofty.dungeons.catacombs.CatacombsMode;
+import net.swofty.dungeons.catacombs.run.DungeonRunPhase;
 
 import java.util.Arrays;
 import java.util.List;
@@ -20,8 +22,19 @@ public enum CatacombsRewardChest {
     }
 
     public boolean available(CatacombsFloor floor, int score, int classMilestone) {
-        if (classMilestone < 2 || score < requiredScore) return false;
-        return this != BEDROCK || floor.ordinal() >= CatacombsFloor.FLOOR_FIVE.ordinal();
+        return classMilestone >= 2 && unlocked(floor, CatacombsMode.NORMAL, DungeonRunPhase.COMPLETED, 0, score);
+    }
+
+    private boolean unlocked(CatacombsFloor floor, CatacombsMode mode, DungeonRunPhase outcome,
+                             int reachedBossPhase, int score) {
+        if (floor == CatacombsFloor.ENTRANCE) return false;
+        if (outcome == DungeonRunPhase.FAILED) {
+            return floor == CatacombsFloor.FLOOR_SEVEN && mode == CatacombsMode.MASTER
+                    && reachedBossPhase >= 5 && this != BEDROCK;
+        }
+        if (outcome != DungeonRunPhase.COMPLETED) return false;
+        if (floor == CatacombsFloor.FLOOR_SEVEN && mode == CatacombsMode.MASTER) return true;
+        return score >= requiredScore && (this != BEDROCK || floor.ordinal() >= CatacombsFloor.FLOOR_FIVE.ordinal());
     }
 
     public int baseCost(CatacombsFloor floor) {
@@ -38,6 +51,15 @@ public enum CatacombsRewardChest {
     }
 
     public static List<CatacombsRewardChest> availableChests(CatacombsFloor floor, int score, int classMilestone) {
-        return Arrays.stream(values()).filter(chest -> chest.available(floor, score, classMilestone)).toList();
+        return availableChests(floor, CatacombsMode.NORMAL, DungeonRunPhase.COMPLETED, 0, score, classMilestone);
+    }
+
+    public static List<CatacombsRewardChest> availableChests(CatacombsFloor floor, CatacombsMode mode,
+                                                            DungeonRunPhase outcome, int reachedBossPhase,
+                                                            int score, int classMilestone) {
+        if (classMilestone < 2) return List.of();
+        return Arrays.stream(values())
+                .filter(chest -> chest.unlocked(floor, mode, outcome, reachedBossPhase, score))
+                .toList();
     }
 }

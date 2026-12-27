@@ -15,6 +15,9 @@ public class ActionPlayerCloseVanillaCrafting implements HypixelEventClass {
             return;
         }
 
-        PlayerInventoryCrafting.returnCraftingGrid((SkyBlockPlayer) event.getPlayer());
+        SkyBlockPlayer player = (SkyBlockPlayer) event.getPlayer();
+        synchronized (player) {
+            PlayerInventoryCrafting.returnCraftingGrid(player);
+        }
     }
 }

@@ -51,9 +51,23 @@ class GardenLifecycleTest {
         MinecraftServer.stopCleanly();
     }
 
-    @Test void missingSeedCompletesLoadExceptionallyInsteadOfHangingProfileSwitch() throws Exception {
+    @Test void missingSeedBuildsTheStarterGardenBeforeArrivals() throws Exception {
+        java.nio.file.Files.deleteIfExists(net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed());
+        var garden = new SkyBlockGarden(UUID.randomUUID());
+        try {
+            var instance = garden.getSharedInstance().get(10, TimeUnit.SECONDS);
+            assertEquals(net.minestom.server.instance.block.Block.STONE_BRICKS, instance.getBlock(0, 70, 0));
+            assertEquals(net.minestom.server.instance.block.Block.AIR, instance.getBlock(0, 71, 0));
+            assertEquals("7", instance.getBlock(6, 71, 6).getProperty("age"));
+        } finally {
+            garden.runVacantCheck();
+        }
+    }
+
+    @Test void unreadableSeedCompletesLoadExceptionallyInsteadOfHangingProfileSwitch() throws Exception {
         var seed = net.swofty.type.garden.world.GardenAssetRegistry.getGardenSeed();
         java.nio.file.Files.deleteIfExists(seed);
+        java.nio.file.Files.createDirectories(seed);
         var garden = new SkyBlockGarden(UUID.randomUUID());
         int registeredBefore = MinecraftServer.getInstanceManager().getInstances().size();
         var first = garden.getSharedInstance();
@@ -65,7 +79,7 @@ class GardenLifecycleTest {
         var retry = garden.getSharedInstance();
         assertNotSame(first, retry);
         assertThrows(ExecutionException.class, () -> retry.get(5, TimeUnit.SECONDS));
-        java.nio.file.Files.createDirectories(seed.getParent());
+        java.nio.file.Files.delete(seed);
         java.nio.file.Files.write(seed, net.hollowcube.polar.PolarWriter.write(new net.hollowcube.polar.PolarWorld()));
         try {
             var loaded = garden.getSharedInstance().get(10, TimeUnit.SECONDS);
@@ -151,6 +165,21 @@ class GardenLifecycleTest {
             transfer.handle((_, _) -> null).get(5, TimeUnit.SECONDS);
             target.runVacantCheck();
             java.nio.file.Files.deleteIfExists(seed);
+        }
+    }
+
+    @Test void failedFirstSpawnReturnsPlayerToIsland() throws Exception {
+        var player = new ArrivingPlayer();
+        var garden = SkyBlockGarden.getOrCreate(player.data.getCurrentProfileId());
+        var instance = garden.getSharedInstance().get(10, TimeUnit.SECONDS);
+        try {
+            var event = new net.swofty.type.garden.events.traditional.ActionPlayerTeleport();
+            event.run(new net.minestom.server.event.player.PlayerSpawnEvent(player, instance, true));
+            player.arrival.completeExceptionally(new IllegalStateException("Transfer rejected"));
+            assertEquals(net.swofty.commons.ServerType.SKYBLOCK_ISLAND, player.destination.get(2, TimeUnit.SECONDS));
+            assertFalse(player.teleported.isDone());
+        } finally {
+            garden.runVacantCheck();
         }
     }
 
@@ -302,6 +331,8 @@ class GardenLifecycleTest {
         private final java.util.concurrent.CountDownLatch entered = new java.util.concurrent.CountDownLatch(1);
         private final java.util.concurrent.CompletableFuture<Void> arrival = new java.util.concurrent.CompletableFuture<>();
         private final java.util.concurrent.CompletableFuture<Void> teleported = new java.util.concurrent.CompletableFuture<>();
+        private final java.util.concurrent.CompletableFuture<net.swofty.commons.ServerType> destination = new java.util.concurrent.CompletableFuture<>();
+        @Override public void sendTo(net.swofty.commons.ServerType type) { destination.complete(type); }
         private final net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler data;
 
         private ArrivingPlayer() throws Exception {

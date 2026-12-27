@@ -46,7 +46,7 @@ public final class EndProgress {
     }
 
     public static boolean hasEightEnderArmorPieces(SkyBlockPlayer player) {
-        return enderArmorPieces(player) >= 8;
+        return enderArmorPieces(player) >= 4;
     }
 
     public static boolean hasSpoken(SkyBlockPlayer player, DatapointToggles.Toggles.ToggleType toggle) {

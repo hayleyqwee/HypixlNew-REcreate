@@ -93,7 +93,7 @@ public class DatapointInventory extends SkyBlockDatapoint<SkyBlockInventory> {
             inventory.setCloak(value.getCloak());
             inventory.setBelt(value.getBelt());
             inventory.setGloves(value.getGloves());
-            inventory.setItems(value.getItems());
+            inventory.setItems(new HashMap<>(value.getItems()));
             return inventory;
         }
 

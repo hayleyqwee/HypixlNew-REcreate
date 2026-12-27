@@ -62,7 +62,7 @@ RUN set -eu; \
         rm -f /tmp/world_assets.zip; \
     fi
 
-ENV JAVA_TOOL_OPTIONS="--enable-native-access=ALL-UNNAMED -Dslf4j.internal.verbosity=ERROR"
+ENV JAVA_TOOL_OPTIONS="--enable-native-access=ALL-UNNAMED -Dslf4j.internal.verbosity=ERROR -Dminestom.packet-per-tick-limit=500 -Dminestom.packet-queue-size=10000"
 
 EXPOSE 25565 65535 8080 20000
 

@@ -37,11 +37,11 @@ public class MissionTalkToBlacksmithAgain extends SkyBlockMission implements Loc
 
     @Override
     public Set<RegionType> getValidRegions() {
-        return Set.of(RegionType.BLACKSMITH, RegionType.COAL_MINE);
+        return Set.of(RegionType.BLACKSMITH, RegionType.MINING_DISTRICT, RegionType.COAL_MINE);
     }
 
     @Override
     public Pos getLocation() {
-        return new Pos(-28.5, 69, -125.45);
+        return new Pos(10.5, 63, -126.5);
     }
 }

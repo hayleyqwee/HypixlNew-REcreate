@@ -47,7 +47,7 @@ public record PlayerEnchantmentHandler(SkyBlockPlayer player) {
                     new SkyBlockItem(player.getBoots())
             );
         }),
-        ACCESSORY(player -> player.getAccessoryBag().getAllAccessories()),
+        ACCESSORY(player -> player.getAccessoryBag().getUniqueAccessories()),
         INVENTORY(player -> Arrays.stream(player.getAllInventoryItems()).toList()),
         ;
 

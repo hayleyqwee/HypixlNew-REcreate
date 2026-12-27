@@ -138,6 +138,6 @@ public class MobTreasureHoarder extends BestiaryMob implements RegionPopulator {
 
 	@Override
 	public List<Populator> getPopulators() {
-		return List.of(new Populator(RegionType.UPPER_MINES, 20));
+		return List.of(new Populator(RegionType.UPPER_MINES, 10));
 	}
 }

@@ -36,7 +36,7 @@ public class LapisQuarryConfiguration extends SkyBlockRegenConfiguration {
 
     @Override
     public List<Material> getMineableBlocks(Instance instance, Point point) {
-        return List.of(Material.LAPIS_ORE, Material.COBBLESTONE, Material.STONE);
+        return List.of(Material.LAPIS_ORE, Material.LAPIS_BLOCK, Material.COBBLESTONE, Material.STONE);
     }
 
     @Override

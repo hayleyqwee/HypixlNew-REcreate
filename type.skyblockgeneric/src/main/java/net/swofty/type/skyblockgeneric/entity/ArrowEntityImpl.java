@@ -19,8 +19,10 @@ import net.swofty.type.generic.utility.ScheduleUtility;
 import net.swofty.type.skyblockgeneric.event.custom.ArrowHitBlockEvent;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import org.jetbrains.annotations.NotNull;
+import org.jetbrains.annotations.Nullable;
 
 import java.util.Collection;
+import java.util.UUID;
 
 public class ArrowEntityImpl extends LivingEntity {
     private long cooldown = 0;
@@ -28,16 +30,47 @@ public class ArrowEntityImpl extends LivingEntity {
     private final Entity shooter;
     @Getter
     private final SkyBlockItem arrowItem;
+    @Getter
+    private final @Nullable String hurricaneBowId;
+    @Getter
+    private final boolean jujuShot;
+    @Getter
+    private final boolean runaanSideShot;
+    @Getter
+    private final @Nullable UUID terminatorProfile;
     private boolean hasHit = false;
 
     public ArrowEntityImpl(Entity player, SkyBlockItem arrowItem) {
+        this(player, arrowItem, null);
+    }
+
+    public ArrowEntityImpl(Entity player, SkyBlockItem arrowItem, @Nullable String hurricaneBowId) {
+        this(player, arrowItem, hurricaneBowId, false);
+    }
+
+    public ArrowEntityImpl(Entity player, SkyBlockItem arrowItem, @Nullable String hurricaneBowId, boolean jujuShot) {
+        this(player, arrowItem, hurricaneBowId, jujuShot, false);
+    }
+
+    public ArrowEntityImpl(Entity player, SkyBlockItem arrowItem, @Nullable String hurricaneBowId,
+                           boolean jujuShot, boolean runaanSideShot) {
+        this(player, arrowItem, hurricaneBowId, jujuShot, runaanSideShot, null);
+    }
+
+    public ArrowEntityImpl(Entity player, SkyBlockItem arrowItem, @Nullable String hurricaneBowId,
+                           boolean jujuShot, boolean runaanSideShot, @Nullable UUID terminatorProfile) {
         super(EntityType.ARROW);
 
         this.collidesWithEntities = false;
-        this.hasPhysics = false;
+        this.hasPhysics = true;
+        this.setNoGravity(false);
 
         this.shooter = player;
         this.arrowItem = arrowItem;
+        this.hurricaneBowId = hurricaneBowId;
+        this.jujuShot = jujuShot;
+        this.runaanSideShot = runaanSideShot;
+        this.terminatorProfile = terminatorProfile;
 
         ArrowMeta arrowMeta = (ArrowMeta) getEntityMeta();
         arrowMeta.setShooter(player);
@@ -54,7 +87,7 @@ public class ArrowEntityImpl extends LivingEntity {
                 kill();
                 remove();
             }
-        }, TaskSchedule.tick(30), TaskSchedule.stop());
+        }, TaskSchedule.tick(160), TaskSchedule.stop());
     }
 
     @Override
@@ -83,9 +116,8 @@ public class ArrowEntityImpl extends LivingEntity {
             if (collisionResult != null && collisionResult.entity() != shooter) {
                 Entity entity = collisionResult.entity();
                 EntityType entityType = entity.getEntityType();
-                if (entityType == EntityType.PLAYER ||
-                        entityType == EntityType.ARMOR_STAND) {
-                    return;
+                if (entityType == EntityType.PLAYER || entityType == EntityType.ARMOR_STAND || entityType == EntityType.TEXT_DISPLAY) {
+                    continue;
                 }
 
                 var e = new ProjectileCollideWithEntityEvent(

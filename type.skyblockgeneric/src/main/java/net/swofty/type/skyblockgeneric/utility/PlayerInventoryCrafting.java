@@ -39,6 +39,13 @@ public final class PlayerInventoryCrafting {
         return slot == RESULT_SLOT;
     }
 
+    public static boolean hasInputs(PlayerInventory inventory) {
+        for (int slot : CRAFT_SLOTS) {
+            if (!inventory.getItemStack(slot).isAir()) return true;
+        }
+        return false;
+    }
+
     public static void refreshNextTick(SkyBlockPlayer player) {
         MinecraftServer.getSchedulerManager().scheduleNextTick(() -> refresh(player));
     }

@@ -1,7 +1,7 @@
 items:
   - id: LAPIS_ARMOR_HELMET
     material: SEA_LANTERN
-    name: Lapis Armor Helmet
+    name: "Lapis Helmet"
     rarity: UNCOMMON
     default_statistics:
       defense: 25
@@ -9,7 +9,7 @@ items:
       mining_fortune: 2
     components:
       - id: CUSTOM_DISPLAY_NAME
-        display_name: Lapis Armor Helmet
+        display_name: "Lapis Helmet"
       - id: STANDARD_ITEM
         standard_item_type: HELMET
       - id: LEATHER_COLOR
@@ -25,7 +25,7 @@ items:
         donation_xp: 3
   - id: LAPIS_ARMOR_CHESTPLATE
     material: LEATHER_CHESTPLATE
-    name: Lapis Armor Chestplate
+    name: "Lapis Chestplate"
     rarity: UNCOMMON
     default_statistics:
       defense: 40
@@ -33,7 +33,7 @@ items:
       mining_fortune: 2
     components:
       - id: CUSTOM_DISPLAY_NAME
-        display_name: Lapis Armor Chestplate
+        display_name: "Lapis Chestplate"
       - id: STANDARD_ITEM
         standard_item_type: CHESTPLATE
       - id: LEATHER_COLOR
@@ -49,7 +49,7 @@ items:
         donation_xp: 3
   - id: LAPIS_ARMOR_LEGGINGS
     material: LEATHER_LEGGINGS
-    name: Lapis Armor Leggings
+    name: "Lapis Leggings"
     rarity: UNCOMMON
     default_statistics:
       defense: 35
@@ -57,7 +57,7 @@ items:
       mining_fortune: 2
     components:
       - id: CUSTOM_DISPLAY_NAME
-        display_name: Lapis Armor Leggings
+        display_name: "Lapis Leggings"
       - id: STANDARD_ITEM
         standard_item_type: LEGGINGS
       - id: LEATHER_COLOR
@@ -73,7 +73,7 @@ items:
         donation_xp: 3
   - id: LAPIS_ARMOR_BOOTS
     material: LEATHER_BOOTS
-    name: Lapis Armor Boots
+    name: "Lapis Boots"
     rarity: UNCOMMON
     default_statistics:
       defense: 20
@@ -81,7 +81,7 @@ items:
       mining_fortune: 2
     components:
       - id: CUSTOM_DISPLAY_NAME
-        display_name: Lapis Armor Boots
+        display_name: "Lapis Boots"
       - id: STANDARD_ITEM
         standard_item_type: BOOTS
       - id: LEATHER_COLOR

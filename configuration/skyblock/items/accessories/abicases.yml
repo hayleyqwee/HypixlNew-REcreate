@@ -2,7 +2,9 @@ items:
   - id: ACTUALLY_BLUE_ABICASE
     material: PLAYER_HEAD
     name: "Actually Blue Abicase"
-    rarity: COMMON
+    rarity: RARE
+    default_statistics:
+      mining_wisdom: 1.5
     components:
       - id: CUSTOM_DISPLAY_NAME
         display_name: Actually Blue™ Abicase
@@ -13,7 +15,9 @@ items:
   - id: BLUE_BUT_GREEN_ABICASE
     material: PLAYER_HEAD
     name: "Blue But Green Abicase"
-    rarity: COMMON
+    rarity: RARE
+    default_statistics:
+      foraging_wisdom: 1.5
     components:
       - id: CUSTOM_DISPLAY_NAME
         display_name: Blue™ but Green Abicase
@@ -24,7 +28,9 @@ items:
   - id: BLUE_BUT_RED_ABICASE
     material: PLAYER_HEAD
     name: "Blue But Red Abicase"
-    rarity: COMMON
+    rarity: RARE
+    default_statistics:
+      combat_wisdom: 1.5
     components:
       - id: CUSTOM_DISPLAY_NAME
         display_name: Blue™ but Red Abicase
@@ -35,7 +41,9 @@ items:
   - id: BLUE_BUT_YELLOW_ABICASE
     material: PLAYER_HEAD
     name: "Blue But Yellow Abicase"
-    rarity: COMMON
+    rarity: RARE
+    default_statistics:
+      farming_wisdom: 1.5
     components:
       - id: CUSTOM_DISPLAY_NAME
         display_name: Blue™ but Yellow Abicase
@@ -46,7 +54,9 @@ items:
   - id: LIGHTER_BLUE_ABICASE
     material: PLAYER_HEAD
     name: "Lighter Blue Abicase"
-    rarity: COMMON
+    rarity: RARE
+    default_statistics:
+      fishing_wisdom: 1.5
     components:
       - id: CUSTOM_DISPLAY_NAME
         display_name: Lighter Blue™ Abicase
@@ -57,7 +67,7 @@ items:
   - id: REZAR_ABICASE
     material: PLAYER_HEAD
     name: "Rezar Abicase"
-    rarity: COMMON
+    rarity: RARE
     components:
       - id: CUSTOM_DISPLAY_NAME
         display_name: Rezar® Abicase
@@ -68,7 +78,7 @@ items:
   - id: SUMSUNG_G3_ABICASE
     material: PLAYER_HEAD
     name: "Sumsung G3 Abicase"
-    rarity: COMMON
+    rarity: RARE
     components:
       - id: CUSTOM_DISPLAY_NAME
         display_name: Sumsung© G3 Abicase
@@ -79,7 +89,7 @@ items:
   - id: SUMSUNG_GG_ABICASE
     material: PLAYER_HEAD
     name: "Sumsung Gg Abicase"
-    rarity: COMMON
+    rarity: RARE
     components:
       - id: CUSTOM_DISPLAY_NAME
         display_name: Sumsung© GG Abicase

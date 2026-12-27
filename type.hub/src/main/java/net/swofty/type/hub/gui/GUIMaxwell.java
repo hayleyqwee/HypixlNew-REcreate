@@ -10,6 +10,10 @@ import net.swofty.commons.skyblock.item.Rarity;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
 import net.swofty.type.generic.gui.inventory.HypixelInventoryGUI;
 import net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.bags.GUIAccessoryBag;
+import net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.GUIPowerSelection;
+import net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.GUIPowerStoneLearning;
+import net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.GUITuning;
+import net.swofty.type.skyblockgeneric.loadout.LoadoutManager;
 import net.swofty.type.generic.gui.inventory.item.GUIClickableItem;
 import net.swofty.type.generic.gui.inventory.item.GUIItem;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
@@ -77,6 +81,57 @@ public class GUIMaxwell extends HypixelInventoryGUI {
                         special, special * 3,
                         verySpecial, verySpecial * 5,
                         player.getMagicalPower());
+            }
+        });
+        set(new GUIClickableItem(13) {
+            @Override
+            public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                p.openView(new GUIPowerSelection(-1, () -> new GUIMaxwell().open(p)));
+            }
+
+            @Override
+            public ItemStack.Builder getItem(HypixelPlayer p) {
+                SkyBlockPlayer player = (SkyBlockPlayer) p;
+                return ItemStacks.item(LoadoutManager.accessoryPower(player).material(), 1, """
+                        <a>Thaumaturgist Power
+                        <7>Current: <e>{}
+
+                        <7>Magical Power: <6>{}
+
+                        <e>Click to select a power!""",
+                        LoadoutManager.accessoryPower(player).displayName(), player.getMagicalPower());
+            }
+        });
+        set(new GUIClickableItem(31) {
+            @Override
+            public void run(InventoryPreClickEvent e, HypixelPlayer player) {
+                player.openView(new GUITuning(-1, () -> new GUIMaxwell().open(player)));
+            }
+
+            @Override
+            public ItemStack.Builder getItem(HypixelPlayer p) {
+                SkyBlockPlayer player = (SkyBlockPlayer) p;
+                return ItemStacks.item(Material.COMPARATOR, 1, """
+                        <a>Stats Tuning
+                        <7>Tuning Points <e>{}
+
+                        <e>Click to tune your stats!""", LoadoutManager.tuningPoints(player));
+            }
+        });
+        set(new GUIClickableItem(30) {
+            @Override
+            public void run(InventoryPreClickEvent e, HypixelPlayer player) {
+                player.openView(new GUIPowerStoneLearning(() -> new GUIMaxwell().open(player)));
+            }
+
+            @Override
+            public ItemStack.Builder getItem(HypixelPlayer player) {
+                return ItemStacks.item(Material.PLAYER_HEAD, 1, """
+                        <a>Learn Powers
+                        <7>Combine 9 matching Power Stones
+                        <7>to permanently unlock their power.
+
+                        <e>Click to learn!""");
             }
         });
         updateItemStacks(getInventory(), getPlayer());

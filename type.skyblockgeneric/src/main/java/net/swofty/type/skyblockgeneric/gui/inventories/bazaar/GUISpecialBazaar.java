@@ -17,7 +17,7 @@ import java.time.Duration;
 public class GUISpecialBazaar extends StatelessView {
     @Override
     public ViewConfiguration<DefaultState> configuration() {
-        return new ViewConfiguration<>("Special Bazaar", InventoryType.CHEST_3_ROW);
+        return new ViewConfiguration<>("Special Bazaar", InventoryType.CHEST_5_ROW);
     }
 
     private static final DecimalFormat FORMATTER = new DecimalFormat("#,###.##");
@@ -37,7 +37,7 @@ public class GUISpecialBazaar extends StatelessView {
                         <a>EXCEPT: You may BUY booster cookies!"""), Duration.ofSeconds(1));
         layout.slot(22, new NonPlayerItemUpdater(new SkyBlockItem(ItemType.BOOSTER_COOKIE)).getUpdatedItem(), (_, context) -> {
             SkyBlockPlayer player = (SkyBlockPlayer) context.player();
-            cookie(player);
+            cookie(player, 1);
         });
         layout.slot(24, ItemStacks.item(Material.COOKIE, """
                 <a>Buy <e>half a dozen <a>cookies!
@@ -45,38 +45,43 @@ public class GUISpecialBazaar extends StatelessView {
 
                 <7>Amount: <a>6<7>x
 
-                <7>Per unit: <e>0
-                <7>Price: <e>0
-
                 <e>Click to buy now!"""), (defaultStateClickContext, viewContext) -> {
             SkyBlockPlayer player = (SkyBlockPlayer) viewContext.player();
-            cookie(player);
+            cookie(player, 6);
         });
+        layout.slot(31, ItemStacks.named(Material.BOOK, "<key:gui_bazaar.item.manage_orders_button>"),
+                (_, context) -> new GUIBazaarOrders().open(context.player()));
         Components.close(layout, 40);
     }
 
-    private void cookie(SkyBlockPlayer player) {
+    private void cookie(SkyBlockPlayer player, int amount) {
+        if (net.swofty.type.skyblockgeneric.market.SoloMarketData.enabled()) {
+            net.swofty.type.skyblockgeneric.market.SoloMarketView.openBazaar(player);
+            return;
+        }
+        var profile = player.getSkyblockDataHandler().getCurrentProfileId();
         player.getBazaarConnector().getItemStatistics(ItemType.BOOSTER_COOKIE)
                 .thenAccept(stats -> {
+                    if (!profile.equals(player.getSkyblockDataHandler().getCurrentProfileId())) return;
                     if (stats.bestAsk() <= 0) {
                         player.sendMessage(Text.key("gui_bazaar.item.buy_no_offers_message"));
                         return;
                     }
 
                     int maxSpace = player.maxItemFit(ItemType.BOOSTER_COOKIE);
-                    if (maxSpace <= 0) {
+                    if (maxSpace < amount) {
                         player.sendMessage(Text.key("gui_bazaar.item.buy_inventory_full"));
                         return;
                     }
 
-                    double priceWithFee = stats.bestAsk() * 1.04;
+                    double priceWithFee = stats.bestAsk() * 1.04 * amount;
 
                     if (priceWithFee > player.getCoins()) {
                         player.sendMessage(Text.key("gui_bazaar.item.buy_need_coins", FORMATTER.format(priceWithFee)));
                         return;
                     }
 
-                    player.getBazaarConnector().instantBuy(ItemType.BOOSTER_COOKIE, 1)
+                    player.getBazaarConnector().instantBuy(ItemType.BOOSTER_COOKIE, amount)
                             .thenAccept(result -> {
                                 player.sendMessage(Text.key("gui_bazaar.item.bazaar_result_prefix")
                                         .append(result.success() ? "<a> {}" : "<c> {}", result.message()));

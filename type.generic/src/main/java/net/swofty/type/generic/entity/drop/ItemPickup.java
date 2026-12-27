@@ -23,7 +23,7 @@ public final class ItemPickup {
     }
 
     public static int pickup(Player player, VanillaItemEntity item) {
-        if (item.isRemoved() || !item.isPickable()) return 0;
+        if (item.isRemoved() || !item.isPickable() || !item.canPickUp(player)) return 0;
 
         final ItemStack stack = item.getItemStack();
         if (stack.isAir()) return 0;

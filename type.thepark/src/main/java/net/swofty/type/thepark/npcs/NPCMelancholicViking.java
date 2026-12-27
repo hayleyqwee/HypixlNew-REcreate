@@ -75,7 +75,15 @@ public class NPCMelancholicViking extends HypixelNPC {
 			setDialogue(player, "holding-fishing-rod");
 			return;
 		}
-		// TODO: finish this monstrosity
+		setDialogue(player, "enough-splashes").thenRun(() -> {
+            net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.openShop(player, "Melancholic Viking's Shop", java.util.List.of(
+                net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.e("RAIDER_AXE", 1, 130000),
+                net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.e("CHALLENGE_ROD", 1, 50000),
+                net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.e("ICE", 32, 200),
+                net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.e("PACKED_ICE", 16, 600),
+                net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.e("ENCHANTED_ICE", 1, 5000)
+            ));
+        });
 	}
 
 	@Override

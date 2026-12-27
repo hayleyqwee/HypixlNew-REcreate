@@ -76,8 +76,12 @@ public class VillagerFarmHand extends HypixelNPC {
             return;
         }
         if (!data.hasCompleted(MissionCraftWheatMinion.class)) {
+            if (((SkyBlockPlayer) e.player()).getAmountInInventory(net.swofty.commons.skyblock.item.ItemType.WHEAT_MINION) >= 1) {
+                data.endMission(MissionCraftWheatMinion.class);
+            } else {
             e.player().sendMessage("<e>[NPC] Farmhand<f>: Craft a <a>Wheat Minion<f>!");
-            return;
+                return;
+            }
         }
         if (!data.hasCompleted(MissionTalkToFarmhandAgain.class)) {
             setGardenDialogue(e.player(), "spoke-again").thenRun(() -> {

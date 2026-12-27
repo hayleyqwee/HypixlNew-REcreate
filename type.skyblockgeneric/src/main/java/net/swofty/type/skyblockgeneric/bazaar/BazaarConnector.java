@@ -11,6 +11,8 @@ import net.swofty.commons.protocol.objects.bazaar.BazaarSellProtocol;
 import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.proxyapi.ProxyService;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import net.swofty.type.skyblockgeneric.market.SoloMarket;
+import net.swofty.type.skyblockgeneric.market.SoloMarketData;
 
 import java.text.DecimalFormat;
 import java.util.ArrayList;
@@ -30,7 +32,7 @@ public class BazaarConnector {
     }
 
     private UUID getPlayerProfileUUID() {
-        return player.getProfiles().getCurrentlySelected();
+        return player.getSkyblockDataHandler().getCurrentProfileId();
     }
 
     public CompletableFuture<List<BazaarOrder>> getPendingOrders() {
@@ -66,6 +68,13 @@ public class BazaarConnector {
     }
 
     public CompletableFuture<BazaarItemData> getItemData(ItemType itemType) {
+        if (SoloMarketData.enabled()) {
+            var product = SoloMarketData.snapshot().products().get(itemType);
+            UUID virtual = new UUID(0, 0);
+            return CompletableFuture.completedFuture(new BazaarItemData(itemType.name(),
+                    product == null ? List.of() : product.bids().stream().map(l -> new MarketOrder(virtual, virtual, l.price(), l.amount())).toList(),
+                    product == null ? List.of() : product.asks().stream().map(l -> new MarketOrder(virtual, virtual, l.price(), l.amount())).toList()));
+        }
         var message = new BazaarGetItemProtocol.BazaarGetItemMessage(itemType.name());
 
         return bazaarService.<BazaarGetItemProtocol.BazaarGetItemMessage,
@@ -109,13 +118,22 @@ public class BazaarConnector {
         });
     }
 
+    private static CompletableFuture<BazaarResult> unavailableOnIronman() {
+        return CompletableFuture.completedFuture(new BazaarResult(false, SoloMarket.IRONMAN_BAZAAR));
+    }
+
     public CompletableFuture<BazaarResult> createBuyOrder(ItemType itemType, double pricePerUnit, int quantity) {
+        if (player.isIronman()) return unavailableOnIronman();
+        return submitBuyOrder(itemType, pricePerUnit, quantity, getPlayerProfileUUID());
+    }
+
+    private CompletableFuture<BazaarResult> submitBuyOrder(ItemType itemType, double pricePerUnit, int quantity, UUID profile) {
         var message = new BazaarBuyProtocol.BazaarBuyMessage(
                 itemType.name(),
                 quantity,
                 pricePerUnit,
                 player.getUuid(),
-                getPlayerProfileUUID()
+                profile
         );
 
         return bazaarService.<BazaarBuyProtocol.BazaarBuyMessage,
@@ -127,6 +145,7 @@ public class BazaarConnector {
     }
 
     public CompletableFuture<BazaarResult> createSellOrder(ItemType itemType, double pricePerUnit, int quantity) {
+        if (player.isIronman()) return unavailableOnIronman();
         var message = new BazaarSellProtocol.BazaarSellMessage(
                 itemType.name(),
                 player.getUuid(),
@@ -144,7 +163,20 @@ public class BazaarConnector {
     }
 
     public CompletableFuture<BazaarResult> instantBuy(ItemType itemType, int quantity) {
+        if (player.isIronman() && itemType != ItemType.BOOSTER_COOKIE) return unavailableOnIronman();
+        UUID profile = getPlayerProfileUUID();
+        if (SoloMarketData.enabled()) {
+            return CompletableFuture.supplyAsync(() -> { try {
+                double total = SoloMarket.preview(player, itemType, quantity, true);
+                String error = SoloMarket.instant(player, profile, itemType, quantity, true, total);
+                return new BazaarResult(error == null, error == null ? "Purchase completed!" : error);
+            } catch (IllegalArgumentException e) {
+                return new BazaarResult(false, e.getMessage());
+            }});
+        }
         return getItemStatistics(itemType).thenCompose(stats -> {
+            if (!profile.equals(getPlayerProfileUUID())) return profileChanged();
+            if (player.isIronman() && itemType != ItemType.BOOSTER_COOKIE) return unavailableOnIronman();
             if (stats.bestAsk() <= 0) {
                 return CompletableFuture.completedFuture(
                         new BazaarResult(false, "No sell offers available!")
@@ -169,7 +201,7 @@ public class BazaarConnector {
 
             player.removeCoins(totalCost);
 
-            return createBuyOrder(itemType, priceWithFee, quantity)
+            return submitBuyOrder(itemType, priceWithFee, quantity, profile)
                     .thenApply(result -> {
                         player.getBazaarConnector().processAllPendingTransactions();
                         return result;
@@ -177,7 +209,23 @@ public class BazaarConnector {
         });
     }
 
+    private static CompletableFuture<BazaarResult> profileChanged() {
+        return CompletableFuture.completedFuture(new BazaarResult(false, "Your profile changed. Please reopen the market."));
+    }
+
     public CompletableFuture<BazaarResult> instantSell(ItemType itemType) {
+        if (player.isIronman()) return unavailableOnIronman();
+        UUID profile = getPlayerProfileUUID();
+        if (SoloMarketData.enabled()) {
+            return CompletableFuture.supplyAsync(() -> { try {
+                int amount = SoloMarket.commodityAmount(player, itemType);
+                double total = SoloMarket.preview(player, itemType, amount, false);
+                String error = SoloMarket.instant(player, profile, itemType, amount, false, total);
+                return new BazaarResult(error == null, error == null ? "Sale completed!" : error);
+            } catch (IllegalArgumentException e) {
+                return new BazaarResult(false, e.getMessage());
+            }});
+        }
         int availableAmount = player.getAmountInInventory(itemType);
         if (availableAmount <= 0) {
             return CompletableFuture.completedFuture(
@@ -186,6 +234,8 @@ public class BazaarConnector {
         }
 
         return getItemStatistics(itemType).thenCompose(stats -> {
+            if (!profile.equals(getPlayerProfileUUID())) return profileChanged();
+            if (player.isIronman()) return unavailableOnIronman();
             if (stats.bestBid() <= 0) {
                 return CompletableFuture.completedFuture(
                         new BazaarResult(false, "No buy orders available!")
@@ -208,6 +258,7 @@ public class BazaarConnector {
     }
 
     public CompletableFuture<Boolean> isOnline() {
+        if (SoloMarketData.enabled()) return CompletableFuture.completedFuture(SoloMarketData.fresh(SoloMarketData.snapshot().bazaarUpdated(), System.currentTimeMillis()));
         return bazaarService.isOnline();
     }
 
@@ -247,6 +298,14 @@ public class BazaarConnector {
     }
 
     public CompletableFuture<TransactionProcessResult> processAllPendingTransactions() {
+        if (SoloMarketData.enabled()) {
+            SoloMarketData.refresh();
+            UUID profile = player.getSkyblockDataHandler().getCurrentProfileId();
+            return CompletableFuture.supplyAsync(() -> {
+                SoloMarket.settle(player, profile);
+                return new TransactionProcessResult(0, 0, List.of(), List.of());
+            });
+        }
         // Non-blocking service availability check
         return isOnline().thenCompose(online -> {
             if (!online) {

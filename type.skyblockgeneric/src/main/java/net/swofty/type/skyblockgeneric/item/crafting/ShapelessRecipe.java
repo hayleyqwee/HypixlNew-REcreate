@@ -58,7 +58,7 @@ public class ShapelessRecipe extends SkyBlockRecipe<ShapelessRecipe> {
 
     @Override
     public void init() {
-        CACHED_RECIPES.add(this);
+        if (!CACHED_RECIPES.contains(this)) CACHED_RECIPES.add(this);
     }
 
     @Override

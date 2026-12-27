@@ -71,8 +71,11 @@ public class GUIMinion extends HypixelInventoryGUI implements RefreshingGUI {
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
                 player.closeInventory();
+                var island = player.getSkyBlockIsland();
+                if (island == null || !island.getMinionData().pickUp(minion)) return;
                 player.addAndUpdateItem(minion.asSkyBlockItem());
                 minion.getItemsInMinion().forEach(item -> player.addAndUpdateItem(item.toSkyBlockItem()));
+                minion.getItemsInMinion().clear();
 
                 for (SkyBlockItem item : minion.getExtensionData().getMinionUpgrades()) {
                     player.addAndUpdateItem(item);
@@ -88,11 +91,8 @@ public class GUIMinion extends HypixelInventoryGUI implements RefreshingGUI {
                     }
                 }
 
-                minion.removeMinion();
-                player.getSkyBlockIsland().getMinionData().getMinions().remove(minion);
-
                 player.sendMessage(Text.key("gui_minion.pickup_message",
-                        player.getSkyBlockIsland().getMinionData().getMinions().size(),
+                        island.getMinionData().getMinions().size(),
                         player.getSkyblockDataHandler().get(
                                 SkyBlockDataHandler.Data.MINION_DATA,
                                 DatapointMinionData.class).getValue().getSlots()));

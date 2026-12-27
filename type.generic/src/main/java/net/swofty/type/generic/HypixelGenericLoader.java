@@ -105,6 +105,13 @@ public record HypixelGenericLoader(HypixelTypeLoader loader) {
         HypixelConst.getEmptyInstance().setBlock(0, 99, 0, Block.BEDROCK);
         HypixelConst.setEventHandler(MinecraftServer.getGlobalEventHandler());
 
+        MinecraftServer.getSchedulerManager().buildTask(() -> getLoadedPlayers().stream()
+                .map(Player::getInstance)
+                .filter(Objects::nonNull)
+                .distinct()
+                .forEach(net.minestom.server.instance.Instance::refreshTime))
+                .repeat(TaskSchedule.tick(20)).schedule();
+
         // Register commands
         MinecraftServer.getCommandManager().setUnknownCommandCallback((sender, command) -> {
             // Large amount of Clients (such as Lunar) send a `/tip all` when joining
@@ -325,7 +332,11 @@ public record HypixelGenericLoader(HypixelTypeLoader loader) {
                 }
             }
 
-            DataWriteQueue.drainAll();
+            try {
+                DataWriteQueue.drainAll();
+            } catch (Exception e) {
+                Logger.error(e, "Some player data writes could not be completed during shutdown");
+            }
 
             flushDataApi(SwoftyData.account(), "account");
             flushDataApi(SwoftyData.profile(), "profile");

@@ -70,12 +70,14 @@ build/
 /server/proxy/replay_pid*.log
 /server/forwarding.secret
 /configuration/config.yml
+/type.skyblockgeneric/configuration/config.yml
 /server/proxy/configuration/config.yml
 .claude/
 server/proxy/ViaLoader/
 /configuration/resourcepacks/skyblockpack
 /configuration/resourcepacks/ravengard
 /configuration/world-assets.version
+/configuration/skyblock/market-cache/
 store/.next
 store/node_modules
 store/next-env.d.ts

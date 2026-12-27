@@ -16,6 +16,7 @@ import net.swofty.commons.skyblock.item.Rarity;
 import net.swofty.commons.skyblock.item.attribute.ItemAttribute;
 import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeGemData;
 import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributePotionData;
+import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeWitherScrolls;
 import net.swofty.type.skyblockgeneric.SkyBlockGenericLoader;
 import net.swofty.type.skyblockgeneric.item.ItemAttributeHandler;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
@@ -87,6 +88,9 @@ public class PlayerItemUpdater {
 
         // Update Rarity
         ItemType type = handler.getPotentialType();
+        if (ItemAttributeWitherScrolls.isWitherScroll(type)) {
+            toReturn.set(DataComponents.MAX_STACK_SIZE, 1);
+        }
         if (type != null) {
             if(!handler.isPet()) {
                 handler.setRarity(type.rarity);
@@ -198,7 +202,8 @@ public class PlayerItemUpdater {
 
                         Map.Entry<SkyBlockItem, ItemStack.Builder> builder = playerUpdateFull(player, item, true);
                         cache.put(origin, builder.getKey());
-                        origin.setStack(player, builder.getValue().build());
+                        ItemStack updated = builder.getValue().build();
+                        if (!updated.equals(item)) origin.setStack(player, updated);
                     });
 
                     PlayerItemOrigin.setCache(player.getUuid(), cache);

@@ -28,6 +28,19 @@ import java.util.concurrent.ConcurrentHashMap;
 
 @Getter
 public class GUIBazaar extends HypixelInventoryGUI implements RefreshingGUI {
+    @Override
+    public void open(HypixelPlayer player) {
+        if (net.swofty.type.skyblockgeneric.market.SoloMarketData.enabled()) {
+            net.swofty.type.skyblockgeneric.market.SoloMarketView.openBazaar((SkyBlockPlayer) player);
+            return;
+        }
+        if (((SkyBlockPlayer) player).isIronman()) {
+            player.openView(new GUISpecialBazaar());
+            return;
+        }
+        super.open(player);
+    }
+
     private static final int[] SLOTS = {
             11, 12, 13, 14, 15, 16,
             20, 21, 22, 23, 24, 25,
@@ -68,10 +81,6 @@ public class GUIBazaar extends HypixelInventoryGUI implements RefreshingGUI {
 
     @Override
     public void onOpen(InventoryGUIOpenEvent e) {
-        if (((SkyBlockPlayer) e.player()).isIronman()) {
-            e.player().openView(new GUISpecialBazaar());
-            return;
-        }
         // Tabs at top
         renderCategoryTabs();
 

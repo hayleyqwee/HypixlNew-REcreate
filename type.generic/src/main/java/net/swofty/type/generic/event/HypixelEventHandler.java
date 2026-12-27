@@ -68,6 +68,8 @@ public class HypixelEventHandler {
 
     @SneakyThrows
     private static void runEvent(EventMethodEntry entry, Event concreteEvent) {
+        if (entry.phase() == EventPhase.GAMEPLAY && concreteEvent instanceof PlayerEvent playerEvent
+                && ((HypixelPlayer) playerEvent.getPlayer()).isDataTransitioning()) return;
         PlayerHookManager hookManager = null;
 
         if (concreteEvent instanceof PlayerEvent)

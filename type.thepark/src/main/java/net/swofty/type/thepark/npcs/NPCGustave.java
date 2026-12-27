@@ -68,7 +68,7 @@ public class NPCGustave extends HypixelNPC {
 		}
 		if (missionData.isCurrentlyActive(MissionTalkToGustaveAgain.class)) {
 			setDialogue(player, "completed-1").thenRun(() -> {
-				// TODO: give polished pebble
+				if (!net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.giveItem(player, "POLISHED_PEBBLE", 1)) player.addBits(500);
 				missionData.endMission(MissionTalkToGustaveAgain.class);
 			});
 			return;
@@ -91,7 +91,7 @@ public class NPCGustave extends HypixelNPC {
 		}
 		if (missionData.isCurrentlyActive(MissionTalkToGustaveFourth.class)) {
 			setDialogue(player, "completed-3").thenRun(() -> {
-				// TODO: give trinket (wolf paw)
+				if (!net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.giveItem(player, "WOLF_PAW", 1)) player.addBits(1000);
 				missionData.endMission(MissionTalkToGustaveFourth.class);
 			});
 			return;
@@ -102,7 +102,7 @@ public class NPCGustave extends HypixelNPC {
 		}
 		if (missionData.isCurrentlyActive(MissionTalkToGustaveFifth.class)) {
 			setDialogue(player, "completed-4").thenRun(() -> {
-				// TODO: give silky lichen
+				if (!net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.giveItem(player, "SILKY_LICHEN", 1)) player.addBits(1500);
 				missionData.endMission(MissionTalkToGustaveFifth.class);
 			});
 			return;

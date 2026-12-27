@@ -3,14 +3,12 @@ package net.swofty.type.skyblockgeneric.item.set.impl;
 import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.commons.skyblock.statistics.ItemStatistics;
 import net.swofty.type.skyblockgeneric.SkyBlockGenericLoader;
-import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.set.ArmorSetRegistry;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.kyori.adventure.text.minimessage.MiniMessage;
 import net.kyori.adventure.text.serializer.legacy.LegacyComponentSerializer;
 
 import java.util.ArrayList;
-import java.util.EnumSet;
 import java.util.List;
 import java.util.Set;
 
@@ -66,29 +64,19 @@ public interface ArmorSet {
     }
 
     default boolean isWearingSet(SkyBlockPlayer player) {
-        return player.getArmorSet() != null && player.getArmorSet().equals(getRegistry());
+        ArmorSetRegistry wornSet = player.getArmorSet();
+        return wornSet != null && wornSet.equals(getRegistry());
     }
 
     default int getWornPieceCount(SkyBlockPlayer player) {
         ArmorSetRegistry registry = getRegistry();
         if (registry == null) return 0;
 
-        ItemType helmet = new SkyBlockItem(player.getHelmet()).getAttributeHandler().getPotentialType();
-        ItemType chestplate = new SkyBlockItem(player.getChestplate()).getAttributeHandler().getPotentialType();
-        ItemType leggings = new SkyBlockItem(player.getLeggings()).getAttributeHandler().getPotentialType();
-        ItemType boots = new SkyBlockItem(player.getBoots()).getAttributeHandler().getPotentialType();
-
-        return registry.getWornPieceCount(boots, leggings, chestplate, helmet);
+        return registry.getWornPieceCount(getWornItemTypes(player));
     }
 
     default Set<ItemType> getWornItemTypes(SkyBlockPlayer player) {
-        Set<ItemType> itemTypes = EnumSet.noneOf(ItemType.class);
-        for (SkyBlockItem item : player.getArmor()) {
-            if (item == null) continue;
-            ItemType itemType = item.getAttributeHandler().getPotentialType();
-            if (itemType != null) itemTypes.add(itemType);
-        }
-        return itemTypes;
+        return ArmorSetContext.getWornItems(player);
     }
 
     default boolean hasAtLeastPieces(SkyBlockPlayer player, int minPieces) {

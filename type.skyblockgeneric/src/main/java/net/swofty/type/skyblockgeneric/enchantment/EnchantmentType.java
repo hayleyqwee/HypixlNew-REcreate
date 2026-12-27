@@ -73,6 +73,8 @@ public enum EnchantmentType {
     RESPITE(EnchantmentRespite.class),
     SNIPE(EnchantmentSnipe.class),
     TRIPLE_STRIKE(EnchantmentTripleStrike.class),
+    ULTIMATE_WISE(EnchantmentUltimateWise.class),
+    REJUVENATE(EnchantmentRejuvenate.class),
     ;
 
     private final Class<? extends Ench> clazz;
@@ -107,5 +109,9 @@ public enum EnchantmentType {
 
     public String getName() {
         return StringUtility.toNormalCase(this.name());
+    }
+
+    public static EnchantmentType fromId(String id) {
+        return "SYPHON".equals(id) ? DRAIN : valueOf(id);
     }
 }

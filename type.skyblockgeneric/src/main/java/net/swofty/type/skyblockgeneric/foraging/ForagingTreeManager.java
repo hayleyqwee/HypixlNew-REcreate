@@ -43,7 +43,7 @@ public final class ForagingTreeManager {
     /**
      * Public-island trees remain felled for roughly thirty seconds.
      */
-    private static final int REGEN_DELAY_TICKS = 20 * 30;
+    private static final int REGEN_DELAY_TICKS = 20 * 10;
     private static final int REGEN_LAYER_TICKS = 3;
     private static final int LEAF_SEARCH_DISTANCE = 5;
     private static final int[][] FACES = {
@@ -145,6 +145,8 @@ public final class ForagingTreeManager {
                 tree.decayAllLeaves(instance);
                 tree.playCompletionSound(instance);
                 tree.awardGifts(instance);
+                tree.scheduleRegeneration(instance);
+            } else {
                 tree.scheduleRegeneration(instance);
             }
         }

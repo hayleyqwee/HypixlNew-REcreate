@@ -13,6 +13,7 @@ import net.swofty.type.generic.gui.v2.ViewConfiguration;
 import net.swofty.type.generic.gui.v2.ViewLayout;
 import net.swofty.type.generic.gui.v2.ViewSession;
 import net.swofty.type.generic.gui.v2.context.ClickContext;
+import net.swofty.type.generic.gui.v2.context.RawClickContext;
 import net.swofty.type.generic.gui.v2.context.ViewContext;
 import net.swofty.type.skyblockgeneric.collection.CustomCollectionAward;
 import net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler;
@@ -22,6 +23,7 @@ import net.swofty.type.skyblockgeneric.item.components.SackComponent;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
+import java.util.EnumMap;
 import java.util.Map;
 import java.util.SortedMap;
 import java.util.TreeMap;
@@ -61,26 +63,14 @@ public class GUISackOfSacks implements StatefulView<GUISackOfSacks.SackOfSacksSt
             int slotIndex = i;
             SkyBlockItem item = player.getSackOfSacks().getInSlot(slotIndex);
 
-            layout.slot(slotIndex, (s, c) -> {
+            layout.editable(slotIndex, (s, c) -> {
                 SkyBlockPlayer p = (SkyBlockPlayer) c.player();
                 if (item == null) {
                     return ItemStack.builder(Material.AIR);
                 } else {
                     return PlayerItemUpdater.playerUpdate(p, item.getItemStack());
                 }
-            }, (click, c) -> {
-                SkyBlockPlayer p = (SkyBlockPlayer) c.player();
-                if (click.click() instanceof Click.Right) {
-                    SkyBlockItem skyBlockItem = new SkyBlockItem(c.inventory().getItemStack(slotIndex));
-                    if (skyBlockItem.isNA() || skyBlockItem.isAir()) return;
-                    c.push(new GUISack(skyBlockItem.getAttributeHandler().getPotentialType(), true));
-                }
-            });
-
-            // Also make it editable
-            layout.editable(slotIndex, (slot, oldItem, newItem, s) -> {
-                // Will be saved on close
-            });
+            }, (_, _, _, _) -> {});
         }
 
         // Locked slots
@@ -97,19 +87,56 @@ public class GUISackOfSacks implements StatefulView<GUISackOfSacks.SackOfSacksSt
         layout.slot(38, (s, c) -> ItemStacks.item(Material.CHEST, 1,
                         Text.key("gui_sbmenu.bags.sack_of_sacks.insert_inventory"),
                         Text.keyLines("gui_sbmenu.bags.sack_of_sacks.insert_inventory.lore")),
-                (click, c) -> {
-                    SkyBlockPlayer p = (SkyBlockPlayer) c.player();
-                    int slot = 0;
-                    for (ItemStack itemStack : p.getInventory().getItemStacks()) {
-                        SkyBlockItem sItem = new SkyBlockItem(itemStack);
-                        ItemType type = sItem.getAttributeHandler().getPotentialType();
-                        if (p.canInsertItemIntoSacks(type)) {
-                            p.getSackItems().increase(type, sItem.getAmount());
-                            p.getInventory().setItemStack(slot, ItemStack.AIR);
-                        }
-                        slot++;
-                    }
-                });
+                (_, c) -> insertInventory((SkyBlockPlayer) c.player(), c));
+    }
+
+    private void insertInventory(SkyBlockPlayer player, ViewContext ctx) {
+        synchronized (player) {
+            save(player, ctx);
+            var capacities = new EnumMap<ItemType, Integer>(ItemType.class);
+            for (SkyBlockItem sack : player.getAllSacks()) {
+                if (!sack.hasComponent(SackComponent.class)) continue;
+                int capacity = player.getMaxSackStorage(sack.getItemType());
+                for (ItemType type : sack.getComponent(SackComponent.class).getValidItems()) {
+                    capacities.merge(type, capacity, Math::max);
+                }
+            }
+            var contents = player.getSackItems();
+            for (int slot = 0; slot < 36; slot++) {
+                ItemStack stack = player.getInventory().getItemStack(slot);
+                if (stack.isAir()) continue;
+                SkyBlockItem item = new SkyBlockItem(stack);
+                ItemType type = item.getItemType();
+                if (type == null || !capacities.containsKey(type)) continue;
+                int accepted = Math.min(stack.amount(), capacities.get(type) - contents.getAmount(type));
+                if (accepted <= 0 || !item.isSimilar(new SkyBlockItem(type, stack.amount()))) continue;
+                contents.increase(type, accepted);
+                player.getInventory().setItemStack(slot, stack.withAmount(stack.amount() - accepted));
+            }
+        }
+    }
+
+    @Override
+    public boolean onRawClick(RawClickContext<SackOfSacksState> click, ViewContext ctx) {
+        if (!click.inViewInventory()) return false;
+        SkyBlockPlayer player = (SkyBlockPlayer) ctx.player();
+        if (!(click.click() instanceof Click.Drag) && (click.slot() < 0 || click.slot() >= getTotalSlots(player))) return false;
+        ItemStack incoming = switch (click.click()) {
+            case Click.HotbarSwap swap -> player.getInventory().getItemStack(swap.hotbarSlot());
+            case Click.Drag _, Click.Left _, Click.Right _ -> player.getInventory().getCursorItem();
+            default -> ItemStack.AIR;
+        };
+        if (!incoming.isAir() && !isItemAllowed(new SkyBlockItem(incoming))) {
+            click.cancel();
+            player.sendMessage(Text.key("gui_sbmenu.bags.sack_of_sacks.msg.cannot_put"));
+            return true;
+        }
+        if (!(click.click() instanceof Click.Right(int slot)) || !incoming.isAir()) return false;
+        var sack = new SkyBlockItem(ctx.inventory().getItemStack(slot));
+        if (!sack.hasComponent(SackComponent.class)) return false;
+        click.cancel();
+        ctx.push(new GUISack(sack.getItemType(), true));
+        return true;
     }
 
     @Override

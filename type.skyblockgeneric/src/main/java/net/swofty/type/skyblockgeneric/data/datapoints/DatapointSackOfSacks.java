@@ -36,7 +36,7 @@ public class DatapointSackOfSacks extends SkyBlockDatapoint<DatapointSackOfSacks
 
         @Override
         public PlayerSackOfSacks clone(PlayerSackOfSacks value) {
-            return new PlayerSackOfSacks(new ArrayList<>(value.sackMap));
+            return deserialize(serialize(value));
         }
     };
 

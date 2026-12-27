@@ -91,6 +91,11 @@ public class MinionMineCocoaBeansAction extends MinionAction {
         return !shouldAllow;
     }
 
+    public int missingBlocks(IslandMinionData.IslandMinion minion, Instance island) {
+        return (int) (getLogPositions(minion, island).stream().filter(p -> !island.getBlock(p).equals(Block.JUNGLE_LOG)).count()
+                + getCocoaPositions(minion, island).stream().filter(p -> !island.getBlock(p).equals(Block.COCOA)).count());
+    }
+
     private List<Pos> getLogPositions(IslandMinionData.IslandMinion minion, Instance island) {
         Pos minionPos = minion.getPosition();
 

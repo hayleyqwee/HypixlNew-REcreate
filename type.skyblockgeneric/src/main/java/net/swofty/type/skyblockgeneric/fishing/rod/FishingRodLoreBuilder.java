@@ -8,6 +8,7 @@ import net.swofty.commons.skyblock.item.Rarity;
 import net.swofty.commons.skyblock.statistics.ItemStatistic;
 import net.swofty.commons.text.Text;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
+import net.swofty.type.skyblockgeneric.item.ItemLore;
 import net.swofty.type.skyblockgeneric.item.components.DefaultSoulboundComponent;
 import net.swofty.type.skyblockgeneric.item.components.FishingRodMetadataComponent;
 import net.swofty.type.skyblockgeneric.item.components.GemstoneComponent;
@@ -79,7 +80,9 @@ public final class FishingRodLoreBuilder {
         }
 
         lore.add(rarityLine(item.getAttributeHandler().getRarity()));
-        return new FishingRodLore(item.getDisplayName(), lore);
+        String displayName = Text.of("<color:{}>{}", item.getAttributeHandler().getRarity().getColor(),
+            ItemLore.displayName(item)).serialize();
+        return new FishingRodLore(displayName, lore);
     }
 
     private static String rarityLine(Rarity rarity) {

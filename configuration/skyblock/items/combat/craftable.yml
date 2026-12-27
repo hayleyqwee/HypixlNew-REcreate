@@ -158,6 +158,11 @@ items:
       - id: NOT_FINISHED_YET
       - id: ITEM_MODEL
         item_model: hypixel_skyblock:item/slayer/zombie/weapons/reaper_scythe
+      - id: ITEM_REQUIREMENTS
+        requirements:
+          - type: SLAYER
+            slayer: REVENANT_HORROR
+            level: 7
   - id: REVENANT_FALCHION
     material: diamond_sword
     name: "Revenant Falchion"

@@ -15,7 +15,7 @@ import net.swofty.type.generic.event.phase.PhasedEvent;
 
 public class MissionLeaveTheArea extends SkyBlockMission {
 
-	@PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
+	@PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
 	public void run(PlayerRegionChangeEvent event) {
 		if (event.getTo() == null) return;
 		MissionData data = event.getPlayer().getMissionData();

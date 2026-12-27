@@ -29,9 +29,10 @@ public class TrialOfFire {
 	public static void init() {
 		MinecraftServer.getSchedulerManager().scheduleTask(() -> {
 			for (SkyBlockPlayer player : SkyBlockGenericLoader.getLoadedPlayers()) {
-				if (!player.getMissionData().isCurrentlyActive(MissionCompleteTrialOfFireOne.class)) {
-					return;
-				}
+				int curLvl = player.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.TRIAL_OF_FIRE_LEVEL, DatapointInteger.class).getValue();
+                if (curLvl == 0 && !player.getMissionData().isCurrentlyActive(MissionCompleteTrialOfFireOne.class)) {
+                    continue;
+                }
 
 				Block block = player.getInstance().getBlock(player.getPosition().sub(0, 0.3, 0));
 				if (block.key() == Block.CAMPFIRE.key()) {
@@ -58,12 +59,7 @@ public class TrialOfFire {
 			return;
 		}
 
-		// TODO: remove this
-		if (trial == Trial.II) {
-			sendMessage(player, "<c>Trials are not finished.");
-			player.notImplemented();
-			return;
-		}
+
 
 		competingPlayers.put(player.getUuid(), 0);
 		MinecraftServer.getSchedulerManager().submitTask(() -> {
@@ -94,6 +90,8 @@ public class TrialOfFire {
 				SkyBlockDataHandler handler = player.getSkyblockDataHandler();
 				DatapointInteger levelData = handler.get(SkyBlockDataHandler.Data.TRIAL_OF_FIRE_LEVEL, DatapointInteger.class);
 				levelData.setValue(levelData.getValue() + 1);
+                player.addBits(200 * levelData.getValue());
+                player.addBits(200 * levelData.getValue());
 
 				switch (levelData.getValue()) {
 					case 1:

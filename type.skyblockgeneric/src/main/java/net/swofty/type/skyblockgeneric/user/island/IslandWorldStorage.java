@@ -44,9 +44,7 @@ public final class IslandWorldStorage {
     }
 
     public static void save(IslandDatabase database, PolarWorld world, int version) {
-        database.insertOrUpdate("data", new Binary(PolarWriter.write(world)));
-        database.insertOrUpdate("lastSaved", System.currentTimeMillis());
-        database.insertOrUpdate("version", version);
+        database.saveWorld(PolarWriter.write(world), System.currentTimeMillis(), version);
     }
 
     private static PolarWorld templateWorld() {

@@ -12,6 +12,8 @@ public enum CatacombsFloor {
     FLOOR_SIX("Floor VI", "Sadan", CatacombsDungeonSize.MEDIUM, 19, 34),
     FLOOR_SEVEN("Floor VII", "The Wither Lords", CatacombsDungeonSize.LARGE, 24, 36);
 
+    public static final int REQUIRED_COMBAT_LEVEL = 15;
+
     private final String displayName;
     private final String bossName;
     private final CatacombsDungeonSize dungeonSize;
@@ -56,6 +58,25 @@ public enum CatacombsFloor {
             throw new IllegalArgumentException(displayName + " does not support Master Mode");
         }
         return mode == CatacombsMode.MASTER ? masterRequirement : normalRequirement;
+    }
+
+    public boolean meetsProgressionRequirements(CatacombsMode mode, int combatLevel, int catacombsLevel,
+                                                 boolean completedNormalFloorSeven) {
+        return supports(mode) && combatLevel >= REQUIRED_COMBAT_LEVEL && catacombsLevel >= requirement(mode)
+                && (mode != CatacombsMode.MASTER || completedNormalFloorSeven);
+    }
+
+    public int secretScoreThresholdPercent(CatacombsMode mode) {
+        if (mode == CatacombsMode.MASTER) return 100;
+        return switch (this) {
+            case FLOOR_ONE -> 30;
+            case FLOOR_TWO -> 40;
+            case FLOOR_THREE -> 50;
+            case FLOOR_FOUR -> 60;
+            case FLOOR_FIVE -> 70;
+            case FLOOR_SIX -> 85;
+            case ENTRANCE, FLOOR_SEVEN -> 100;
+        };
     }
 
     public static CatacombsFloor byNumber(int floor) {

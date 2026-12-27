@@ -114,7 +114,7 @@ public class GUISkyBlockMenu extends StatelessView {
         layout.slot(21, (s, c) -> {
             SkyBlockPlayer player = (SkyBlockPlayer) c.player();
             List<String> missionDisplay = new ArrayList<>();
-            SkyBlockRecipe.getMissionDisplay(missionDisplay, player.getUuid());
+            SkyBlockRecipe.getMissionDisplay(missionDisplay, player);
 
             return ItemStacks.item(Material.BOOK, 1,
                 Text.key("gui_sbmenu.main.recipe_book"),

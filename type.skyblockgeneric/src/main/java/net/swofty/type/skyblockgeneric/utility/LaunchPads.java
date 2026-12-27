@@ -35,15 +35,15 @@ public enum LaunchPads {
         ServerType.SKYBLOCK_THE_FARMING_ISLANDS,
         new Pos(116.5, 74, -210.5),
         player -> player.sendTo(ServerType.SKYBLOCK_THE_FARMING_ISLANDS),
-        player -> player.getSkills().getCurrentLevel(SkillCategories.FARMING) >= 5,
-        "<c>You must be at least Farming Level V to join this island!",
+        player -> player.getSkills().getCurrentLevel(SkillCategories.FARMING) >= 1,
+        "<c>You must be at least Farming Level I to join this island!",
         player -> {
-            boolean hasRequirement = player.getSkills().getCurrentLevel(SkillCategories.FARMING) >= 5;
+            boolean hasRequirement = player.getSkills().getCurrentLevel(SkillCategories.FARMING) >= 1;
             if (!hasRequirement) {
                 return PlayerHolograms.ExternalPlayerHologram.builder()
                     .pos(new Pos(87.5, 74, -153.5))
                     .player(player)
-                    .text(new String[]{"<b>Travel to:", "<a>The Farming Islands", "<c>Requires Farming Level 5"})
+                    .text(new String[]{"<b>Travel to:", "<a>The Farming Islands", "<c>Requires Farming Level 1"})
                     .build();
             } else {
                 return PlayerHolograms.ExternalPlayerHologram.builder()
@@ -67,6 +67,36 @@ public enum LaunchPads {
             .pos(new Pos(111.5, 71.7, -202.5))
             .player(player)
             .text(new String[]{"<b>Travel to:", "<a>The Village"})
+            .build()
+    ),
+
+    BARN_TO_MUSHROOM_DESERT(
+        getSlimeBlocksNear(new Pos(142, 91, -312)),
+        ServerType.SKYBLOCK_THE_FARMING_ISLANDS,
+        ServerType.SKYBLOCK_THE_FARMING_ISLANDS,
+        new Pos(156.5, 77, -360.5),
+        player -> player.teleport(new Pos(156.5, 77, -360.5)),
+        _ -> true,
+        "",
+        player -> PlayerHolograms.ExternalPlayerHologram.builder()
+            .pos(new Pos(142.5, 93.5, -312.5))
+            .player(player)
+            .text(new String[]{"<b>Travel to:", "<a>Mushroom Desert"})
+            .build()
+    ),
+
+    MUSHROOM_DESERT_TO_BARN(
+        getSlimeBlocksNear(new Pos(150, 75, -360)),
+        ServerType.SKYBLOCK_THE_FARMING_ISLANDS,
+        ServerType.SKYBLOCK_THE_FARMING_ISLANDS,
+        new Pos(142.5, 92.5, -307.5),
+        player -> player.teleport(new Pos(142.5, 92.5, -307.5)),
+        _ -> true,
+        "",
+        player -> PlayerHolograms.ExternalPlayerHologram.builder()
+            .pos(new Pos(150.5, 77.5, -360.5))
+            .player(player)
+            .text(new String[]{"<b>Travel to:", "<a>The Barn"})
             .build()
     ),
 
@@ -138,7 +168,7 @@ public enum LaunchPads {
     ),
 
     THE_END_TO_SPIDERS_DEN(
-        getSlimeBlocksNear(new Pos(-197, 83, -228)),
+        getSlimeBlocksNear(new Pos(-495, 101, -275)),
         ServerType.SKYBLOCK_THE_END,
         ServerType.SKYBLOCK_SPIDERS_DEN,
         new Pos(-378, 118.5, -261),
@@ -241,12 +271,23 @@ public enum LaunchPads {
         new Pos(-4, 119, -491.5),
         player -> player.sendTo(ServerType.SKYBLOCK_DEEP_CAVERNS),
         player -> player.getSkills().getCurrentLevel(SkillCategories.MINING) >= 5,
-        "",
-        player -> PlayerHolograms.ExternalPlayerHologram.builder()
-            .pos(new Pos(-7, 69, -396))
-            .player(player)
-            .text(new String[]{"<b>Travel to:", "<a>Deep Caverns"})
-            .build()
+        "<c>You must be at least Mining Level V to join this island!",
+        player -> {
+            boolean hasRequirement = player.getSkills().getCurrentLevel(SkillCategories.MINING) >= 5;
+            if (!hasRequirement) {
+                return PlayerHolograms.ExternalPlayerHologram.builder()
+                    .pos(new Pos(-7, 69, -396))
+                    .player(player)
+                    .text(new String[]{"<b>Travel to:", "<a>Deep Caverns", "<c>Requires Mining Level 5"})
+                    .build();
+            } else {
+                return PlayerHolograms.ExternalPlayerHologram.builder()
+                    .pos(new Pos(-7, 69, -396))
+                    .player(player)
+                    .text(new String[]{"<b>Travel to:", "<a>Deep Caverns"})
+                    .build();
+            }
+        }
     ),
 
     DEEP_CAVERNS_TO_GOLD_MINE(

@@ -36,7 +36,7 @@ public class DatapointKat extends SkyBlockDatapoint<DatapointKat.PlayerKat> {
 
         @Override
         public PlayerKat clone(PlayerKat value) {
-            return new PlayerKat(new HashMap<>(value.katMap()));
+            return deserialize(serialize(value));
         }
     };
 

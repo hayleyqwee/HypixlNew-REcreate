@@ -48,6 +48,15 @@ public class ActionChangeHypixelXP implements HypixelEventClass {
                     });
                 });
             }
+
+            int levelBits = 0;
+            for (int lvl = oldLevel.asInt() + 1; lvl <= newLevel.asInt(); lvl++) {
+                levelBits += 250 + lvl * 25;
+            }
+            if (levelBits > 0) {
+                player.addBits(levelBits);
+                player.sendMessage("  <8>+<b>{:,} <7>Bits", levelBits);
+            }
             player.sendMessage("<3><m>---------------------------------");
         }
     }

@@ -34,6 +34,7 @@ public class SkyBlockPlayerProfiles {
     }
 
     public void addProfile(UUID profile) {
+        if (profile == null || profiles.contains(profile)) return;
         profiles.add(profile);
         profilesCache.put(profile, this);
     }
@@ -41,6 +42,7 @@ public class SkyBlockPlayerProfiles {
     public void removeProfile(UUID profile) {
         profiles.remove(profile);
         profilesCache.remove(profile);
+        if (profile.equals(currentlySelected)) currentlySelected = profiles.isEmpty() ? null : profiles.getFirst();
     }
 
     public Map<String, Object> serialize() {

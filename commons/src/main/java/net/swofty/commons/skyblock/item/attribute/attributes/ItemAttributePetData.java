@@ -75,12 +75,7 @@ public class ItemAttributePetData extends ItemAttribute<ItemAttributePetData.Pet
         }
 
         public double getExperienceInCurrentLevel(Rarity rarity) {
-            // Get the experience required to level up
-            // Minus the last reached goal from the current experience
-            // Return the difference
-            double currentLevelGoal = getExperienceForLevel(getAsLevel(rarity), rarity);
-            double nextLevelGoal = getExperienceForLevel(getAsLevel(rarity) + 1, rarity);
-            return nextLevelGoal - (currentLevelGoal - getAsExperience(rarity));
+            return getAsExperience(rarity);
         }
 
         public Integer getAsLevel(Rarity rarity) {
@@ -96,15 +91,8 @@ public class ItemAttributePetData extends ItemAttribute<ItemAttributePetData.Pet
         }
 
         public double getAsExperience(Rarity rarity) {
-            return switch (rarity) {
-                case COMMON -> experience - COMMON_XP_GOALS.get(getAsLevel(Rarity.COMMON));
-                case UNCOMMON -> experience - UNCOMMON_XP_GOALS.get(getAsLevel(Rarity.UNCOMMON));
-                case RARE -> experience - RARE_XP_GOALS.get(getAsLevel(Rarity.RARE));
-                case EPIC -> experience - EPIC_XP_GOALS.get(getAsLevel(Rarity.EPIC));
-                case LEGENDARY -> experience - LEGENDARY_XP_GOALS.get(getAsLevel(Rarity.LEGENDARY));
-                case MYTHIC -> experience - MYTHIC_XP_GOALS.get(getAsLevel(Rarity.MYTHIC));
-                default -> 0;
-            };
+            int level = getAsLevel(rarity);
+            return level > 0 ? experience - getExperienceForLevel(level, rarity) : 0;
         }
 
         public long getExperienceForLevel(int level, Rarity rarity) {

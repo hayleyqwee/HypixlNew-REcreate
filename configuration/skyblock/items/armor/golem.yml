@@ -1,7 +1,7 @@
 items:
   - id: GOLEM_ARMOR_HELMET
     material: IRON_HELMET
-    name: Golem Armor Helmet
+    name: "Golem Helmet"
     rarity: RARE
     default_statistics:
       defense: 45
@@ -30,7 +30,7 @@ items:
               amount: 1
   - id: GOLEM_ARMOR_CHESTPLATE
     material: IRON_CHESTPLATE
-    name: Golem Armor Chestplate
+    name: "Golem Chestplate"
     rarity: RARE
     default_statistics:
       defense: 90
@@ -59,7 +59,7 @@ items:
               amount: 1
   - id: GOLEM_ARMOR_LEGGINGS
     material: IRON_LEGGINGS
-    name: Golem Armor Leggings
+    name: "Golem Leggings"
     rarity: RARE
     default_statistics:
       defense: 75
@@ -88,7 +88,7 @@ items:
               amount: 1
   - id: GOLEM_ARMOR_BOOTS
     material: IRON_BOOTS
-    name: Golem Armor Boots
+    name: "Golem Boots"
     rarity: RARE
     default_statistics:
       defense: 40

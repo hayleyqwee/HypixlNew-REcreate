@@ -1,5 +1,10 @@
 package net.swofty.type.skyblockgeneric.gui.inventories;
 
+import lombok.AllArgsConstructor;
+import lombok.EqualsAndHashCode;
+import lombok.Getter;
+import lombok.ToString;
+import lombok.experimental.Accessors;
 import net.minestom.server.inventory.InventoryType;
 import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.commons.text.Text;
@@ -15,7 +20,17 @@ import java.util.function.BooleanSupplier;
 
 public class ClaimRewardView implements View<ClaimRewardView.State> {
 
-    public record State(SkyBlockItem rewardItem, BooleanSupplier canClaim, Runnable onClaim, boolean claimed) {
+    @Getter
+    @Accessors(fluent = true)
+    @AllArgsConstructor
+    @EqualsAndHashCode
+    @ToString
+    public static final class State {
+        private final SkyBlockItem rewardItem;
+        private final BooleanSupplier canClaim;
+        private final Runnable onClaim;
+        private volatile boolean claimed;
+
         public State(ItemType rewardItem, Runnable onClaim) {
             this(new SkyBlockItem(rewardItem), () -> true, onClaim, false);
         }
@@ -29,7 +44,9 @@ public class ClaimRewardView implements View<ClaimRewardView.State> {
         }
 
         public State claim() {
-            return new State(rewardItem, canClaim, onClaim, true);
+            // The navigation stack holds this same state when the view is replaced.
+            claimed = true;
+            return this;
         }
     }
 
@@ -41,6 +58,8 @@ public class ClaimRewardView implements View<ClaimRewardView.State> {
     @Override
     public void layout(ViewLayout<ClaimRewardView.State> layout, ClaimRewardView.State state, ViewContext ctx) {
         Components.fill(layout);
+        Components.close(layout, 49);
+        if (state.claimed()) return;
         layout.slot(22,
                 (_, _) -> ItemStacks.appendLore(
                         new NonPlayerItemUpdater(state.rewardItem()).getUpdatedItem(),
@@ -49,32 +68,32 @@ public class ClaimRewardView implements View<ClaimRewardView.State> {
                                 Text.of("<e>Click to claim!")
                         )
                 ),
-                (s, viewContext) -> {
-                    SkyBlockPlayer player = (SkyBlockPlayer) viewContext.player();
-                    if (!s.state().canClaim().getAsBoolean()) {
-                        viewContext.pop();
-                        player.sendMessage("<c>You're unable to claim this reward at this time.");
-                        return;
-                    }
-                    viewContext.session(State.class).update(State::claim);
-                    SkyBlockItem item = state.rewardItem();
-                    player.addAndUpdateItem(item);
-                    player.sendMessage("<a>You claimed <f>{}<a>!", item.getDisplayName());
-                    player.closeInventory();
-                    state.onClaim().run();
-                }
+                (s, viewContext) -> claim(s.state(), viewContext, true)
         );
-        Components.close(layout, 49);
     }
 
     @Override
     public void onClose(State state, ViewContext ctx, ViewSession.CloseReason reason) {
-        if (state.claimed() || !state.canClaim().getAsBoolean()) return;
+        claim(state, ctx, false);
+    }
+
+    private void claim(State state, ViewContext ctx, boolean fromClick) {
         SkyBlockPlayer player = (SkyBlockPlayer) ctx.player();
-        state.claim();
-        player.sendMessage("<a>You claimed <f>{}<a>!", state.rewardItem().getDisplayName());
-        player.addAndUpdateItem(state.rewardItem());
-        state.onClaim().run();
+        synchronized (player) {
+            if (state.claimed()) return;
+            if (!state.canClaim().getAsBoolean()) {
+                if (fromClick) {
+                    ctx.pop();
+                    player.sendMessage("<c>You're unable to claim this reward at this time.");
+                }
+                return;
+            }
+            state.claim();
+            player.addAndUpdateItem(state.rewardItem());
+            player.sendMessage("<a>You claimed <f>{}<a>!", state.rewardItem().getDisplayName());
+            if (fromClick) player.closeInventory();
+            state.onClaim().run();
+        }
     }
 
 }

@@ -122,7 +122,7 @@ public class GUIRecipeCategory extends PaginatedView<SkyBlockRecipe<?>, GUIRecip
                 }
             });
 
-            String unlockedPercentage = String.format("%.2f", (allowedRecipes.size() / (double) typeRecipes.size()) * 100);
+            String unlockedPercentage = String.format("%.2f", typeRecipes.isEmpty() ? 0D : (allowedRecipes.size() / (double) typeRecipes.size()) * 100);
             String categoryName = StringUtility.toNormalCase(type.name());
 
             return ItemStacks.item(type.getMaterial(), 1,

@@ -28,7 +28,6 @@ import org.jspecify.annotations.NonNull;
 import java.time.Duration;
 import java.util.HashMap;
 import java.util.HashSet;
-import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
@@ -121,27 +120,58 @@ public final class ViewSession<S> {
         boolean inPlayerInventory = event.getInventory() instanceof PlayerInventory
                 && player.getOpenInventory() == inventory;
 
-        if (!closed && (inViewInventory || inPlayerInventory)
-                && view.onRawClick(new RawClickContext<>(event, inViewInventory, player, state), context)) {
+        if (closed || (!inViewInventory && !inPlayerInventory)) return;
+        if (view.onRawClick(new RawClickContext<>(event, inViewInventory, player, state), context)) {
             return;
         }
 
-        if (event.getInventory() instanceof PlayerInventory) {
-            if (player.getOpenInventory() == inventory) {
-                var click = new ClickContext<>(event.getSlot(), event.getClick(), player, state);
-                if (!view.onBottomClick(click, context)) {
+        if (event.getClick() instanceof Click.Double && !player.getInventory().getCursorItem().isAir()) {
+            // Minestom collects from both inventories, including slots other than the clicked one.
+            ItemStack cursor = player.getInventory().getCursorItem();
+            for (int i = 0; i < inventory.getSize(); i++) {
+                if (!cachedLayout.isEditable(i) && cursor.isSimilar(inventory.getItemStack(i))) {
                     event.setCancelled(true);
+                    return;
+                }
+            }
+        }
+
+        if (event.getClick() instanceof Click.Drag drag) {
+            if (drag instanceof Click.MiddleDrag) {
+                event.setCancelled(true);
+                return;
+            }
+            int offset = inViewInventory ? inventory.getSize() : 0;
+            for (int slot : drag.slots()) {
+                if (slot < offset && !cachedLayout.isEditable(slot)) {
+                    event.setCancelled(true);
+                    return;
+                }
+            }
+            for (int slot : drag.slots()) {
+                if (slot < offset) {
+                    trackedSlotItems.put(slot, inventory.getItemStack(slot));
+                } else if (!view.onBottomClick(new ClickContext<>(slot - offset, drag, player, state), context)) {
+                    event.setCancelled(true);
+                    return;
                 }
             }
             return;
         }
-        if (event.getInventory() != inventory || closed) return;
+
+        if (inPlayerInventory) {
+            var click = new ClickContext<>(event.getSlot(), event.getClick(), player, state);
+            if (!view.onBottomClick(click, context)) {
+                event.setCancelled(true);
+            }
+            return;
+        }
 
         int slot = event.getSlot();
         SlotBehavior behavior = cachedLayout != null ? cachedLayout.getBehavior(slot) : SlotBehavior.UI;
 
         if (behavior == SlotBehavior.EDITABLE) {
-            if (event.getClick() instanceof Click.LeftShift) {
+            if (event.getClick() instanceof Click.LeftShift || event.getClick() instanceof Click.RightShift) {
                 ItemStack oldItem = inventory.getItemStack(slot);
 
                 MinecraftServer.getSchedulerManager().scheduleNextTick(() -> {
@@ -156,18 +186,8 @@ public final class ViewSession<S> {
             return;
         }
 
-        if (event.getClick() instanceof Click.LeftDrag(List<Integer> slots)) {
-            for (int dragSlot : slots) {
-                if (cachedLayout == null || !cachedLayout.isEditable(dragSlot)) {
-                    event.setCancelled(true);
-                    return;
-                }
-                trackedSlotItems.put(dragSlot, inventory.getItemStack(dragSlot));
-            }
-            return;
-        }
-
         event.setCancelled(true);
+        if (event.getClick() instanceof Click.HotbarSwap || event.getClick() instanceof Click.Double) return;
         ViewComponent<S> component = cachedLayout != null ? cachedLayout.components().get(slot) : null;
         var click = new ClickContext<>(slot, event.getClick(), player, state);
 

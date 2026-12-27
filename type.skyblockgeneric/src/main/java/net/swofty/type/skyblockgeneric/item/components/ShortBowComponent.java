@@ -11,4 +11,9 @@ public class ShortBowComponent extends BowComponent {
 
         this.cooldown = cooldown;
     }
+
+    public static int shotCooldownTicks(float baseSeconds, double attackSpeed) {
+        double baseTicks = baseSeconds * 20;
+        return Math.max(1, (int) Math.ceil(baseTicks / (1 + attackSpeed / 100)));
+    }
 }

@@ -9,16 +9,20 @@ import net.minestom.server.coordinate.Pos;
 import net.minestom.server.coordinate.Vec;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.entity.RelativeFlags;
+import net.minestom.server.entity.damage.Damage;
 import net.minestom.server.event.inventory.InventoryCloseEvent;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.inventory.Inventory;
 import net.minestom.server.inventory.PlayerInventory;
+import net.minestom.server.inventory.TransactionOption;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.server.play.UpdateHealthPacket;
 import net.minestom.server.network.player.GameProfile;
 import net.minestom.server.network.player.PlayerConnection;
+import net.minestom.server.timer.Task;
+import net.minestom.server.timer.TaskSchedule;
 import net.swofty.commons.ServerType;
 import net.minestom.server.tag.Tag;
 import net.swofty.commons.skyblock.PlayerShopData;
@@ -50,10 +54,14 @@ import net.swofty.type.skyblockgeneric.garden.SkyBlockEditableWorldHandle;
 import net.swofty.type.skyblockgeneric.garden.SkyBlockGardenHandle;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItemComponent;
+import net.swofty.type.skyblockgeneric.item.TieredTalismansRegistry;
+import net.swofty.type.skyblockgeneric.item.components.AbiphoneComponent;
 import net.swofty.type.skyblockgeneric.item.components.AccessoryComponent;
-import net.swofty.type.skyblockgeneric.item.components.ArrowComponent;
+import net.swofty.type.skyblockgeneric.item.components.ConstantStatisticsComponent;
+import net.swofty.type.skyblockgeneric.item.components.ItemRequirementsComponent;
 import net.swofty.type.skyblockgeneric.item.components.SackComponent;
 import net.swofty.type.skyblockgeneric.item.set.ArmorSetRegistry;
+import net.swofty.type.skyblockgeneric.item.set.impl.ArmorSetContext;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemOrigin;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.levels.CustomLevelAward;
@@ -68,6 +76,8 @@ import net.swofty.type.skyblockgeneric.skill.skills.RunecraftingSkill;
 import net.swofty.type.skyblockgeneric.user.island.SkyBlockIsland;
 import net.swofty.type.skyblockgeneric.user.statistics.PlayerStatistics;
 import net.swofty.type.skyblockgeneric.utility.DeathMessageCreator;
+import net.swofty.type.skyblockgeneric.utility.PlayerInventoryCrafting;
+import net.swofty.type.skyblockgeneric.warps.TravelScrollIslands;
 import org.intellij.lang.annotations.MagicConstant;
 import org.jetbrains.annotations.NotNull;
 import org.jetbrains.annotations.Nullable;
@@ -83,6 +93,16 @@ import java.util.stream.Stream;
 
 @Getter
 public class SkyBlockPlayer extends HypixelPlayer {
+    private static final float WITHER_SHIELD_VITALITY_COST = 50f;
+    private static final int WITHER_SHIELD_DURATION_TICKS = 100;
+
+    @Override
+    public void sendTo(ServerType type, boolean force) {
+        TravelScrollIslands island = TravelScrollIslands.getFromType(type);
+        if (island != null && !island.ensureCanAccess(this)) return;
+        super.sendTo(type, force);
+    }
+
     private final PlayerAbilityHandler abilityHandler = new PlayerAbilityHandler(this);
     @Getter
     private final PlayerStatistics statistics = new PlayerStatistics(this);
@@ -91,6 +111,10 @@ public class SkyBlockPlayer extends HypixelPlayer {
     public boolean isBankDelayed = false;
     @Setter
     private float mana = 100;
+    private float spentVitality;
+    private Task healingWandTask;
+    private Task witherShieldExpiry;
+    private float witherShieldRemaining;
     @Setter
     private boolean inLaunchpad = false;
     @Setter
@@ -144,6 +168,7 @@ public class SkyBlockPlayer extends HypixelPlayer {
     public @NotNull CompletableFuture<Void> teleport(@NotNull Pos position, @NotNull Vec velocity, long @Nullable [] chunks,
                                                                               @MagicConstant(flagsFromClass = RelativeFlags.class) int flags,
                                                                               boolean shouldConfirm) {
+        closeInventoryIfNeeded();
         setFallHeight(position.blockY());
         return super.teleport(position, velocity, chunks, flags, shouldConfirm);
     }
@@ -226,18 +251,27 @@ public class SkyBlockPlayer extends HypixelPlayer {
     }
 
     public @Nullable SkyBlockItem getArrow() {
+        int slot = getInventoryArrowSlot();
+        if (slot != -1) return getInventoryArrow(getInventory().getItemStack(slot));
+        return hasCustomCollectionAward(CustomCollectionAward.QUIVER) ? getQuiver().getActiveArrow() : null;
+    }
+
+    private int getInventoryArrowSlot() {
         for (int i = 0; i < 36; i++) {
             ItemStack stack = getInventory().getItemStack(i);
-            SkyBlockItem item = new SkyBlockItem(stack);
-            if (item.hasComponent(ArrowComponent.class)) {
-                return item;
-            }
+            if (stack.material() == Material.ARROW || stack.material() == Material.TIPPED_ARROW
+                    || stack.material() == Material.SPECTRAL_ARROW
+                    || (SkyBlockItem.isSkyBlockItem(stack) && DatapointQuiver.PlayerQuiver.isArrow(new SkyBlockItem(stack)))) return i;
         }
+        return -1;
+    }
 
-        if (!hasCustomCollectionAward(CustomCollectionAward.QUIVER)) return null;
-
-        DatapointQuiver.PlayerQuiver quiver = getQuiver();
-        return quiver.getFirstItemInQuiver();
+    private static SkyBlockItem getInventoryArrow(ItemStack stack) {
+        if (SkyBlockItem.isSkyBlockItem(stack)) return new SkyBlockItem(stack);
+        if (stack.material() == Material.ARROW) return new SkyBlockItem(ItemType.FLINT_ARROW, stack.amount());
+        SkyBlockItem arrow = new SkyBlockItem(stack.material());
+        arrow.setAmount(stack.amount());
+        return arrow;
     }
 
     public int getAmountOfEmptySlots() {
@@ -254,37 +288,22 @@ public class SkyBlockPlayer extends HypixelPlayer {
     }
 
     public @Nullable SkyBlockItem getAndConsumeArrow() {
-        // Check Inventory first
-        for (int i = 0; i < 36; i++) {
-            ItemStack stack = getInventory().getItemStack(i);
-            SkyBlockItem item = new SkyBlockItem(stack);
-            if (item.hasComponent(ArrowComponent.class)) {
-                if (item.getAmount() > 1) {
-                    item.setAmount(item.getAmount() - 1);
-                    getInventory().setItemStack(i, PlayerItemUpdater.playerUpdate(this, item.getItemStack()).build());
-                    ActionPlayerChangeHypixelMenuDisplay.runCheck(this);
-                } else {
-                    getInventory().setItemStack(i, ItemStack.of(Material.AIR));
-                }
-                return item;
-            }
-        }
-
-        if (!hasCustomCollectionAward(CustomCollectionAward.QUIVER)) return null;
-
-        DatapointQuiver.PlayerQuiver quiver = getQuiver();
-        SkyBlockItem item = quiver.getFirstItemInQuiver();
-        if (item == null) return null;
-
-        if (item.getAmount() > 1) {
-            item.setAmount(item.getAmount() - 1);
-            quiver.setFirstItemInQuiver(item);
+        int slot = getInventoryArrowSlot();
+        SkyBlockItem arrow;
+        if (slot != -1) {
+            ItemStack stack = getInventory().getItemStack(slot);
+            arrow = getInventoryArrow(stack);
+            arrow.setAmount(1);
+            getInventory().setItemStack(slot, stack.amount() == 1 ? ItemStack.AIR : stack.withAmount(stack.amount() - 1));
         } else {
-            quiver.setFirstItemInQuiver(null);
+            if (!hasCustomCollectionAward(CustomCollectionAward.QUIVER)) return null;
+            DatapointQuiver.PlayerQuiver quiver = getQuiver();
+            arrow = quiver.consumeArrow();
+            if (arrow == null) return null;
+            getSkyblockDataHandler().get(SkyBlockDataHandler.Data.QUIVER, DatapointQuiver.class).setValue(quiver);
         }
-        getSkyblockDataHandler().get(SkyBlockDataHandler.Data.QUIVER, DatapointQuiver.class).setValue(quiver);
         ActionPlayerChangeHypixelMenuDisplay.runCheck(this);
-        return item;
+        return arrow;
     }
 
     public boolean hasTalisman(ItemType talisman) {
@@ -292,15 +311,20 @@ public class SkyBlockPlayer extends HypixelPlayer {
     }
 
     public List<ItemType> getTalismans() {
-        List<ItemType> inInventory = Stream.of(getAllInventoryItems())
+        return getActiveAccessories().stream()
                 .filter(item -> item.hasComponent(AccessoryComponent.class))
                 .map(item -> item.getAttributeHandler().getPotentialType()).toList();
+    }
 
-        List<ItemType> inAccessoryBag = getAccessoryBag().getAllAccessories().stream()
-                .filter(item -> item.hasComponent(AccessoryComponent.class))
-                .map(item -> item.getAttributeHandler().getPotentialType()).toList();
-
-        return Stream.concat(inInventory.stream(), inAccessoryBag.stream()).collect(Collectors.toList());
+    public List<SkyBlockItem> getActiveAccessories() {
+        List<SkyBlockItem> accessories = new ArrayList<>(getAccessoryBag().getAllAccessories());
+        Stream.of(getAllInventoryItems())
+                .filter(item -> item.hasComponent(AccessoryComponent.class)
+                        || item.hasComponent(ConstantStatisticsComponent.class))
+                .forEach(accessories::add);
+        accessories.removeIf(item -> item.hasComponent(ItemRequirementsComponent.class)
+                && !item.getComponent(ItemRequirementsComponent.class).canUse(this));
+        return DatapointAccessoryBag.PlayerAccessoryBag.getUniqueAccessories(accessories);
     }
 
     public Integer getMagicalPower() {
@@ -308,14 +332,26 @@ public class SkyBlockPlayer extends HypixelPlayer {
         int magicalPower = 0;
 
         for (SkyBlockItem accessory : getAccessoryBag().getUniqueAccessories()) {
+            if (!accessory.hasComponent(AccessoryComponent.class)) continue;
             Rarity taliRarity = accessory.getAttributeHandler().getRarity();
-            switch (taliRarity) {
-                case COMMON -> magicalPower += 3;
-                case UNCOMMON -> magicalPower += 5;
-                case RARE -> magicalPower += 8;
-                case EPIC -> magicalPower += 12;
-                case LEGENDARY -> magicalPower += 16;
-                case MYTHIC -> magicalPower += 22;
+            if (accessory.getAttributeHandler().isRecombobulated()) taliRarity = taliRarity.upgrade();
+            int accessoryPower = switch (taliRarity) {
+                case COMMON -> 3;
+                case UNCOMMON -> 5;
+                case RARE -> 8;
+                case EPIC -> 12;
+                case LEGENDARY -> 16;
+                case MYTHIC -> 22;
+                default -> 0;
+            };
+            if (accessory.getAttributeHandler().getPotentialType() == ItemType.HEGEMONY_ARTIFACT) accessoryPower *= 2;
+            magicalPower += accessoryPower;
+            if (TieredTalismansRegistry.getTieredTalisman(accessory.getAttributeHandler().getPotentialType())
+                    == TieredTalismansRegistry.ABICASES) {
+                magicalPower += Stream.of(getAllInventoryItems())
+                        .filter(item -> item.hasComponent(AbiphoneComponent.class))
+                        .mapToInt(item -> item.getAttributeHandler().getAbiphoneNPCs().size())
+                        .max().orElse(0) / 2;
             }
         }
         return magicalPower;
@@ -430,12 +466,11 @@ public class SkyBlockPlayer extends HypixelPlayer {
     }
 
     public @Nullable ArmorSetRegistry getArmorSet() {
-        ItemType helmet = new SkyBlockItem(getHelmet()).getAttributeHandler().getPotentialType();
-        ItemType chestplate = new SkyBlockItem(getChestplate()).getAttributeHandler().getPotentialType();
-        ItemType leggings = new SkyBlockItem(getLeggings()).getAttributeHandler().getPotentialType();
-        ItemType boots = new SkyBlockItem(getBoots()).getAttributeHandler().getPotentialType();
-
-        return ArmorSetRegistry.getArmorSet(boots, leggings, chestplate, helmet);
+        return ArmorSetRegistry.getArmorSet(
+                ArmorSetContext.getUsableItemType(this, new SkyBlockItem(getBoots())),
+                ArmorSetContext.getUsableItemType(this, new SkyBlockItem(getLeggings())),
+                ArmorSetContext.getUsableItemType(this, new SkyBlockItem(getChestplate())),
+                ArmorSetContext.getUsableItemType(this, new SkyBlockItem(getHelmet())));
     }
 
     public int getRuneLevel() {
@@ -659,11 +694,11 @@ public class SkyBlockPlayer extends HypixelPlayer {
         if (item == null || item.isAir()) return true;
 
         int amount = item.amount();
-        int maxStackSize = item.material().maxStackSize();
+        int maxStackSize = item.maxStackSize();
 
         // For non-stackable items, just check for empty slots
         if (maxStackSize == 1) {
-            return hasEmptySlots(1);
+            return hasEmptySlots(amount);
         }
 
         // For stackable items, check existing stacks first
@@ -681,16 +716,12 @@ public class SkyBlockPlayer extends HypixelPlayer {
         return false;
     }
 
-    /**
-     * Add an item to the player's stash when inventory is full.
-     * Routes to item stash (non-stackable) or material stash (stackable).
-     */
     public void addToStash(SkyBlockItem item) {
         DatapointStash.PlayerStash stash = getStash();
         ItemType type = item.getAttributeHandler().getPotentialType();
         int maxStackSize = item.getMaterial().maxStackSize();
 
-        boolean isStackable = maxStackSize > 1;
+        boolean isStackable = maxStackSize > 1 && type != null && item.isSimilar(new SkyBlockItem(type, item.getAmount()));
         String stashType;
 
         if (isStackable) {
@@ -811,6 +842,110 @@ public class SkyBlockPlayer extends HypixelPlayer {
 
     public float getMaxMana() {
         return (float) (100 + getStatistics().allStatistics().getOverall(ItemStatistic.INTELLIGENCE));
+    }
+
+    public float getMaxVitality() {
+        return Math.max(0, getStatistics().allStatistics().getOverall(ItemStatistic.VITALITY).floatValue());
+    }
+
+    public float getVitality() {
+        return Math.max(0, getMaxVitality() - spentVitality);
+    }
+
+    public boolean trySpendVitality(float amount) {
+        if (getVitality() < amount) return false;
+        spentVitality += amount;
+        return true;
+    }
+
+    public void restoreVitality(float amount) {
+        spentVitality = Math.max(0, spentVitality - amount);
+    }
+
+    public void regenerateVitality() {
+        if (spentVitality == 0) return;
+        float max = getMaxVitality();
+        spentVitality = Math.max(0, Math.min(spentVitality, max) - max * 0.05f);
+    }
+
+    public void resetVitality() {
+        clearWitherShield();
+        clearHealingWand();
+        net.swofty.type.skyblockgeneric.item.handlers.ability.abilities.PowerOrbAbility.clear(this);
+        spentVitality = 0;
+    }
+
+    public void startHealingWand(float healthPerSecond, int seconds) {
+        clearHealingWand();
+        applyHealingWandPulse(healthPerSecond);
+        if (seconds <= 1) return;
+        healingWandTask = scheduler().submitTask(new java.util.function.Supplier<>() {
+            private int remaining = seconds;
+
+            @Override
+            public TaskSchedule get() {
+                if (remaining-- < seconds) applyHealingWandPulse(healthPerSecond);
+                if (remaining > 0) return TaskSchedule.tick(20);
+                healingWandTask = null;
+                return TaskSchedule.stop();
+            }
+        });
+    }
+
+    public void clearHealingWand() {
+        if (healingWandTask == null) return;
+        healingWandTask.cancel();
+        healingWandTask = null;
+    }
+
+    private void applyHealingWandPulse(float amount) {
+        float maxHealth = getMaxHealth();
+        if (getHealth() < maxHealth) setHealth(Math.min(maxHealth, getHealth() + amount));
+    }
+
+    public boolean activateWitherShield() {
+        if (witherShieldExpiry != null || !trySpendVitality(WITHER_SHIELD_VITALITY_COST)) return false;
+
+        var progress = getSkyblockDataHandler().get(SkyBlockDataHandler.Data.CATACOMBS, DatapointCatacombs.class).getValue();
+        float absorption = 600 + 16 * Math.clamp(progress.level(), 0, 50);
+        witherShieldRemaining = absorption;
+        super.setAdditionalHearts(getAdditionalHearts() + absorption);
+        witherShieldExpiry = scheduler().scheduleTask(() -> {
+            restoreVitality(WITHER_SHIELD_VITALITY_COST * witherShieldRemaining / absorption);
+            clearWitherShield();
+        }, TaskSchedule.tick(WITHER_SHIELD_DURATION_TICKS), TaskSchedule.stop());
+        return true;
+    }
+
+    public void clearWitherShield() {
+        if (witherShieldExpiry == null) return;
+        witherShieldExpiry.cancel();
+        witherShieldExpiry = null;
+        super.setAdditionalHearts(Math.max(0, getAdditionalHearts() - witherShieldRemaining));
+        witherShieldRemaining = 0;
+    }
+
+    public void setGolemAbsorption(float absorption) {
+        super.setAdditionalHearts(absorption + witherShieldRemaining);
+    }
+
+    @Override
+    public boolean damage(@NotNull Damage damage) {
+        Task shield = witherShieldExpiry;
+        float amount = damage.getAmount();
+        if (shield == null || amount <= 0) return super.damage(damage);
+
+        float absorptionBefore = getAdditionalHearts();
+        float reduced = amount * 0.9f;
+        damage.setAmount(reduced);
+        boolean applied = super.damage(damage);
+        if (damage.getAmount() == reduced) damage.setAmount(amount);
+        if (applied && shield == witherShieldExpiry) {
+            // Minestom spends the combined pool after the damage event is accepted.
+            float absorbed = Math.max(0, absorptionBefore - getAdditionalHearts());
+            witherShieldRemaining = Math.max(0, witherShieldRemaining - absorbed);
+        }
+        return applied;
     }
 
     public boolean hasCustomCollectionAward(CustomCollectionAward award) {
@@ -975,7 +1110,7 @@ public class SkyBlockPlayer extends HypixelPlayer {
     }
 
     public boolean isBoosterCookieActive() {
-        return getBoosterCookieExpirationDate() >= System.currentTimeMillis();
+        return getBoosterCookieExpirationDate() > System.currentTimeMillis();
     }
 
     public DatapointKat.PlayerKat getKatData() {
@@ -1047,6 +1182,8 @@ public class SkyBlockPlayer extends HypixelPlayer {
 
     @Override
     public void kill() {
+        clearWitherShield();
+        clearHealingWand();
         setHealth(getMaxHealth());
         sendTo(HypixelConst.getTypeLoader().getType());
 
@@ -1090,12 +1227,53 @@ public class SkyBlockPlayer extends HypixelPlayer {
     @Override
     public void setHealth(float health) {
         if ((System.currentTimeMillis() - joined) < 3000) return;
-        if (health < 0) {
+        if (health <= 0) {
             kill();
             return;
         }
         this.health = health;
         this.sendPacket(new UpdateHealthPacket((health / getMaxHealth()) * 20, 20, 20));
+    }
+
+    @Override
+    public void remove(boolean permanent) {
+        if (permanent && !isRemoved()) {
+            clearWitherShield();
+            clearHealingWand();
+            closeInventoryIfNeeded();
+        }
+        super.remove(permanent);
+    }
+
+    @Override
+    public boolean openInventory(@NotNull Inventory inventory) {
+        closeInventoryIfNeeded();
+        return super.openInventory(inventory);
+    }
+
+    private void closeInventoryIfNeeded() {
+        PlayerInventory inventory = getInventory();
+        if (getOpenInventory() != null || !inventory.getCursorItem().isAir() || PlayerInventoryCrafting.hasInputs(inventory)) {
+            closeInventory();
+        }
+    }
+
+    @Override
+    public synchronized void closeInventory(boolean fromClient, byte windowId) {
+        var current = getOpenInventory();
+        if ((current == null ? getInventory() : current).getWindowId() != windowId) return;
+        returnCursorItem();
+        super.closeInventory(fromClient, windowId);
+    }
+
+    private void returnCursorItem() {
+        PlayerInventory inventory = getInventory();
+        ItemStack cursor = inventory.getCursorItem();
+        if (cursor.isAir() || !SkyBlockItem.isSkyBlockItem(cursor)) return;
+        // Minestom drops the cursor when it removes a viewer, including during window replacement.
+        inventory.setCursorItem(ItemStack.AIR);
+        ItemStack remaining = inventory.addItemStack(cursor, TransactionOption.ALL);
+        if (!remaining.isAir()) addToStash(new SkyBlockItem(remaining));
     }
 
     @Override

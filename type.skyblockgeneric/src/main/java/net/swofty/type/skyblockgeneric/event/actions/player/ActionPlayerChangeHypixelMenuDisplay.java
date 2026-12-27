@@ -1,12 +1,17 @@
 package net.swofty.type.skyblockgeneric.event.actions.player;
 
-import net.minestom.server.component.DataComponents;
 import net.minestom.server.event.player.PlayerChangeHeldSlotEvent;
+import net.minestom.server.event.player.PlayerPacketOutEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.network.packet.server.ServerPacket;
+import net.minestom.server.network.packet.server.play.SetPlayerInventorySlotPacket;
+import net.minestom.server.network.packet.server.play.SetSlotPacket;
+import net.minestom.server.network.packet.server.play.WindowItemsPacket;
+import net.minestom.server.tag.Tag;
+import net.minestom.server.utils.inventory.PlayerInventoryUtils;
 import net.swofty.commons.StringUtility;
 import net.swofty.commons.skyblock.item.ItemType;
-import net.swofty.commons.text.Text;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.generic.event.HypixelEventClass;
 import net.swofty.type.generic.event.phase.EventPhase;
@@ -14,101 +19,110 @@ import net.swofty.type.generic.event.phase.PhasedEvent;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
 import net.swofty.type.skyblockgeneric.collection.CustomCollectionAward;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointQuiver;
+import net.swofty.type.skyblockgeneric.event.actions.item.ActionUseShortBow;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
-import net.swofty.type.skyblockgeneric.item.components.ArrowComponent;
 import net.swofty.type.skyblockgeneric.item.components.QuiverDisplayComponent;
 import net.swofty.type.skyblockgeneric.item.updater.NonPlayerItemUpdater;
-import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
-import java.util.List;
+import java.util.ArrayList;
+import java.util.Objects;
 
 public class ActionPlayerChangeHypixelMenuDisplay implements HypixelEventClass {
+    private static final int MENU_SLOT = 8;
+    private static final int MENU_WINDOW_SLOT = PlayerInventoryUtils.convertMinestomSlotToWindowSlot(MENU_SLOT);
+    private static final int MENU_PACKET_SLOT = PlayerInventoryUtils.convertMinestomSlotToPlayerInventorySlot(MENU_SLOT);
+    private static final Tag<ItemStack> QUIVER_DISPLAY = Tag.ItemStack("quiver_display");
 
-    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = true, phase = EventPhase.GAMEPLAY)
     public void run(PlayerChangeHeldSlotEvent event) {
         SkyBlockPlayer player = (SkyBlockPlayer) event.getPlayer();
-        runCheck(player);
+        updateDisplay(player, event.getItemInNewSlot());
     }
 
     public static void runCheck(SkyBlockPlayer player) {
-        SkyBlockItem switchedTo = new SkyBlockItem(player.getItemInMainHand());
-        if (switchedTo.isNA() || switchedTo.toConfigurableItem() == null) {
-            setMainMenu(player);
-            return;
+        updateDisplay(player, player.getItemInMainHand());
+    }
+
+    private static void updateDisplay(SkyBlockPlayer player, ItemStack held) {
+        ItemStack previous = player.getTag(QUIVER_DISPLAY);
+        ItemStack display = held.material() == Material.BOW ? getDisplay(player, new SkyBlockItem(held)) : null;
+        if (Objects.equals(previous, display)) return;
+
+        player.setTag(QUIVER_DISPLAY, display);
+        if (player.getOpenInventory() == null) {
+            player.sendPacket(new SetPlayerInventorySlotPacket(MENU_PACKET_SLOT,
+                    display == null ? player.getInventory().getItemStack(MENU_SLOT) : display));
+        }
+    }
+
+    private static ItemStack getDisplay(SkyBlockPlayer player, SkyBlockItem bow) {
+        if (!player.hasCustomCollectionAward(CustomCollectionAward.QUIVER)) return null;
+
+        DatapointQuiver.PlayerQuiver quiver = player.getQuiver();
+        SkyBlockItem arrow = quiver.getActiveArrow();
+        if (arrow == null) {
+            return ItemStacks.item(Material.FEATHER, 1, """
+                    <8>Empty Quiver
+                    <7>This item is in your inventory
+                    <7>because you are currently holding a
+                    <7>Bow
+
+                    <c>Quiver is empty
+
+                    <7>Switch away from your Bow to see
+                    <7>the item that was here before.""").build();
         }
 
-        // Check if item shows quiver
-        if (switchedTo.hasComponent(QuiverDisplayComponent.class)) {
-            DatapointQuiver.PlayerQuiver quiver = player.getQuiver();
-            QuiverDisplayComponent quiverDisplay = switchedTo.getComponent(QuiverDisplayComponent.class);
+        int count = quiver.getArrowCount(arrow);
+        boolean showsArrow = bow.hasComponent(QuiverDisplayComponent.class)
+                ? bow.getComponent(QuiverDisplayComponent.class).isShouldBeArrow() : !ActionUseShortBow.isShortbow(bow);
+        Material material = showsArrow ? Material.ARROW : Material.FEATHER;
+        return ItemStacks.item(material, Math.min(64, count), """
+                <8>Quiver {}
+                <7>This item is in your inventory
+                <7>because you are currently holding a
+                <7>Bow
 
-            // If the bow should not be drawn back then also replace all arrows in inventory with a feather
-            if (!quiverDisplay.isShouldBeArrow()) {
-                for (int index = 0; index < player.getInventory().getSize(); index++) {
-                    SkyBlockItem item = new SkyBlockItem(player.getInventory().getItemStack(index));
-                    if (item.hasComponent(ArrowComponent.class)) {
-                        player.getInventory().setItemStack(index, ItemStacks.name(ItemStack.builder(Material.FEATHER)
-                                .set(DataComponents.CUSTOM_DATA, item.getItemStack().get(DataComponents.CUSTOM_DATA)),
-                                "<c>Switch your held item for this item!")
-                                .amount(item.getAmount()).build());
-                    }
-                }
-            } else {
-                setMainMenu(player);
+                <7>Active Arrow: {} <7>(<e>{}<7>)
+
+                <7>Switch away from your Bow to see
+                <7>the item that was here before.""",
+                StringUtility.stripColor(arrow.getDisplayName()), arrow.getDisplayName(), count).build();
+    }
+
+    @PhasedEvent(node = EventNodes.PLAYER, phase = EventPhase.GAMEPLAY)
+    public void onInventoryPacket(PlayerPacketOutEvent event) {
+        if (!(event.getPlayer() instanceof SkyBlockPlayer player) || event.isCancelled() || player.getOpenInventory() != null) return;
+        ItemStack display = player.getTag(QUIVER_DISPLAY);
+        if (display == null) return;
+
+        // Keep the real menu slot unchanged when another inventory packet refreshes the hotbar.
+        ServerPacket replacement = switch (event.getPacket()) {
+            case SetPlayerInventorySlotPacket packet when packet.slot() == MENU_PACKET_SLOT && !display.equals(packet.itemStack()) ->
+                    new SetPlayerInventorySlotPacket(packet.slot(), display);
+            case SetSlotPacket packet when packet.windowId() == 0 && packet.slot() == MENU_WINDOW_SLOT && !display.equals(packet.itemStack()) ->
+                    new SetSlotPacket(packet.windowId(), packet.stateId(), packet.slot(), display);
+            case WindowItemsPacket packet when packet.windowId() == 0 && packet.items().size() > MENU_WINDOW_SLOT
+                    && !display.equals(packet.items().get(MENU_WINDOW_SLOT)) -> {
+                var items = new ArrayList<>(packet.items());
+                items.set(MENU_WINDOW_SLOT, display);
+                yield new WindowItemsPacket(packet.windowId(), packet.stateId(), items, packet.carriedItem());
             }
-
-            if (!player.hasCustomCollectionAward(CustomCollectionAward.QUIVER)) return;
-
-            ItemStack.Builder builder;
-            if (player.getQuiver().isEmpty()) {
-                builder = ItemStacks.item(Material.FEATHER, 1, """
-                        <8>Empty Quiver
-                        <7>This item is in your inventory
-                        <7>because you are currently holding a
-                        <7>Bow
-
-                        <c>Quiver is empty
-
-                        <7>Switch away from your Bow to see
-                        <7>the item that was here before.""");
-            } else {
-                SkyBlockItem item = quiver.getFirstItemInQuiver();
-                int arrowCount = quiver.getAmountOfArrows(item.getAttributeHandler().getPotentialType());
-                builder = ItemStacks.item(quiverDisplay.isShouldBeArrow() ? Material.ARROW : Material.FEATHER,
-                        Math.min(64, arrowCount), """
-                        <8>Quiver {}
-                        <7>This item is in your inventory
-                        <7>because you are currently holding a
-                        <7>Bow
-
-                        <7>Active Arrow: {} <7>(<e>{}<7>)
-
-                        <7>Switch away from your Bow to see
-                        <7>the item that was here before.""",
-                        StringUtility.stripColor(item.getDisplayName()),
-                        item.getDisplayName(),
-                        arrowCount);
-            }
-
-            player.getInventory().setItemStack(8, ItemStacks.notEditable(builder).build());
-            return;
+            default -> null;
+        };
+        if (replacement != null) {
+            event.setCancelled(true);
+            player.sendPacket(replacement);
         }
+    }
 
-        setMainMenu(player);
+    public static boolean isQuiverDisplaySlot(SkyBlockPlayer player, int slot) {
+        return slot == MENU_SLOT && player.getOpenInventory() == null && player.getTag(QUIVER_DISPLAY) != null;
     }
 
     public static void setMainMenu(SkyBlockPlayer player) {
-        for (int index = 0; index < player.getInventory().getSize(); index++) {
-            SkyBlockItem item = new SkyBlockItem(player.getInventory().getItemStack(index));
-            if (item.hasComponent(ArrowComponent.class)) {
-                player.getInventory().setItemStack(index,
-                        PlayerItemUpdater.playerUpdate(player, item.getItemStack())
-                                .build());
-            }
-        }
-
-        player.getInventory().setItemStack(8,
+        player.getInventory().setItemStack(MENU_SLOT,
                 new NonPlayerItemUpdater(new SkyBlockItem(ItemType.SKYBLOCK_MENU).getItemStack())
                         .getUpdatedItem().build());
     }

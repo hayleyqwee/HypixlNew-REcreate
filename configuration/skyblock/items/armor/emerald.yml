@@ -1,7 +1,7 @@
 items:
   - id: EMERALD_ARMOR_HELMET
     material: LEATHER_HELMET
-    name: Emerald Armor Helmet
+    name: "Emerald Helmet"
     rarity: EPIC
     default_statistics:
       defense: 50
@@ -28,7 +28,7 @@ items:
               amount: 1
   - id: EMERALD_ARMOR_CHESTPLATE
     material: LEATHER_CHESTPLATE
-    name: Emerald Armor Chestplate
+    name: "Emerald Chestplate"
     rarity: EPIC
     default_statistics:
       defense: 100
@@ -56,7 +56,7 @@ items:
               amount: 1
   - id: EMERALD_ARMOR_LEGGINGS
     material: LEATHER_LEGGINGS
-    name: Emerald Armor Leggings
+    name: "Emerald Leggings"
     rarity: EPIC
     default_statistics:
       defense: 75
@@ -84,7 +84,7 @@ items:
               amount: 1
   - id: EMERALD_ARMOR_BOOTS
     material: LEATHER_BOOTS
-    name: Emerald Armor Boots
+    name: "Emerald Boots"
     rarity: EPIC
     default_statistics:
       defense: 45

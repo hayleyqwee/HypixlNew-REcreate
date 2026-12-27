@@ -44,7 +44,7 @@ public class DatapointStorage extends SkyBlockDatapoint<DatapointStorage.PlayerS
 
         @Override
         public PlayerStorage clone(PlayerStorage value) {
-            return new PlayerStorage(value.slots);
+            return deserialize(serialize(value));
         }
     };
 

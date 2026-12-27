@@ -65,10 +65,10 @@ public final class LastStandAbility implements PetAbility {
                         .build()
         );
 
-        player.setAdditionalHearts((float) (player.getMaxHealth() * SHIELD_PERCENT));
+        player.setGolemAbsorption((float) (player.getMaxHealth() * SHIELD_PERCENT));
         MinecraftServer.getSchedulerManager().scheduleTask(
                 () -> {
-                    if (player.isOnline()) player.setAdditionalHearts(0);
+                    if (player.isOnline()) player.setGolemAbsorption(0);
                 },
                 TaskSchedule.millis(WINDOW_MILLIS), TaskSchedule.stop());
     }

@@ -213,10 +213,13 @@ public class GUIBazaarOrderOptions extends HypixelInventoryGUI {
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
+                if (!player.getSkyblockDataHandler().getCurrentProfileId().equals(order.profileUUID())
+                        || player.isIronman() && (isSell || itemType != ItemType.BOOSTER_COOKIE)) return;
                 p.sendMessage(Text.key("gui_bazaar.order_options.cancel_message"));
 
                 player.getBazaarConnector().cancelOrder(order.orderId())
                         .thenAccept(success -> {
+                            if (!player.getSkyblockDataHandler().getCurrentProfileId().equals(order.profileUUID())) return;
                             if (success) {
                                 p.sendMessage(Text.key("gui_bazaar.order_options.cancel_success"));
 

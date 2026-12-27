@@ -26,7 +26,9 @@ public class BazaarAwarder {
      */
     public static boolean processSuccessfulTransaction(SkyBlockPlayer player, SuccessfulBazaarTransaction transaction) {
         UUID playerUuid = player.getUuid();
-        UUID currentProfile = player.getProfiles().getCurrentlySelected();
+        UUID currentProfile = player.getSkyblockDataHandler().getCurrentProfileId();
+        if (player.isIronman() && (!ItemType.BOOSTER_COOKIE.name().equals(transaction.itemName())
+                || !playerUuid.equals(transaction.buyer()))) return false;
 
         // Check if player is the buyer
         if (playerUuid.equals(transaction.buyer()) && currentProfile.equals(transaction.buyerProfile())) {
@@ -44,7 +46,8 @@ public class BazaarAwarder {
 
     public static boolean processRefundTransaction(SkyBlockPlayer player, BuyOrderRefundTransaction transaction) {
         UUID playerUuid = player.getUuid();
-        UUID currentProfile = player.getProfiles().getCurrentlySelected();
+        UUID currentProfile = player.getSkyblockDataHandler().getCurrentProfileId();
+        if (player.isIronman() && !ItemType.BOOSTER_COOKIE.name().equals(transaction.itemName())) return false;
 
         if (playerUuid.equals(transaction.owner()) && currentProfile.equals(transaction.ownerProfile())) {
             return processRefund(player, transaction);
@@ -61,7 +64,9 @@ public class BazaarAwarder {
      */
     public static boolean processExpiredOrder(SkyBlockPlayer player, OrderExpiredBazaarTransaction transaction) {
         UUID playerUuid = player.getUuid();
-        UUID currentProfile = player.getProfiles().getCurrentlySelected();
+        UUID currentProfile = player.getSkyblockDataHandler().getCurrentProfileId();
+        if (player.isIronman() && (!ItemType.BOOSTER_COOKIE.name().equals(transaction.itemName())
+                || !"BUY".equals(transaction.side()))) return false;
 
         // Check if player is the owner of the expired order
         if (playerUuid.equals(transaction.owner()) && currentProfile.equals(transaction.ownerProfile())) {

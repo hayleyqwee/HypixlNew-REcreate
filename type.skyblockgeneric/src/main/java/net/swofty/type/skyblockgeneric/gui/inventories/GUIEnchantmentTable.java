@@ -22,6 +22,7 @@ import net.swofty.type.skyblockgeneric.enchantment.EnchantmentSource;
 import net.swofty.type.skyblockgeneric.enchantment.EnchantmentType;
 import net.swofty.type.skyblockgeneric.enchantment.SkyBlockEnchantment;
 import net.swofty.type.skyblockgeneric.enchantment.abstr.ConflictingEnch;
+import net.swofty.type.skyblockgeneric.enchantment.impl.EnchantmentDrain;
 import net.swofty.type.skyblockgeneric.item.ItemAttributeHandler;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.components.EnchantableComponent;
@@ -45,6 +46,7 @@ public class GUIEnchantmentTable extends HypixelInventoryGUI {
     };
 
     private final int bookshelfPower;
+    private int enchantmentPage;
 
     public GUIEnchantmentTable(Instance instance, Pos enchantmentTable) {
         super(Text.key("gui_enchantment.title"), InventoryType.CHEST_6_ROW);
@@ -94,8 +96,10 @@ public class GUIEnchantmentTable extends HypixelInventoryGUI {
                 Material.BLACK_STAINED_GLASS_PANE, "<7> "
         )));
         set(45, ItemStacks.named(Material.BLACK_STAINED_GLASS_PANE, "<7> "));
+        set(53, ItemStacks.named(Material.BLACK_STAINED_GLASS_PANE, "<7> "));
 
         if (item == null) {
+            enchantmentPage = 0;
             set(new GUIItem(23) {
                 @Override
                 public ItemStack.Builder getItem(HypixelPlayer p) {
@@ -191,9 +195,14 @@ public class GUIEnchantmentTable extends HypixelInventoryGUI {
         }
 
         if (selected == null) {
-            enchantments = enchantments.stream().limit(15).toList();
+            int pageSize = PAGINATED_SLOTS_LIST_ENCHANTS.length;
+            enchantmentPage = Math.clamp(enchantmentPage, 0, (enchantments.size() - 1) / pageSize);
+            int start = enchantmentPage * pageSize;
+            int end = Math.min(start + pageSize, enchantments.size());
+            if (enchantmentPage > 0) setPageArrow(45, item, -1, "gui_common.previous_page");
+            if (end < enchantments.size()) setPageArrow(53, item, 1, "gui_common.next_page");
             int i = 0;
-            for (EnchantmentType enchantmentType : enchantments) {
+            for (EnchantmentType enchantmentType : enchantments.subList(start, end)) {
                 assert enchantmentType.getEnchFromTable() != null;
                 int finalI = i;
                 set(new GUIClickableItem(PAGINATED_SLOTS_LIST_ENCHANTS[finalI]) {
@@ -202,6 +211,10 @@ public class GUIEnchantmentTable extends HypixelInventoryGUI {
                         SkyBlockPlayer player = (SkyBlockPlayer) p;
                         if (bookshelfPower < enchantmentType.getEnchFromTable().getRequiredBookshelfPower()) {
                             player.sendMessage(Text.key("gui_enchantment.requires_bookshelf_message", enchantmentType.getEnchFromTable().getRequiredBookshelfPower()));
+                            return;
+                        }
+                        if (enchantmentType == EnchantmentType.DRAIN && !EnchantmentDrain.meetsRequirement(player)) {
+                            player.sendMessage(drainRequirement());
                             return;
                         }
 
@@ -229,6 +242,8 @@ public class GUIEnchantmentTable extends HypixelInventoryGUI {
 
                         if (bookshelfPower < enchantmentType.getEnchFromTable().getRequiredBookshelfPower()) {
                             lore.add(Text.key("gui_enchantment.requires_bookshelf", enchantmentType.getEnchFromTable().getRequiredBookshelfPower()));
+                        } else if (enchantmentType == EnchantmentType.DRAIN && !EnchantmentDrain.meetsRequirement(player)) {
+                            lore.add(drainRequirement());
                         } else {
                             lore.add(Text.key("gui_enchantment.click_to_view"));
                         }
@@ -327,6 +342,11 @@ public class GUIEnchantmentTable extends HypixelInventoryGUI {
                     if (e.getClickedItem().material() == Material.GRAY_DYE)
                         return;
 
+                    if (selected == EnchantmentType.DRAIN && !EnchantmentDrain.meetsRequirement(player)) {
+                        player.sendMessage(drainRequirement());
+                        return;
+                    }
+
                     String itemName = StringUtility.toNormalCase(type.name());
 
                     if (player.getLevel() < selected.getEnchFromTable().getLevelsFromTableToApply(player).get(finalLevel)) {
@@ -380,6 +400,25 @@ public class GUIEnchantmentTable extends HypixelInventoryGUI {
         });
 
         updateItemStacks(getInventory(), getPlayer());
+    }
+
+    private void setPageArrow(int slot, SkyBlockItem item, int direction, String label) {
+        set(new GUIClickableItem(slot) {
+            @Override
+            public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                enchantmentPage += direction;
+                updateFromItem(item, null);
+            }
+
+            @Override
+            public ItemStack.Builder getItem(HypixelPlayer p) {
+                return ItemStacks.item(Material.ARROW, 1, Text.key(label), List.of());
+            }
+        });
+    }
+
+    private static Text drainRequirement() {
+        return Text.of("<c>Requires Enchanting Level {:roman}", EnchantmentDrain.REQUIRED_ENCHANTING_LEVEL);
     }
 
     @Override

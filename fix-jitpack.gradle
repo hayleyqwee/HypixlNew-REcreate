@@ -1,0 +1,1 @@
+allprojects { repositories.configureEach { r -> if (r.hasProperty('url') && r.url.toString().contains('jitpack.io')) { r.content { includeGroupByRegex('com[.]github[.].*') } } } }

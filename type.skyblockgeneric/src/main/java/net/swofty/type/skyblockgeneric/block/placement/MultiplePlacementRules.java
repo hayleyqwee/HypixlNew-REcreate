@@ -2,6 +2,7 @@ package net.swofty.type.skyblockgeneric.block.placement;
 
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.rule.BlockPlacementRule;
+import net.swofty.type.skyblockgeneric.block.placement.rules.DoorPlacement;
 import net.swofty.type.skyblockgeneric.block.placement.states.BlockState;
 import net.swofty.type.skyblockgeneric.block.placement.states.BlockStateManager;
 import org.jetbrains.annotations.NotNull;
@@ -25,7 +26,8 @@ public class MultiplePlacementRules extends BlockPlacementRule {
         //Block cannot be placed
         for (PlacementRule placement : getPlacementRules()) {
             if (!placement.canPlace(blockState, placementState)) {
-                return getBlock();
+                return placement instanceof DoorPlacement
+                        ? placementState.instance().getBlock(placementState.placePosition()) : getBlock();
             }
         }
 

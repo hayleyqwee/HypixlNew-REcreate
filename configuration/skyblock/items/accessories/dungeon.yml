@@ -1,7 +1,7 @@
 items:
   - id: AUTO_RECOMBOBULATOR
     material: PLAYER_HEAD
-    name: "Auto Recombobulator"
+    name: "Auto Recombobulator 3000"
     rarity: LEGENDARY
     components:
       - id: ACCESSORY

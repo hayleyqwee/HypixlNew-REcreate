@@ -1,13 +1,20 @@
 package net.swofty.type.skyblockgeneric.minion.minions.combat;
 
 import net.minestom.server.color.Color;
+import net.minestom.server.entity.EntityType;
 import net.minestom.server.item.Material;
+import net.swofty.commons.skyblock.item.ItemType;
+import net.swofty.type.skyblockgeneric.entity.mob.MobType;
 import net.swofty.type.skyblockgeneric.minion.MinionAction;
 import net.swofty.type.skyblockgeneric.minion.SkyBlockMinion;
+import net.swofty.type.skyblockgeneric.minion.actions.MinionKillMobAction;
 
 import java.util.List;
 
 public class MinionCreeper extends SkyBlockMinion {
+    private static final MinionKillMobAction ACTION = new MinionKillMobAction(
+            EntityType.CREEPER, MobType.CUBIC, ItemType.GUNPOWDER, 2);
+
     @Override
     public List<MinionTier> getTiers() {
         return List.of(
@@ -64,13 +71,11 @@ public class MinionCreeper extends SkyBlockMinion {
 
     @Override
     public List<MinionExpectation> getExpectations() {
-        return List.of(
-                new MobGapExpectation(2)
-        );
+        return List.of(ACTION.getGap());
     }
 
     @Override
     public MinionAction getAction() {
-        throw new RuntimeException("Not implemented yet");
+        return ACTION;
     }
 }

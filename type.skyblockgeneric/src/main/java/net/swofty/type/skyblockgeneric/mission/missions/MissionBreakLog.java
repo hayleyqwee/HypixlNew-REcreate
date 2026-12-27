@@ -18,6 +18,7 @@ public class MissionBreakLog extends SkyBlockMission {
     @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
     public void endMission(CustomBlockBreakEvent event) {
         if (event.getPlayerPlaced()) return;
+        if (event.getMaterial() == null || !event.getMaterial().key().value().endsWith("_log")) return;
 
         MissionData data = event.getPlayer().getMissionData();
 

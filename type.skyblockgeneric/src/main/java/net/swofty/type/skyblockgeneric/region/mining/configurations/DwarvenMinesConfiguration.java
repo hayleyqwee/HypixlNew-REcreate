@@ -16,8 +16,8 @@ public class DwarvenMinesConfiguration extends SkyBlockRegenConfiguration {
         task.setIntermediaryBlock(Block.BEDROCK);
         Block regenerationBlock;
         regenerationBlock = getRandomBlock(
-                new RegenerationConfig(3, Block.POLISHED_DIORITE), // TODO: use chance from task.getPlayerWhoInitiated's HOTM
-                new RegenerationConfig(97, task.getInitialMinedBlock()));
+                new RegenerationConfig(10, Block.POLISHED_DIORITE), // TODO: use chance from task.getPlayerWhoInitiated's HOTM
+                new RegenerationConfig(90, task.getInitialMinedBlock()));
         task.setReviveBlock(regenerationBlock);
         return task;
     }
@@ -29,7 +29,7 @@ public class DwarvenMinesConfiguration extends SkyBlockRegenConfiguration {
 
     @Override
     public List<Material> getMineableBlocks(Instance instance, Point point) {
-        return List.of(Material.CYAN_TERRACOTTA, Material.GRAY_WOOL, Material.LIGHT_BLUE_WOOL, Material.PRISMARINE, Material.DARK_PRISMARINE, Material.PRISMARINE_BRICKS, Material.POLISHED_DIORITE);
+        return List.of(Material.CYAN_TERRACOTTA, Material.GRAY_WOOL, Material.LIGHT_BLUE_WOOL, Material.PRISMARINE, Material.DARK_PRISMARINE, Material.PRISMARINE_BRICKS, Material.POLISHED_DIORITE, Material.GOLD_BLOCK);
     }
 
     @Override

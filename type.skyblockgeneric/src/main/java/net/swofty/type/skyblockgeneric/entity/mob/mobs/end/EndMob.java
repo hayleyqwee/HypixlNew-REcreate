@@ -71,7 +71,7 @@ public abstract class EndMob extends BestiaryMob implements RegionPopulator {
     }
 
     protected int endMinimumSpawnCount() {
-        return 10;
+        return 6;
     }
 
     @Override

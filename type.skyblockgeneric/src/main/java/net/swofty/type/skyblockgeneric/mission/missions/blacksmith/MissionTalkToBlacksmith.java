@@ -17,11 +17,11 @@ import net.swofty.type.generic.event.phase.PhasedEvent;
 
 public class MissionTalkToBlacksmith extends SkyBlockMission implements LocationAssociatedMission {
 
-    @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = true, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = true, phase = EventPhase.GAMEPLAY)
     public void run(PlayerRegionChangeEvent event) {
         MissionData data = event.getPlayer().getMissionData();
 
-        if (event.getTo() == null || !event.getTo().equals(RegionType.BLACKSMITH)) {
+        if (event.getTo() != RegionType.BLACKSMITH && event.getTo() != RegionType.MINING_DISTRICT) {
             return;
         }
 
@@ -54,11 +54,11 @@ public class MissionTalkToBlacksmith extends SkyBlockMission implements Location
 
     @Override
     public Set<RegionType> getValidRegions() {
-        return Set.of(RegionType.BLACKSMITH, RegionType.COAL_MINE);
+        return Set.of(RegionType.BLACKSMITH, RegionType.MINING_DISTRICT, RegionType.COAL_MINE);
     }
 
     @Override
     public Pos getLocation() {
-        return new Pos(-28.5, 69, -125.45);
+        return new Pos(10.5, 63, -126.5);
     }
 }

@@ -15,7 +15,7 @@ import net.swofty.type.generic.event.phase.PhasedEvent;
 
 public class MissionUseTeleporter extends SkyBlockMission {
 
-    @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
     public void onRegionChange(PlayerRegionChangeEvent event) {
         if (event.getTo() == null || !event.getTo().equals(RegionType.VILLAGE)) {
             return;

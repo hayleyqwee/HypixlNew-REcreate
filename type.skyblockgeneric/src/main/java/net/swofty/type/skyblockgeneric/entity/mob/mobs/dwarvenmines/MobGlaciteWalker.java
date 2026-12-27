@@ -145,6 +145,6 @@ public class MobGlaciteWalker extends BestiaryMob implements RegionPopulator {
 
 	@Override
 	public List<Populator> getPopulators() {
-		return List.of(new Populator(RegionType.GREAT_ICE_WALL, 20));
+		return List.of(new Populator(RegionType.GREAT_ICE_WALL, 10));
 	}
 }

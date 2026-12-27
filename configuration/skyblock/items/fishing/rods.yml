@@ -1,7 +1,7 @@
 items:
   - id: CHALLENGE_ROD
     material: FISHING_ROD
-    name: "Challenge Rod"
+    name: "Challenging Rod"
     rarity: UNCOMMON
     default_statistics:
       DAMAGE: 75
@@ -18,7 +18,7 @@ items:
         item_model: hypixel_skyblock:item/fishing/rod/challenging_rod
   - id: CHAMP_ROD
     material: FISHING_ROD
-    name: "Champ Rod"
+    name: "Rod of Champions"
     rarity: RARE
     default_statistics:
       DAMAGE: 90
@@ -35,7 +35,7 @@ items:
         item_model: hypixel_skyblock:item/fishing/rod/rod_of_champions
   - id: LEGEND_ROD
     material: FISHING_ROD
-    name: "Legend Rod"
+    name: "Rod of Legends"
     rarity: EPIC
     default_statistics:
       DAMAGE: 130
@@ -52,7 +52,7 @@ items:
         item_model: hypixel_skyblock:item/fishing/rod/rod_of_legends
   - id: ROD_OF_THE_SEA
     material: FISHING_ROD
-    name: "Rod Of The Sea"
+    name: "Rod of the Sea"
     rarity: LEGENDARY
     default_statistics:
       DAMAGE: 150
@@ -255,7 +255,7 @@ items:
         item_model: hypixel_skyblock:item/fishing/rod/broken_rod
   - id: FARMER_ROD
     material: FISHING_ROD
-    name: "Farmer Rod"
+    name: "Farmer's Rod"
     rarity: UNCOMMON
     default_statistics:
       DAMAGE: 50

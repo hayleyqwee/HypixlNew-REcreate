@@ -130,7 +130,7 @@ public class DatapointCollection extends SkyBlockDatapoint<DatapointCollection.P
         }
 
         public void increase(ItemType type, int amount) {
-            items.put(type, get(type) + amount);
+            items.put(type, (int) Math.clamp((long) get(type) + amount, 0, Integer.MAX_VALUE));
         }
 
         public void set(ItemType type, int amount) {

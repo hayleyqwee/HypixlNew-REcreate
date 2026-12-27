@@ -9,6 +9,7 @@ import net.swofty.type.generic.event.phase.EventPhase;
 import net.swofty.type.generic.event.phase.PhasedEvent;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.components.AbilityComponent;
+import net.swofty.type.skyblockgeneric.item.components.ItemRequirementsComponent;
 import net.swofty.type.skyblockgeneric.item.handlers.ability.RegisteredAbility;
 import net.swofty.type.skyblockgeneric.user.PlayerAbilityHandler;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
@@ -26,7 +27,9 @@ public class ActionItemAbilityBlockRightUse implements HypixelEventClass {
             RegisteredAbility ability;
             ability = abilityComponent.getAbility(RegisteredAbility.AbilityActivation.RIGHT_CLICK_BLOCK);
             if (ability != null) {
-                if (!ability.getCost().canUse(player)) {
+                if (item.hasComponent(ItemRequirementsComponent.class)
+                        && !item.getComponent(ItemRequirementsComponent.class).ensureCanUse(player)) return;
+                if (!ability.getCost().canUse(player, item)) {
                     ability.getCost().onFail(player);
                     return;
                 }

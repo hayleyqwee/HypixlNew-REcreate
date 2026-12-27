@@ -14,6 +14,6 @@ public class ActionPlayerJoin implements HypixelEventClass {
         int hour = SkyBlockCalendar.getHour();
         long minecraftTime = (hour * 1000L + 6000) % 24000;
         event.getPlayer().getInstance().setTime(minecraftTime);
-    }
 
+    }
 }

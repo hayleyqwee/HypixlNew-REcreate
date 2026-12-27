@@ -4,6 +4,7 @@ import org.tinylog.Logger;
 
 import java.util.ArrayDeque;
 import java.util.Deque;
+import java.util.LinkedHashMap;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -17,7 +18,7 @@ public final class DataWriteQueue {
 
     public static void submit(UUID uuid, String key, Runnable write) {
         if (uuid == null) {
-            runWrite(null, key, write);
+            write.run();
             return;
         }
         queues.computeIfAbsent(uuid, PlayerQueue::new).submit(key, write);
@@ -30,28 +31,34 @@ public final class DataWriteQueue {
     }
 
     public static void drainAll() {
-        for (PlayerQueue queue : queues.values()) queue.awaitIdle();
+        IllegalStateException failure = null;
+        for (PlayerQueue queue : queues.values()) {
+            try {
+                queue.awaitIdle();
+            } catch (IllegalStateException exception) {
+                if (failure == null) failure = new IllegalStateException("Failed to drain player data writes");
+                failure.addSuppressed(exception);
+            }
+        }
+        if (failure != null) throw failure;
     }
 
     public static void remove(UUID uuid) {
         if (uuid == null) return;
-        PlayerQueue queue = queues.remove(uuid);
-        if (queue != null) queue.awaitIdle();
-    }
-
-    private static void runWrite(UUID uuid, String key, Runnable write) {
-        try {
-            write.run();
-        } catch (Exception e) {
-            Logger.error(e, "Failed to write datapoint {} for user {}", key, uuid);
+        PlayerQueue queue = queues.get(uuid);
+        if (queue != null) {
+            queue.awaitIdle();
+            queues.remove(uuid, queue);
         }
     }
 
     private record PendingWrite(String key, Runnable write) {}
+    private record FailedWrite(PendingWrite write, Exception cause) {}
 
     private static final class PlayerQueue {
         private final UUID uuid;
         private final Deque<PendingWrite> pending = new ArrayDeque<>();
+        private final Map<String, FailedWrite> failed = new LinkedHashMap<>();
         private Thread worker;
 
         private PlayerQueue(UUID uuid) {
@@ -74,18 +81,44 @@ public final class DataWriteQueue {
                         return;
                     }
                 }
-                runWrite(uuid, next.key(), next.write());
+                try {
+                    next.write().run();
+                    synchronized (this) {
+                        failed.remove(next.key());
+                    }
+                } catch (Exception exception) {
+                    synchronized (this) {
+                        failed.put(next.key(), new FailedWrite(next, exception));
+                    }
+                    Logger.error(exception, "Failed to write datapoint {} for user {}", next.key(), uuid);
+                }
             }
         }
 
         private synchronized void awaitIdle() {
             if (Thread.currentThread() == worker) return;
+            awaitPending();
+            if (failed.isEmpty()) return;
+
+            // These writes assign complete field values. Retry only the latest failed
+            // assignment per key, before allowing a save, transfer or unload to proceed.
+            failed.values().forEach(failure -> pending.add(failure.write()));
+            worker = Thread.startVirtualThread(this::run);
+            awaitPending();
+            if (!failed.isEmpty()) {
+                IllegalStateException failure = new IllegalStateException("Unsaved datapoints for user " + uuid);
+                failed.values().forEach(write -> failure.addSuppressed(write.cause()));
+                throw failure;
+            }
+        }
+
+        private void awaitPending() {
             while (worker != null || !pending.isEmpty()) {
                 try {
                     wait(IDLE_POLL_MILLIS);
                 } catch (InterruptedException e) {
                     Thread.currentThread().interrupt();
-                    return;
+                    throw new IllegalStateException("Interrupted while waiting for player data writes", e);
                 }
             }
         }

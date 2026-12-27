@@ -12,11 +12,11 @@ items:
 
   - id: BEASTMASTER_CREST_UNCOMMON
     material: PLAYER_HEAD
-    name: "Beastmaster Crest Uncommon"
+    name: "Blessed Beastmaster Crest"
     rarity: UNCOMMON
     components:
       - id: CUSTOM_DISPLAY_NAME
-        display_name: Beastmaster Crest
+        display_name: "Blessed Beastmaster Crest"
       - id: ACCESSORY
       - id: SKULL_HEAD
         texture: 53415667de3fb89c5f40c880c39e4971a0caa7f3a9d2c8f712ba37fadcee
@@ -24,11 +24,11 @@ items:
 
   - id: BEASTMASTER_CREST_RARE
     material: PLAYER_HEAD
-    name: "Beastmaster Crest Rare"
+    name: "Stalwart Beastmaster Crest"
     rarity: RARE
     components:
       - id: CUSTOM_DISPLAY_NAME
-        display_name: Beastmaster Crest
+        display_name: "Stalwart Beastmaster Crest"
       - id: ACCESSORY
       - id: SKULL_HEAD
         texture: 53415667de3fb89c5f40c880c39e4971a0caa7f3a9d2c8f712ba37fadcee
@@ -36,11 +36,11 @@ items:
 
   - id: BEASTMASTER_CREST_EPIC
     material: PLAYER_HEAD
-    name: "Beastmaster Crest Epic"
+    name: "Venerable Beastmaster Crest"
     rarity: EPIC
     components:
       - id: CUSTOM_DISPLAY_NAME
-        display_name: Beastmaster Crest
+        display_name: "Venerable Beastmaster Crest"
       - id: ACCESSORY
       - id: SKULL_HEAD
         texture: 53415667de3fb89c5f40c880c39e4971a0caa7f3a9d2c8f712ba37fadcee
@@ -48,11 +48,11 @@ items:
 
   - id: BEASTMASTER_CREST_LEGENDARY
     material: PLAYER_HEAD
-    name: "Beastmaster Crest Legendary"
+    name: "Exalted Beastmaster Crest"
     rarity: LEGENDARY
     components:
       - id: CUSTOM_DISPLAY_NAME
-        display_name: Beastmaster Crest
+        display_name: "Exalted Beastmaster Crest"
       - id: ACCESSORY
       - id: SKULL_HEAD
         texture: 53415667de3fb89c5f40c880c39e4971a0caa7f3a9d2c8f712ba37fadcee

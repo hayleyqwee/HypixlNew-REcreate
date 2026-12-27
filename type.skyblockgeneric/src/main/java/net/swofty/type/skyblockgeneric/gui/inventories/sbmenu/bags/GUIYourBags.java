@@ -80,7 +80,7 @@ public class GUIYourBags extends StatelessView {
         }
 
         // Accessory Bag
-        if (player.hasCustomCollectionAward(CustomCollectionAward.ACCESSORY_BAG)) {
+        if (GUIAccessoryBag.getTotalSlots(player) > 0) {
             layout.slot(24, (s, c) -> {
                 SkyBlockPlayer p = (SkyBlockPlayer) c.player();
                 return ItemStacks.head(

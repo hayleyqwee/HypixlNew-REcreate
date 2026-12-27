@@ -139,6 +139,6 @@ public class MobLapisZombie extends BestiaryMob implements RegionPopulator {
 
 	@Override
 	public List<Populator> getPopulators() {
-		return List.of(new Populator(RegionType.LAPIS_QUARRY, 20));
+		return List.of(new Populator(RegionType.LAPIS_QUARRY, 10));
 	}
 }

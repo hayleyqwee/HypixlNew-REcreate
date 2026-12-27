@@ -14,6 +14,7 @@ import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.loadout.LoadoutManager;
 import net.swofty.type.skyblockgeneric.skilltree.SkillTreeType;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import net.swofty.type.skyblockgeneric.user.statistics.AccessoryPower;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,22 +53,28 @@ public class GUILoadoutEdit extends StatelessView {
         layout.slot(21, (s, c) -> petItem((SkyBlockPlayer) c.player()), (_, c) -> c.push(new GUILoadoutPetSelection(index)));
         layout.slot(23, treeItem(loadout, SkillTreeType.HOTM), (_, c) -> c.push(new GUITreeSlots(SkillTreeType.HOTM, index)));
         layout.slot(24, treeItem(loadout, SkillTreeType.HOTF), (_, c) -> c.push(new GUITreeSlots(SkillTreeType.HOTF, index)));
-        layout.slot(32, ItemStacks.head("71e1f6162db42245639609f728a4e134ed7bd7de3c15a7792d219a6e2a9db", """
-                <a>Power Stone
-                <7>Select a Power Stone to use in this
-                <7>loadout!
+        layout.slot(32, (s, c) -> {
+            AccessoryPower power;
+            try {
+                power = AccessoryPower.valueOf(loadout.getAccessoryPower());
+            } catch (IllegalArgumentException | NullPointerException ignored) {
+                power = AccessoryPower.FORTUITOUS;
+            }
+            return ItemStacks.item(power.material(), 1, """
+                    <a>Thaumaturgist Power
+                    <7>Current: <e>{}
 
-                <7>Current: <8>None
-
-                <e>Left-click to change!"""));
+                    <e>Left-click to change!""", power.displayName());
+        }, (_, c) -> c.push(new GUIPowerSelection(index)));
+        int allocatedTuning = LoadoutManager.tuningAllocationTotal(loadout);
         layout.slot(33, ItemStacks.item(Material.COMPARATOR, 1, """
-                <a>Stats Tuning Slot
-                <7>Select a Stats Tuning template slot
-                <7>to use in this loadout!
+                <a>Stats Tuning
+                <7>Current: <e>{} Tuning Points
+                <7>Available: <e>{}
 
-                <7>Current: <8>None
-
-                <e>Left-click to change!"""));
+                <e>Left-click to edit this loadout's tuning!""",
+                allocatedTuning, LoadoutManager.tuningPoints(player)),
+                (_, c) -> c.push(new GUITuning(index)));
         layout.slot(48, ItemStacks.item(Material.ARROW, 1, """
                 <a>Go Back
                 <7>To Loadouts"""), (_, c) -> c.pop());
@@ -102,7 +109,7 @@ public class GUILoadoutEdit extends StatelessView {
     }
 
     private ItemStack.Builder equipmentItem(SkyBlockPlayer player, int component) {
-        SkyBlockItem item = LoadoutManager.data(player).getLoadouts()[index].getEquipment()[component];
+        SkyBlockItem item = LoadoutManager.loadoutEquipment(player, LoadoutManager.data(player).getLoadouts()[index], component);
         if (item != null && !item.isNA()) return PlayerItemUpdater.playerUpdate(player, item.getItemStack());
         List<Text> lore = new ArrayList<>();
         lore.add(Text.of("<8>> {}", component == 3 ? "Gloves" : EQUIPMENT_NAMES[component]));
@@ -117,14 +124,8 @@ public class GUILoadoutEdit extends StatelessView {
     }
 
     private ItemStack.Builder petItem(SkyBlockPlayer player) {
-        String petType = LoadoutManager.data(player).getLoadouts()[index].getPetType();
-        if (petType != null) {
-            try {
-                SkyBlockItem pet = player.getPetData().getPet(net.swofty.commons.skyblock.item.ItemType.valueOf(petType));
-                if (pet != null) return PlayerItemUpdater.playerUpdate(player, pet.getItemStack());
-            } catch (IllegalArgumentException ignored) {
-            }
-        }
+        SkyBlockItem pet = LoadoutManager.selectedPet(player, LoadoutManager.data(player).getLoadouts()[index]);
+        if (pet != null) return PlayerItemUpdater.playerUpdate(player, pet.getItemStack());
         return ItemStacks.item(Material.LIGHT_GRAY_STAINED_GLASS_PANE, 1, """
                 <a>Pet
                 <7>Select a pet to use in this loadout!
@@ -157,7 +158,11 @@ public class GUILoadoutEdit extends StatelessView {
     private void clear(SkyBlockPlayer player, ViewContext ctx) {
         DatapointLoadouts.LoadoutsData data = LoadoutManager.data(player);
         data.getLoadouts()[index] = new DatapointLoadouts.Loadout("Loadout " + (index + 1));
-        if (data.getEquipped() == index) data.setEquipped(-1);
+        if (data.getEquipped() == index) {
+            data.setEquipped(-1);
+            data.setTuningDistribution(new java.util.HashMap<>());
+            data.setAccessoryPower(AccessoryPower.FORTUITOUS.name());
+        }
         LoadoutManager.save(player);
         ctx.session(DefaultState.class).refresh();
     }

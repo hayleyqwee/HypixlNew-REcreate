@@ -173,21 +173,25 @@ public final class PlayerDataService {
 
             DataWriteQueue.drain(uuid);
             if (!handedOff && !discarded) {
+                IllegalStateException failure = null;
                 for (PlayerDataDomain<?> domain : domains) {
                     try {
                         domain.save(player);
                     } catch (Exception e) {
                         Logger.error(e, "Failed to save domain {} for user {}", domain.key().id(), uuid);
+                        if (failure == null) failure = new IllegalStateException("Player data was not saved for " + uuid);
+                        failure.addSuppressed(e);
                     }
                 }
+                if (failure != null) throw failure;
             }
 
             for (PlayerDataDomain<?> domain : domains) {
                 domain.cleanup(player);
                 domain.unload(uuid);
             }
-        } finally {
             DataWriteQueue.remove(uuid);
+        } finally {
             lock.unlock();
         }
     }
@@ -218,6 +222,8 @@ public final class PlayerDataService {
         ReentrantLock lock = lifecycleLock(uuid);
         lock.lock();
         try {
+            // Closing commits the cursor and editable slots before the handoff suppresses the disconnect save.
+            if (type.isSkyBlock()) player.closeInventory();
             DataWriteQueue.drain(uuid);
             for (PlayerDataDomain<?> domain : active(type)) domain.save(player);
             handoffs.put(uuid, System.currentTimeMillis());

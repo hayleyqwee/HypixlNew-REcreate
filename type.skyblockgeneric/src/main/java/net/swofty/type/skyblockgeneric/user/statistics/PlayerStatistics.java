@@ -5,15 +5,19 @@ import lombok.NonNull;
 import lombok.Setter;
 import net.kyori.adventure.bossbar.BossBar;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.entity.GameMode;
 import net.minestom.server.entity.LivingEntity;
 import net.minestom.server.entity.Player;
 import net.minestom.server.entity.attribute.Attribute;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.minestom.server.potion.TimedPotion;
+import net.minestom.server.tag.Tag;
 import net.minestom.server.timer.ExecutionType;
 import net.minestom.server.timer.Scheduler;
 import net.minestom.server.timer.TaskSchedule;
 import net.swofty.commons.StringUtility;
+import net.swofty.commons.ServerType;
 import net.swofty.commons.text.Text;
 import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.commons.skyblock.item.PotatoType;
@@ -22,6 +26,7 @@ import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeRuneIn
 import net.swofty.commons.skyblock.statistics.ItemStatistic;
 import net.swofty.commons.skyblock.statistics.ItemStatistics;
 import net.swofty.type.generic.data.datapoints.DatapointStringList;
+import net.swofty.type.generic.HypixelConst;
 import net.swofty.type.skyblockgeneric.SkyBlockGenericLoader;
 import net.swofty.type.skyblockgeneric.bestiary.BestiaryData;
 import net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler;
@@ -32,6 +37,7 @@ import net.swofty.type.skyblockgeneric.enchantment.EnchantmentType;
 import net.swofty.type.skyblockgeneric.enchantment.SkyBlockEnchantment;
 import net.swofty.type.skyblockgeneric.enchantment.abstr.EventBasedEnchant;
 import net.swofty.type.skyblockgeneric.enchantment.debuff.LethalityDebuff;
+import net.swofty.type.skyblockgeneric.enchantment.impl.EnchantmentRejuvenate;
 import net.swofty.type.skyblockgeneric.entity.mob.BestiaryMob;
 import net.swofty.type.skyblockgeneric.entity.mob.SkyBlockMob;
 import net.swofty.type.skyblockgeneric.event.value.SkyBlockValueEvent;
@@ -39,16 +45,22 @@ import net.swofty.type.skyblockgeneric.event.value.events.RegenerationValueUpdat
 import net.swofty.type.skyblockgeneric.gems.Gemstone;
 import net.swofty.type.skyblockgeneric.hunting.AttributeEffectService;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
+import net.swofty.type.skyblockgeneric.item.components.AccessoryComponent;
 import net.swofty.type.skyblockgeneric.item.components.ConstantStatisticsComponent;
+import net.swofty.type.skyblockgeneric.item.components.EnchantableComponent;
 import net.swofty.type.skyblockgeneric.item.components.PetComponent;
 import net.swofty.type.skyblockgeneric.item.components.SkullHeadComponent;
 import net.swofty.type.skyblockgeneric.item.handlers.pet.abstr.PetAbility;
 import net.swofty.type.skyblockgeneric.item.handlers.pet.abstr.PetEvent;
+import net.swofty.type.skyblockgeneric.item.handlers.interactable.InteractableRegistry;
 import net.swofty.type.skyblockgeneric.item.components.StandardItemComponent;
+import net.swofty.type.skyblockgeneric.item.components.ItemRequirementsComponent;
 import net.swofty.type.skyblockgeneric.item.set.ArmorSetRegistry;
 import net.swofty.type.skyblockgeneric.item.set.impl.ArmorSet;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemOrigin;
+import net.swofty.type.skyblockgeneric.loadout.LoadoutManager;
 import net.swofty.type.skyblockgeneric.levels.unlocks.SkyBlockLevelStatisticUnlock;
+import net.swofty.type.skyblockgeneric.levels.SkyBlockLevelRequirement;
 import net.swofty.type.skyblockgeneric.mission.MissionData;
 import net.swofty.type.skyblockgeneric.mission.SkyBlockProgressMission;
 import net.swofty.type.skyblockgeneric.region.RegionType;
@@ -56,12 +68,14 @@ import net.swofty.type.skyblockgeneric.skill.SkillCategories;
 import net.swofty.type.skyblockgeneric.skill.SkillCategory;
 import net.swofty.type.skyblockgeneric.user.SkyBlockActionBar;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import net.swofty.type.skyblockgeneric.utility.groups.EnchantItemGroups;
 import org.jetbrains.annotations.Nullable;
 
 import java.util.*;
 
 public class PlayerStatistics {
     private static final Map<Player, BossBar> barCache = new HashMap<>();
+    private static final Tag<String> ITEM_TYPE = Tag.String("item_type");
 
     private final SkyBlockPlayer player;
     @Setter
@@ -71,7 +85,15 @@ public class PlayerStatistics {
     @Getter
     private double manaRegenerationPercentBonus;
     private ItemStatistics accessoryStatistics = ItemStatistics.builder().build();
+    private volatile Set<ItemType> conditionalAccessories = Set.of();
+    private volatile Map.Entry<SkyBlockLevelRequirement, ItemStatistics> cachedLevelStatistics;
     private final List<TemporaryStatistic> temporaryStatistics = Collections.synchronizedList(new ArrayList<>());
+    private final Set<TemporaryStatistic> godPotionStats = new HashSet<>();
+    private final Set<TemporaryStatistic> cookieStats = new HashSet<>();
+    private final List<TimedPotion> godPotionEffects = new ArrayList<>();
+    private long godPotionExpiresAt;
+    private long cookieExpiresAt;
+    private volatile boolean cookieFlight;
     private final List<TemporaryConditionalStatistic> temporaryConditionalStatistics = Collections.synchronizedList(new ArrayList<>());
     BestiaryData bestiaryData = new BestiaryData();
 
@@ -118,13 +140,16 @@ public class PlayerStatistics {
 
         ItemStatistics total = ItemStatistics.builder().build();
         for (SkyBlockItem item : armorPieces) {
+            if (item.hasComponent(ItemRequirementsComponent.class)
+                    && !item.getComponent(ItemRequirementsComponent.class).canUse(player)) continue;
             if (item.hasComponent(ConstantStatisticsComponent.class))
                 continue;
 
             total = ItemStatistics.add(total, ItemStatistics.add(item.getAttributeHandler().getStatistics(), calculateExtraItemStatisticsToAdd(
                     item,
                     causer,
-                    enemy
+                    enemy,
+                    true
             )));
         }
 		List<ArmorSetRegistry> wornSets = getWornArmorSets();
@@ -156,13 +181,15 @@ public class PlayerStatistics {
         toCheck.add(cache.get(PlayerItemOrigin.BOOTS));
 
         if (includeAccessories) {
-            toCheck.addAll(player.getAccessoryBag().getAllAccessories());
+            toCheck.addAll(player.getAccessoryBag().getUniqueAccessories());
         }
 
         Map<Integer, Integer> enchantLevels = new HashMap<>();
 
         for (SkyBlockItem item : toCheck) {
             if (item == null) continue;
+            if (item.hasComponent(ItemRequirementsComponent.class)
+                    && !item.getComponent(ItemRequirementsComponent.class).canUse(player)) continue;
 
             for (SkyBlockEnchantment enchantment : item.getAttributeHandler().getEnchantments().toList()) {
                 if (enchantment.type() != enchantmentType) continue;
@@ -178,19 +205,17 @@ public class PlayerStatistics {
     public ItemStatistics mainHandStatistics(SkyBlockPlayer causer, LivingEntity enemy) {
         SkyBlockItem item = getMainHandItem();
 
-        if (item.hasComponent(ConstantStatisticsComponent.class))
-            return ItemStatistics.empty();
-        if (item.hasComponent(StandardItemComponent.class)) {
-            StandardItemComponent standardItem = item.getComponent(StandardItemComponent.class);
-            if (standardItem.getType().isArmor())
-                return ItemStatistics.empty();
-        }
+        if (item.hasComponent(ItemRequirementsComponent.class)
+                && !item.getComponent(ItemRequirementsComponent.class).canUse(player)) return ItemStatistics.empty();
+
+        if (item.hasComponent(ConstantStatisticsComponent.class) || isWearable(item)) return ItemStatistics.empty();
 
         return ItemStatistics.add(item.getAttributeHandler().getStatistics(),
                 calculateExtraItemStatisticsToAdd(
                         item,
                         causer,
-                        enemy
+                        enemy,
+                        false
                 ));
     }
 
@@ -229,16 +254,21 @@ public class PlayerStatistics {
         spare = ItemStatistics.add(spare, skills.getSkillStatistics());
 
         DatapointSkyBlockExperience.PlayerSkyBlockExperience experience = player.getSkyBlockExperience();
-        for (int i = 1; i <= experience.getLevel().asInt(); i++) {
-            var requirement = net.swofty.type.skyblockgeneric.levels.SkyBlockLevelRequirement.getLevel(i);
-            if (requirement == null) continue;
-            List<SkyBlockLevelStatisticUnlock> unlocks = requirement.getStatisticUnlocks();
-            for (SkyBlockLevelStatisticUnlock unlock : unlocks) {
-                spare = ItemStatistics.add(spare, unlock.getStatistics());
+        SkyBlockLevelRequirement level = experience.getLevel();
+        var cached = cachedLevelStatistics;
+        ItemStatistics levelBonus = cached == null ? ItemStatistics.empty() : cached.getValue();
+        if (cached == null || cached.getKey() != level) {
+            levelBonus = ItemStatistics.empty();
+            for (int i = 1; i <= level.asInt(); i++) {
+                var requirement = SkyBlockLevelRequirement.getLevel(i);
+                if (requirement == null) continue;
+                for (SkyBlockLevelStatisticUnlock unlock : requirement.getStatisticUnlocks()) {
+                    levelBonus = ItemStatistics.add(levelBonus, unlock.getStatistics());
+                }
             }
+            cachedLevelStatistics = Map.entry(level, levelBonus);
         }
-
-        return spare;
+        return ItemStatistics.add(spare, levelBonus);
     }
 
     public long getInvulnerabilityTime() {
@@ -265,6 +295,11 @@ public class PlayerStatistics {
         base = ItemStatistics.add(base, spareStatistics());
         base = ItemStatistics.add(base, getTemporaryStatistics());
         base = ItemStatistics.add(base, accessoryStatistics);
+        for (ItemType accessory : conditionalAccessories) {
+            base = ItemStatistics.add(base, conditionalAccessoryStatistics(accessory));
+        }
+        base = ItemStatistics.add(base, LoadoutManager.powerStatistics(player));
+        base = ItemStatistics.add(base, LoadoutManager.tuningStatistics(player));
         base = ItemStatistics.add(base, AttributeEffectService.statistics(player));
         base = ItemStatistics.add(base, ItemStatistic.getOfAllBaseValues());
         return base;
@@ -313,6 +348,15 @@ public class PlayerStatistics {
         }
 
         addItemModifiers(modifiers, getMainHandItem(), StatisticSourceType.HELD_ITEM);
+        AccessoryPower selectedPower = LoadoutManager.accessoryPower(player);
+        addModifier(modifiers, selectedPower.displayName(), selectedPower.statistics(player.getMagicalPower()),
+                StatisticSourceType.THAUMATURGIST_POWER, StatisticModifierType.BASIC, null,
+                selectedPower.material(), null);
+        ItemStatistics tuning = LoadoutManager.tuningStatistics(player);
+        if (!tuning.getStatisticsBase().isEmpty()) {
+            addModifier(modifiers, "Stats Tuning", tuning, StatisticSourceType.TUNING,
+                    StatisticModifierType.BASIC, null, Material.COMPARATOR, null);
+        }
         addProgressionModifiers(modifiers);
         addModifier(modifiers, "Attributes", AttributeEffectService.statistics(player),
                 StatisticSourceType.ATTRIBUTE, StatisticModifierType.ATTRIBUTE, null, Material.PRISMARINE_SHARD, null);
@@ -323,14 +367,9 @@ public class PlayerStatistics {
                 StatisticSourceType.PET, StatisticModifierType.BASIC, null, pet.getMaterial(), texture(pet));
         }
 
-        Set<ItemType> usedAccessories = new HashSet<>();
-        for (ItemStack stack : player.getInventory().getItemStacks()) {
-            if (!SkyBlockItem.isSkyBlockItem(stack)) continue;
-            SkyBlockItem accessory = new SkyBlockItem(stack);
-            addAccessoryModifiers(modifiers, accessory, usedAccessories);
-        }
-        for (SkyBlockItem accessory : player.getAccessoryBag().getAllAccessories()) {
-            addAccessoryModifiers(modifiers, accessory, usedAccessories);
+        for (SkyBlockItem accessory : player.getActiveAccessories()) {
+            if (accessory.hasComponent(ConstantStatisticsComponent.class))
+                addItemModifiers(modifiers, accessory, StatisticSourceType.ACCESSORY_BAG);
         }
         modifiers.add(new StatisticModifier("Base Value", Material.NETHER_STAR, null,
             ItemStatistic.getOfAllBaseValues(), StatisticSourceType.INNATE, StatisticModifierType.INNATE, null));
@@ -338,10 +377,10 @@ public class PlayerStatistics {
     }
 
 	private List<ArmorSetRegistry> getWornArmorSets() {
-		ItemType helmet = new SkyBlockItem(player.getHelmet()).getAttributeHandler().getPotentialType();
-		ItemType chestplate = new SkyBlockItem(player.getChestplate()).getAttributeHandler().getPotentialType();
-		ItemType leggings = new SkyBlockItem(player.getLeggings()).getAttributeHandler().getPotentialType();
-		ItemType boots = new SkyBlockItem(player.getBoots()).getAttributeHandler().getPotentialType();
+		ItemType helmet = ItemType.get(player.getHelmet().getTag(net.minestom.server.tag.Tag.String("item_type")));
+		ItemType chestplate = ItemType.get(player.getChestplate().getTag(net.minestom.server.tag.Tag.String("item_type")));
+		ItemType leggings = ItemType.get(player.getLeggings().getTag(net.minestom.server.tag.Tag.String("item_type")));
+		ItemType boots = ItemType.get(player.getBoots().getTag(net.minestom.server.tag.Tag.String("item_type")));
 		return ArmorSetRegistry.getWornSets(boots, leggings, chestplate, helmet);
 	}
 
@@ -353,26 +392,33 @@ public class PlayerStatistics {
         return new SkyBlockItem(player.getInventory().getItemStack(player.getHeldSlot()));
     }
 
-    private void addAccessoryModifiers(List<StatisticModifier> modifiers, SkyBlockItem item, Set<ItemType> used) {
-        if (item == null || !item.hasComponent(ConstantStatisticsComponent.class)) return;
-        ItemType type = item.getAttributeHandler().getPotentialType();
-        if (type != null && !used.add(type)) return;
-        addItemModifiers(modifiers, item, StatisticSourceType.ACCESSORY_BAG);
+    private static boolean isWearable(SkyBlockItem item) {
+        if (!item.hasComponent(StandardItemComponent.class)) return false;
+        var type = item.getComponent(StandardItemComponent.class).getType();
+        return type.isArmor() || type.isEquipment();
     }
 
     private void addItemModifiers(List<StatisticModifier> modifiers, SkyBlockItem item, StatisticSourceType sourceType) {
         if (item == null || item.isAir()
+            || (sourceType == StatisticSourceType.HELD_ITEM && isWearable(item))
             || (item.hasComponent(ConstantStatisticsComponent.class)
             && sourceType != StatisticSourceType.ACCESSORY_BAG)) return;
+        if (item.hasComponent(ItemRequirementsComponent.class)
+                && !item.getComponent(ItemRequirementsComponent.class).canUse(player)) return;
         String parent = item.getDisplayName();
         Material material = item.getMaterial();
         String texture = texture(item);
         addModifier(modifiers, "Base Value", item.getAttributeHandler().getBaseStatistics(),
             sourceType, StatisticModifierType.BASIC, parent, material, texture);
-        addModifier(modifiers, parent + " Passive", item.getAttributeHandler().getExtraDynamicStatistics(),
+        ItemStatistics passiveStatistics = item.getAttributeHandler().getExtraDynamicStatistics();
+        if (sourceType == StatisticSourceType.ACCESSORY_BAG) {
+            passiveStatistics = ItemStatistics.add(passiveStatistics,
+                    conditionalAccessoryStatistics(item.getAttributeHandler().getPotentialType()));
+        }
+        addModifier(modifiers, parent + " Passive", passiveStatistics,
             sourceType, StatisticModifierType.ABILITY_PASSIVE, parent, material, texture);
 
-        if (item.getAttributeHandler().getReforge() != null) {
+        if (!item.hasComponent(AccessoryComponent.class) && item.getAttributeHandler().getReforge() != null) {
             addModifier(modifiers, item.getAttributeHandler().getReforge().getName() + " Reforge",
                 getReforgeStatistics(item, ItemStatistics.empty()), sourceType,
                 StatisticModifierType.REFORGE, parent, material, texture);
@@ -380,6 +426,7 @@ public class PlayerStatistics {
         addModifier(modifiers, "Gemstones", getGemstoneStatistics(item, ItemStatistics.empty()),
             sourceType, StatisticModifierType.GEMSTONE, parent, material, texture);
         for (SkyBlockEnchantment enchantment : item.getAttributeHandler().getEnchantments().toList()) {
+            if (!grantsEnchantmentStatistics(enchantment, item, sourceType == StatisticSourceType.ARMOR)) continue;
             String name = enchantment.type().getName() + " " + StringUtility.getAsRomanNumeral(enchantment.level());
             addModifier(modifiers, name, enchantment.type().getEnch().getStatistics(enchantment.level()),
                 sourceType, StatisticModifierType.ENCHANTMENT, parent, material, texture);
@@ -475,59 +522,68 @@ public class PlayerStatistics {
         for (net.swofty.commons.skyblock.item.UnderstandableSkyBlockItem serialized : equipment) {
             SkyBlockItem item = new SkyBlockItem(serialized);
             if (item.isAir()) continue;
+            if (item.hasComponent(ItemRequirementsComponent.class)
+                    && !item.getComponent(ItemRequirementsComponent.class).canUse(player)) continue;
             total = ItemStatistics.add(total, ItemStatistics.add(
                 item.getAttributeHandler().getStatistics(),
-                calculateExtraItemStatisticsToAdd(item, causer, enemy)
+                calculateExtraItemStatisticsToAdd(item, causer, enemy, false)
             ));
         }
         return total;
     }
 
     public void updateAccessoryStatistics() {
-        List<ItemType> usedAccessories = new ArrayList<>();
         ItemStatistics total = ItemStatistics.builder().build();
-        for (ItemStack itemStack : player.getInventory().getItemStacks()) {
-            if (SkyBlockItem.isSkyBlockItem(itemStack)) {
-                SkyBlockItem item = new SkyBlockItem(itemStack);
-                if (!(item.hasComponent(ConstantStatisticsComponent.class))) continue;
-                if (usedAccessories.contains(item.getAttributeHandler().getPotentialType())) continue;
-
-                usedAccessories.add(item.getAttributeHandler().getPotentialType());
-                total = ItemStatistics.add(total, ItemStatistics.add(item.getAttributeHandler().getStatistics(),
-                        calculateExtraItemStatisticsToAdd(
-                            item,
-                            null,
-                            null
-                        )));
-            }
-        }
-        for (SkyBlockItem item : player.getAccessoryBag().getAllAccessories()) {
-            if (item == null) continue;
+        Set<ItemType> conditional = EnumSet.noneOf(ItemType.class);
+        for (SkyBlockItem item : player.getActiveAccessories()) {
             if (!(item.hasComponent(ConstantStatisticsComponent.class))) continue;
-            if (usedAccessories.contains(item.getAttributeHandler().getPotentialType())) continue;
-
-            usedAccessories.add(item.getAttributeHandler().getPotentialType());
+            ItemType type = item.getAttributeHandler().getPotentialType();
+            if (type == ItemType.MINE_AFFINITY_TALISMAN || type == ItemType.VILLAGE_AFFINITY_TALISMAN) {
+                conditional.add(type);
+            }
             total = ItemStatistics.add(total, ItemStatistics.add(item.getAttributeHandler().getStatistics(),
                     calculateExtraItemStatisticsToAdd(
                         item,
                         null,
-                        null
+                        null,
+                        false
             )));
         }
         accessoryStatistics = total;
+        conditionalAccessories = Set.copyOf(conditional);
     }
 
-    private ItemStatistics calculateExtraItemStatisticsToAdd(SkyBlockItem item, SkyBlockPlayer causer, LivingEntity enemy) {
+    private ItemStatistics conditionalAccessoryStatistics(@Nullable ItemType type) {
+        double speed = switch (type) {
+            case MINE_AFFINITY_TALISMAN -> {
+                ServerType serverType = HypixelConst.getTypeLoader().getType();
+                yield serverType == ServerType.SKYBLOCK_GOLD_MINE
+                        || serverType == ServerType.SKYBLOCK_DEEP_CAVERNS
+                        || serverType == ServerType.SKYBLOCK_DWARVEN_MINES ? 25D : 0D;
+            }
+            case VILLAGE_AFFINITY_TALISMAN -> {
+                var region = player.getRegion();
+                yield region != null && region.getType() == RegionType.VILLAGE ? 10D : 0D;
+            }
+            case null, default -> 0D;
+        };
+        return speed == 0D ? ItemStatistics.empty()
+                : ItemStatistics.builder().withBase(ItemStatistic.SPEED, speed).build();
+    }
+
+    private ItemStatistics calculateExtraItemStatisticsToAdd(SkyBlockItem item, SkyBlockPlayer causer, LivingEntity enemy,
+                                                             boolean wornArmor) {
         ItemStatistics statistics = ItemStatistics.builder().build();
         statistics = getReforgeStatistics(item, statistics);
         statistics = getGemstoneStatistics(item, statistics);
-        statistics = getEnchantStatistics(item, statistics, causer, enemy);
+        statistics = getEnchantStatistics(item, statistics, causer, enemy, wornArmor);
         statistics = getHotPotatoBookStatistics(item, statistics);
 
         return statistics;
     }
 
     private ItemStatistics getReforgeStatistics(SkyBlockItem item, ItemStatistics statistics) {
+        if (item.hasComponent(AccessoryComponent.class)) return statistics;
         if (item.getAttributeHandler().getReforge() != null) {
             statistics = item.getAttributeHandler().getReforge().getAfterCalculation(statistics,
                     item.getAttributeHandler().getRarity().ordinal() + 1);
@@ -550,8 +606,9 @@ public class PlayerStatistics {
     }
 
     private ItemStatistics getEnchantStatistics(SkyBlockItem item, ItemStatistics statistics,
-                                                SkyBlockPlayer causer, LivingEntity enemy) {
+                                                SkyBlockPlayer causer, LivingEntity enemy, boolean wornArmor) {
         for (SkyBlockEnchantment enchantment : item.getAttributeHandler().getEnchantments().toList()) {
+            if (!grantsEnchantmentStatistics(enchantment, item, wornArmor)) continue;
             ItemStatistics enchantmentStatistics = enchantment.type().getEnch().getStatistics(enchantment.level()).clone();
             statistics = ItemStatistics.add(statistics, enchantmentStatistics);
 
@@ -566,6 +623,13 @@ public class PlayerStatistics {
             }
         }
         return statistics;
+    }
+
+    private boolean grantsEnchantmentStatistics(SkyBlockEnchantment enchantment, SkyBlockItem item, boolean wornArmor) {
+        return enchantment.type() != EnchantmentType.REJUVENATE
+                || (wornArmor && item.hasComponent(EnchantableComponent.class)
+                && item.getComponent(EnchantableComponent.class).getEnchantItemGroups().contains(EnchantItemGroups.ARMOR)
+                && EnchantmentRejuvenate.meetsRequirement(player));
     }
 
     private ItemStatistics getTemporaryStatistics() {
@@ -619,9 +683,18 @@ public class PlayerStatistics {
         return runPrimaryDamageFormula(originStatistics, enemyStatistics, null);
     }
 
+    public static Map.Entry<Double, Boolean> runPrimaryDamageFormula(ItemStatistics originStatistics,
+                                                                   ItemStatistics enemyStatistics, double critChance) {
+        return runPrimaryDamageFormula(originStatistics, enemyStatistics, null, critChance);
+    }
+
     private static Map.Entry<Double, Boolean> runPrimaryDamageFormula(ItemStatistics originStatistics, ItemStatistics enemyStatistics, LivingEntity enemy) {
+        return runPrimaryDamageFormula(originStatistics, enemyStatistics, enemy, originStatistics.getBase(ItemStatistic.CRITICAL_CHANCE));
+    }
+
+    private static Map.Entry<Double, Boolean> runPrimaryDamageFormula(ItemStatistics originStatistics,
+                                                                    ItemStatistics enemyStatistics, LivingEntity enemy, double critChance) {
         boolean isCrit = false;
-        double critChance = originStatistics.getBase(ItemStatistic.CRITICAL_CHANCE);
         if (Math.random() <= (critChance / 100))
             isCrit = true;
 
@@ -647,15 +720,83 @@ public class PlayerStatistics {
     }
 
     public void boostManaRegeneration(double percent, int ticks) {
+        SkyBlockDataHandler profile = player.getSkyblockDataHandler();
         manaRegenerationPercentBonus += percent;
 
         MinecraftServer.getSchedulerManager().scheduleTask(() -> {
-            manaRegenerationPercentBonus -= percent;
+            if (SkyBlockDataHandler.getUser(player) == profile)
+                manaRegenerationPercentBonus -= percent;
         }, TaskSchedule.tick(ticks), TaskSchedule.stop());
     }
 
     public void boostStatistic(TemporaryStatistic temporaryStatistic) {
         temporaryStatistics.add(temporaryStatistic);
+    }
+
+    public void refreshPersistentBuffs(long godPotionUntil, long cookieUntil) {
+        synchronized (temporaryStatistics) {
+            long now = System.currentTimeMillis();
+            long nextGodPotion = godPotionUntil > now ? godPotionUntil : 0;
+            long nextCookie = cookieUntil > now ? cookieUntil : 0;
+            if (godPotionExpiresAt != nextGodPotion) {
+                for (TimedPotion effect : godPotionEffects) {
+                    var type = effect.potion().effect();
+                    if (player.getEffect(type) == effect) player.removeEffect(type);
+                }
+                godPotionEffects.clear();
+                var previous = List.copyOf(player.getActiveEffects());
+                replaceBuffs(godPotionStats, godPotionUntil > now,
+                        () -> InteractableRegistry.applyGodPotionBuffs(player, godPotionUntil - now));
+                for (TimedPotion effect : player.getActiveEffects()) {
+                    if (previous.stream().noneMatch(old -> old == effect)) godPotionEffects.add(effect);
+                }
+                godPotionExpiresAt = nextGodPotion;
+            }
+            if (cookieExpiresAt != nextCookie) {
+                boolean couldFly = player.isAllowFlying();
+                replaceBuffs(cookieStats, cookieUntil > now,
+                        () -> InteractableRegistry.applyCookieBuffs(player, cookieUntil - now));
+                if (!couldFly && player.isAllowFlying()) cookieFlight = true;
+                cookieExpiresAt = nextCookie;
+            }
+            expireCookieFlight();
+        }
+    }
+
+    private void replaceBuffs(Set<TemporaryStatistic> buffs, boolean active, Runnable apply) {
+        temporaryStatistics.removeAll(buffs);
+        buffs.clear();
+        if (!active) return;
+        var previous = new HashSet<>(temporaryStatistics);
+        apply.run();
+        buffs.addAll(temporaryStatistics);
+        buffs.removeAll(previous);
+    }
+
+    private void expireCookieFlight() {
+        if (!cookieFlight || player.isBoosterCookieActive()) return;
+        cookieFlight = false;
+        if (player.getGameMode() == GameMode.SURVIVAL || player.getGameMode() == GameMode.ADVENTURE) {
+            player.setFlying(false);
+            player.setAllowFlying(false);
+        }
+    }
+
+    public void resetProfileStatistics() {
+        synchronized (temporaryStatistics) {
+            temporaryStatistics.clear();
+            godPotionStats.clear();
+            cookieStats.clear();
+            godPotionEffects.clear();
+            godPotionExpiresAt = cookieExpiresAt = 0;
+            cookieFlight = false;
+        }
+        temporaryConditionalStatistics.clear();
+        accessoryStatistics = ItemStatistics.empty();
+        cachedLevelStatistics = null;
+        bestiaryData = new BestiaryData();
+        healthRegenerationPercentBonus = 0;
+        manaRegenerationPercentBonus = 0;
     }
 
     /**
@@ -675,10 +816,12 @@ public class PlayerStatistics {
     }
 
     public void boostHealthRegeneration(double percent, int ticks) {
+        SkyBlockDataHandler profile = player.getSkyblockDataHandler();
         healthRegenerationPercentBonus += percent;
 
         MinecraftServer.getSchedulerManager().scheduleTask(() -> {
-            healthRegenerationPercentBonus -= percent;
+            if (SkyBlockDataHandler.getUser(player) == profile)
+                healthRegenerationPercentBonus -= percent;
         }, TaskSchedule.tick(ticks), TaskSchedule.stop());
     }
 
@@ -747,7 +890,13 @@ public class PlayerStatistics {
                         player.getDefense() == 0 ? Text.empty()
                                 : Text.of("<a>{}❈ Defense", Math.round(player.getDefense())));
                 actionBar.setDefaultDisplay(SkyBlockActionBar.BarSection.MANA,
-                        Text.of("<b>{}/{}✎ Mana", Math.round(player.getMana()), Math.round(player.getMaxMana())));
+                        switch (player.getItemInMainHand().getTag(ITEM_TYPE)) {
+                            case "WAND_OF_HEALING", "WAND_OF_MENDING", "WAND_OF_RESTORATION", "WAND_OF_ATONEMENT" ->
+                                    Text.of("<4>{}/{}{} Vitality", Math.round(player.getVitality()),
+                                            Math.round(player.getMaxVitality()), ItemStatistic.VITALITY.getColouredSymbol());
+                            case null, default ->
+                                    Text.of("<b>{}/{}✎ Mana", Math.round(player.getMana()), Math.round(player.getMaxMana()));
+                        });
 
                 player.sendActionBar(actionBar.render());
             });
@@ -784,23 +933,25 @@ public class PlayerStatistics {
     public static void healthLoop() {
         Scheduler scheduler = MinecraftServer.getSchedulerManager();
         scheduler.submitTask(() -> {
-            SkyBlockGenericLoader.getLoadedPlayers().forEach(player -> {
-                if (player.getHealth() > player.getMaxHealth())
-                    player.setHealth(player.getMaxHealth());
-
-                if (player.getHealth() < player.getMaxHealth()) {
-                    float healthToIncreaseBy = (float) (1.5 + ((int) player.getMaxHealth() * 0.01) +
-                            ((1.5 + ((int) player.getMaxHealth() * 0.01)) * player.getStatistics().getHealthRegenerationPercentBonus()));
-
-                    RegenerationValueUpdateEvent event = new RegenerationValueUpdateEvent(player, healthToIncreaseBy);
-                    SkyBlockValueEvent.callValueUpdateEvent(event);
-                    healthToIncreaseBy = (float) event.getValue();
-
-                    player.setHealth(Math.min(player.getMaxHealth(), player.getHealth() + healthToIncreaseBy));
-                }
-            });
+            SkyBlockGenericLoader.getLoadedPlayers().forEach(player -> player.getStatistics().regenerateHealth());
             return TaskSchedule.tick(30);
         }, ExecutionType.TICK_END);
+    }
+
+    void regenerateHealth() {
+        float maxHealth = player.getMaxHealth();
+        float health = player.getHealth();
+        if (health > maxHealth) {
+            player.setHealth(maxHealth);
+        } else if (health < maxHealth) {
+            double healthRegen = allStatistics().getOverall(ItemStatistic.HEALTH_REGENERATION);
+            double baseHeal = 1.5 + (int) maxHealth * 0.01;
+            float heal = (float) (baseHeal * (healthRegen / 100) * (1 + healthRegenerationPercentBonus));
+
+            RegenerationValueUpdateEvent event = new RegenerationValueUpdateEvent(player, heal);
+            SkyBlockValueEvent.callValueUpdateEvent(event);
+            player.setHealth(Math.min(maxHealth, player.getHealth() + (float) event.getValue()));
+        }
     }
 
     public static void missionLoop() {
@@ -857,6 +1008,8 @@ public class PlayerStatistics {
         Scheduler scheduler = MinecraftServer.getSchedulerManager();
         scheduler.submitTask(() -> {
             SkyBlockGenericLoader.getLoadedPlayers().forEach(player -> {
+                player.getStatistics().expireCookieFlight();
+                player.regenerateVitality();
                 if (player.getMana() > player.getMaxMana())
                     player.setMana(player.getMaxMana());
                 if (player.getMana() <= player.getMaxMana()) {

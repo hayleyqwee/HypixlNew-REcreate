@@ -41,6 +41,6 @@ public class NPCWizard extends HypixelNPC {
 
     @Override
     public void onClick(NPCInteractEvent e) {
-        e.player().notImplemented();
+        net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.handle(this, e.player());
     }
 }

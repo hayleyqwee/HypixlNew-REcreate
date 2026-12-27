@@ -58,7 +58,7 @@ public class GUIRecipeBook extends StatelessView {
         layout.slot(4, (s, c) -> {
             SkyBlockPlayer player = (SkyBlockPlayer) c.player();
             List<String> missionLore = new ArrayList<>();
-            SkyBlockRecipe.getMissionDisplay(missionLore, player.getUuid());
+            SkyBlockRecipe.getMissionDisplay(missionLore, player);
             Text missionDisplay = Text.join(Text.literal("\n"),
                     missionLore.stream().map(Text::parse).toList());
             return ItemStacks.item(Material.BOOK, 1,
@@ -88,7 +88,7 @@ public class GUIRecipeBook extends StatelessView {
                     }
                 });
 
-                String unlockedPercentage = String.format("%.2f", (allowedRecipes.size() / (double) typeRecipes.size()) * 100);
+                String unlockedPercentage = String.format("%.2f", typeRecipes.isEmpty() ? 0D : (allowedRecipes.size() / (double) typeRecipes.size()) * 100);
                 String categoryName = StringUtility.toNormalCase(type.name());
 
                 return ItemStacks.item(type.getMaterial(), 1,
@@ -125,7 +125,7 @@ public class GUIRecipeBook extends StatelessView {
                 }
             });
 
-            String unlockedPercentage = String.format("%.2f", (allowedRecipes.size() / (double) typeRecipes.size()) * 100);
+            String unlockedPercentage = String.format("%.2f", typeRecipes.isEmpty() ? 0D : (allowedRecipes.size() / (double) typeRecipes.size()) * 100);
             String categoryName = StringUtility.toNormalCase(type.name());
 
             return ItemStacks.item(type.getMaterial(), 1,
@@ -137,7 +137,7 @@ public class GUIRecipeBook extends StatelessView {
 
     static Text progressBar(int allowed, int total) {
         int maxBarLength = LOADING_BAR.length();
-        int completedLength = Math.min((int) ((allowed / (double) total) * maxBarLength), maxBarLength);
+        int completedLength = total == 0 ? 0 : Math.min((int) ((allowed / (double) total) * maxBarLength), maxBarLength);
         return Text.of("<2><m>{}<7>{}<r> <e>{}<6>/<e>{}",
                 LOADING_BAR.substring(0, completedLength),
                 LOADING_BAR.substring(completedLength),

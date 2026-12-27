@@ -13,16 +13,20 @@ import net.swofty.type.generic.data.mongodb.UserDatabase;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.skyblockgeneric.user.island.IslandHostLookup;
 import net.swofty.type.skyblockgeneric.user.island.SkyBlockIsland;
+import net.swofty.type.skyblockgeneric.garden.SkyBlockGardenHandle;
 import org.bson.Document;
 import org.jetbrains.annotations.Nullable;
 import org.tinylog.Logger;
 
 import java.util.UUID;
+import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.atomic.AtomicReference;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class ProfileSwitcher {
+    private static final Set<UUID> switching = ConcurrentHashMap.newKeySet();
 
     public enum Result {
         SWITCHED,
@@ -49,14 +53,19 @@ public final class ProfileSwitcher {
 
     public static CompletableFuture<Result> switchTo(SkyBlockPlayer player, UUID targetProfileId) {
         CompletableFuture<Result> future = new CompletableFuture<>();
+        if (!switching.add(player.getUuid())) return CompletableFuture.completedFuture(Result.REFUSED);
         Thread.startVirtualThread(() -> {
+            Result result;
             try {
-                future.complete(run(player, targetProfileId));
+                result = run(player, targetProfileId);
             } catch (Throwable throwable) {
                 Logger.error(throwable, "Failed to switch {} onto profile {}", player.getUuid(), targetProfileId);
-                player.kick("<c>Something went wrong while switching profiles, please reconnect.");
-                future.complete(Result.FAILED);
+                player.sendMessage("<c>Failed to switch profile: " + throwable.getMessage());
+                result = Result.FAILED;
+            } finally {
+                switching.remove(player.getUuid());
             }
+            future.complete(result);
         });
         return future;
     }
@@ -92,7 +101,7 @@ public final class ProfileSwitcher {
     }
 
     private static Result run(SkyBlockPlayer player, UUID targetProfileId) {
-        SkyBlockPlayerProfiles profiles = player.getProfiles();
+        SkyBlockPlayerProfiles profiles = new UserDatabase(player.getUuid()).getProfiles();
         SkyBlockDataHandler handler = SkyBlockDataHandler.getUser(player);
         UUID activeProfileId = handler == null ? null : handler.getCurrentProfileId();
 
@@ -101,21 +110,28 @@ public final class ProfileSwitcher {
             player.sendMessage(refusal.message());
             return Result.REFUSED;
         }
+        Document target = ProfilesDatabase.fetchDocument(targetProfileId);
+        if (target == null || !player.getUuid().toString().equals(target.getString("_owner"))) {
+            player.sendMessage("<c>Failed to load that profile. Your current profile has not been changed.");
+            return Result.FAILED;
+        }
 
         if (HypixelConst.isIslandServer()) {
             UUID remoteHost = IslandHostLookup.findRemoteHost(islandOf(targetProfileId));
-            if (remoteHost != null) return transfer(player, profiles, targetProfileId, remoteHost);
+            if (remoteHost != null) return transfer(player, targetProfileId, remoteHost);
         }
 
         return switchInPlace(player, profiles, targetProfileId);
     }
 
-    private static Result transfer(SkyBlockPlayer player, SkyBlockPlayerProfiles profiles,
-                                   UUID targetProfileId, UUID host) {
+    private static Result transfer(SkyBlockPlayer player, UUID targetProfileId, UUID host) {
         if (!player.isOnline()) return Result.FAILED;
 
-        UUID previousProfileId = profiles.getCurrentlySelected();
-        select(player, profiles, targetProfileId);
+        AtomicReference<UUID> previousProfileId = new AtomicReference<>();
+        PlayerDataService.runLifecycleTransition(player.getUuid(), () -> {
+            previousProfileId.set(new UserDatabase(player.getUuid()).getProfiles().getCurrentlySelected());
+            select(player, targetProfileId);
+        });
 
         HypixelConst.getTypeLoader().getTablistManager().nullifyCache(player);
         try {
@@ -123,7 +139,8 @@ public final class ProfileSwitcher {
             return Result.TRANSFERRED;
         } catch (Exception exception) {
             Logger.error(exception, "Failed to transfer {} to island host {}", player.getUuid(), host);
-            select(player, profiles, previousProfileId);
+            PlayerDataService.runLifecycleTransition(player.getUuid(), () -> select(player, previousProfileId.get()));
+            PlayerDataService.clearHandoff(player.getUuid());
             return Result.FAILED;
         }
     }
@@ -133,40 +150,77 @@ public final class ProfileSwitcher {
         boolean islandServer = HypixelConst.isIslandServer();
         AtomicReference<Result> result = new AtomicReference<>(Result.FAILED);
 
-        PlayerDataService.runLifecycleTransition(player.getUuid(), () -> {
-            SkyBlockDataHandler loaded = SkyBlockDataHandler.getUser(player);
-            if (!player.isOnline() || loaded == null || targetProfileId.equals(loaded.getCurrentProfileId())) return;
+        player.setDataTransitioning(true);
+        try {
+            PlayerDataService.runLifecycleTransition(player.getUuid(), () -> {
+                SkyBlockPlayerProfiles latest = new UserDatabase(player.getUuid()).getProfiles();
+                if (refuse(latest, null, targetProfileId) == Refusal.UNKNOWN_PROFILE) return;
+                profiles.setProfiles(latest.getProfiles());
+                SkyBlockDataHandler loaded = SkyBlockDataHandler.getUser(player);
+                if (!player.isOnline() || loaded == null || targetProfileId.equals(loaded.getCurrentProfileId())) return;
 
-            SkyBlockIsland previousIsland = player.getSkyBlockIsland();
+                SkyBlockIsland previousIsland = player.getSkyBlockIsland();
+                SkyBlockGardenHandle previousGarden = player.isOnGarden() ? player.getSkyBlockGarden() : null;
 
-            domain.save(player);
+                player.closeInventory();
+                domain.save(player);
+                net.swofty.commons.data.SwoftyData.profile().flush(loaded.getCurrentProfileId());
+                net.swofty.proxyapi.PlayerTransferDataCache.takeProfileDocument(player.getUuid());
 
-            player.closeInventory();
-            player.getPetData().updatePetEntityImpl(null);
-            player.getInventory().clear();
+                UUID previousProfileId = loaded.getCurrentProfileId();
+                try {
+                    domain.cleanup(player);
+                    player.getInventory().clear();
 
-            if (islandServer) {
-                moveTo(player, HypixelConst.getEmptyInstance());
-                if (previousIsland != null) previousIsland.runVacantCheck();
-            }
+                    if (islandServer) {
+                        moveTo(player, HypixelConst.getEmptyInstance());
+                        if (previousIsland != null) previousIsland.runVacantCheck();
+                    }
 
-            domain.unload(player.getUuid());
+                    domain.unload(player.getUuid());
 
-            select(player, profiles, targetProfileId);
+                    select(player, targetProfileId);
 
-            domain.load(player.getUuid());
-            domain.attach(player);
+                    domain.load(player.getUuid());
+                    domain.attach(player);
 
-            if (islandServer) {
-                SharedInstance instance = player.getSkyBlockIsland().getSharedInstance().join();
-                moveTo(player, instance);
-            }
+                    if (islandServer) {
+                        player.getSkyBlockIsland().teleport(player).join();
+                    } else if (previousGarden != null) {
+                        previousGarden.switchProfile(player);
+                    }
 
-            domain.applyToPlayer(player);
-            HypixelConst.getTypeLoader().getTablistManager().nullifyCache(player);
-            PlayerDataService.clearHandoff(player.getUuid());
-            result.set(Result.SWITCHED);
-        });
+                    domain.applyToPlayer(player);
+                    HypixelConst.getTypeLoader().getTablistManager().nullifyCache(player);
+                    PlayerDataService.clearHandoff(player.getUuid());
+                    player.getInventory().update();
+                    player.sendMessage("<a>Successfully switched profile!");
+                    result.set(Result.SWITCHED);
+                } catch (RuntimeException exception) {
+                    Logger.error(exception, "Failed to load profile {}, restoring {}", targetProfileId, previousProfileId);
+                    try {
+                        domain.unload(player.getUuid());
+                        select(player, previousProfileId);
+                        if (player.isOnline()) {
+                            domain.load(player.getUuid());
+                            domain.attach(player);
+                            if (islandServer) player.getSkyBlockIsland().teleport(player).join();
+                            else if (previousGarden != null) previousGarden.switchProfile(player);
+                            domain.applyToPlayer(player);
+                            HypixelConst.getTypeLoader().getTablistManager().nullifyCache(player);
+                            PlayerDataService.clearHandoff(player.getUuid());
+                            player.getInventory().update();
+                        }
+                    } catch (RuntimeException rollbackFailure) {
+                        exception.addSuppressed(rollbackFailure);
+                        player.kick("<c>Something went wrong while switching profiles, please reconnect.");
+                    }
+                    throw exception;
+                }
+            });
+        } finally {
+            player.setDataTransitioning(false);
+        }
 
         return result.get();
     }
@@ -177,8 +231,11 @@ public final class ProfileSwitcher {
         player.teleport(player.getRespawnPoint());
     }
 
-    private static void select(SkyBlockPlayer player, SkyBlockPlayerProfiles profiles, UUID profileId) {
-        profiles.setCurrentlySelected(profileId);
-        new UserDatabase(player.getUuid()).saveProfiles(profiles);
+    private static void select(SkyBlockPlayer player, UUID profileId) {
+        UserDatabase database = new UserDatabase(player.getUuid());
+        SkyBlockPlayerProfiles latest = database.getProfiles();
+        if (!latest.getProfiles().contains(profileId)) throw new IllegalStateException("Profile no longer belongs to this account");
+        latest.setCurrentlySelected(profileId);
+        database.saveProfiles(latest);
     }
 }

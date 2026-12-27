@@ -58,7 +58,7 @@ items:
         item_model: hypixel_skyblock:item/uncategorized/control_switch
   - id: DIVAN_ALLOY
     material: player_head
-    name: "Divan Alloy"
+    name: "Divan's Alloy"
     rarity: LEGENDARY
     components:
       - id: SKULL_HEAD
@@ -99,7 +99,7 @@ items:
         value: 10000.0
   - id: FTX_3070
     material: player_head
-    name: "Ftx 3070"
+    name: "FTX 3070"
     rarity: RARE
     components:
       - id: SKULL_HEAD
@@ -130,7 +130,7 @@ items:
         value: 1.0
   - id: HELIX
     material: player_head
-    name: "Helix"
+    name: "Helix Fossil"
     rarity: LEGENDARY
     components:
       - id: SKULL_HEAD

@@ -50,7 +50,7 @@ public class DatapointMinionData extends SkyBlockDatapoint<DatapointMinionData.P
 
             @Override
             public ProfileMinionData clone(ProfileMinionData value) {
-                return new ProfileMinionData(new ArrayList<>(value.craftedMinions));
+                return deserialize(serialize(value));
             }
         });
     }

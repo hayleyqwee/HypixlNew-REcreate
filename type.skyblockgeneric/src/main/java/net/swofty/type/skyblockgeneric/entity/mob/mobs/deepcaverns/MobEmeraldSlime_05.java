@@ -1,6 +1,7 @@
 package net.swofty.type.skyblockgeneric.entity.mob.mobs.deepcaverns;
 
 import net.minestom.server.entity.EntityType;
+import net.minestom.server.entity.metadata.cube.SlimeMeta;
 import net.minestom.server.entity.ai.GoalSelector;
 import net.minestom.server.entity.ai.TargetSelector;
 import net.minestom.server.entity.ai.target.LastEntityDamagerTarget;
@@ -32,8 +33,22 @@ public class MobEmeraldSlime_05 extends BestiaryMob implements RegionPopulator {
 		super(EntityType.SLIME);
 	}
 
-	@Override
-	public String getDisplayName() {
+	    protected int getSlimeSize() {
+        return 2;
+    }
+
+    @Override
+    public void onInit() {
+        editEntityMeta(SlimeMeta.class, meta -> meta.setSize(getSlimeSize()));
+    }
+
+    @Override
+    public float getNameDisplayHeightOffset() {
+        return 0.2f + (getSlimeSize() - 1) * 0.35f;
+    }
+
+    @Override
+    public String getDisplayName() {
 		return "Emerald Slime";
 	}
 
@@ -132,6 +147,6 @@ public class MobEmeraldSlime_05 extends BestiaryMob implements RegionPopulator {
 
 	@Override
 	public List<Populator> getPopulators() {
-		return List.of(new Populator(RegionType.SLIMEHILL, 20));
+		return List.of(new Populator(RegionType.SLIMEHILL, 10));
 	}
 }

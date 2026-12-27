@@ -5,7 +5,6 @@ import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.instance.block.rule.BlockPlacementRule;
-import net.swofty.type.skyblockgeneric.block.placement.BlockUtils;
 import net.swofty.type.skyblockgeneric.block.placement.PlacementRule;
 import net.swofty.type.skyblockgeneric.block.placement.states.BlockState;
 import net.swofty.type.skyblockgeneric.block.placement.states.state.DoorHalf;
@@ -18,77 +17,63 @@ public class DoorPlacement extends PlacementRule {
         super(block);
     }
 
+    public static boolean canPlaceAt(Instance instance, Point position, BlockFace face) {
+        var dimension = instance.getCachedDimensionType();
+        return face != BlockFace.BOTTOM && position.blockY() > dimension.minY()
+                && position.blockY() + 1 < dimension.maxY()
+                && instance.getBlock(position).replaceable()
+                && instance.getBlock(position.relative(BlockFace.TOP)).replaceable()
+                && instance.getBlock(position.relative(BlockFace.BOTTOM)).collisionShape().isFaceFull(BlockFace.TOP);
+    }
+
     @Override
     public boolean canPlace(BlockState blockState, BlockPlacementRule.PlacementState placementState) {
-        Instance instance = (Instance) placementState.instance();
-        Point blockPosition = placementState.placePosition();
-        BlockFace blockFace = placementState.blockFace();
-        BlockUtils self = new BlockUtils(instance, blockPosition);
-
-        boolean isAir = self.getBlock().air() && self.above().getBlock().air();
-        boolean withinHeightLimit = blockPosition.y() < 255;
-
-        return withinHeightLimit && isAir || !(blockFace == BlockFace.BOTTOM);
+        return canPlaceAt((Instance) placementState.instance(), placementState.placePosition(), placementState.blockFace());
     }
 
     @Override
     public boolean canUpdate(BlockState blockState, BlockPlacementRule.UpdateState updateState) {
-        return false; // Doors do not have update logic in this implementation
+        return updateState.fromFace() == BlockFace.BOTTOM || updateState.fromFace() == BlockFace.TOP;
     }
 
     @Override
     public void update(BlockState blockState, BlockPlacementRule.UpdateState updateState) {
-        // No updates required for doors
+        boolean lower = blockState.get(DoorHalf.class) == DoorHalf.LOWER;
+        BlockFace face = updateState.fromFace();
+        if (!lower && face == BlockFace.TOP) return;
+        Block neighbor = updateState.instance().getBlock(updateState.blockPosition().relative(face));
+        if (lower && face == BlockFace.BOTTOM) {
+            if (!neighbor.collisionShape().isFaceFull(BlockFace.TOP)) blockState.withBlock(Block.AIR);
+            return;
+        }
+        if (!neighbor.compare(block(), Block.Comparator.ID)
+                || !(lower ? "upper" : "lower").equals(neighbor.getProperty("half"))) {
+            blockState.withBlock(Block.AIR);
+            return;
+        }
+        blockState.map().putAll(neighbor.properties());
+        blockState.set(lower ? DoorHalf.LOWER : DoorHalf.UPPER);
     }
 
     @Override
     public void place(BlockState blockState, BlockPlacementRule.PlacementState placementState) {
         Instance instance = (Instance) placementState.instance();
-        Point blockPosition = placementState.placePosition();
-        Facing facing = blockState.get(Facing.class);
-
-        // Upper block state
-        BlockUtils upBlock = new BlockUtils(instance, blockPosition).above();
-        BlockState upState = upBlock.getState();
-        upState.withBlock(block());
-
-        Hinge hinge = calculateHinge(placementState.cursorPosition(), placementState.playerPosition().yaw());
-
-        BlockFace blockFace = placementState.blockFace();
-        if (blockFace != BlockFace.BOTTOM && blockFace != BlockFace.TOP) {
-            facing = facing.opposite();
+        if (placementState.playerPosition() != null) {
+            float yaw = placementState.playerPosition().yaw();
+            blockState.set(Facing.fromYaw(yaw));
+            if (placementState.cursorPosition() != null) blockState.set(calculateHinge(placementState.cursorPosition(), yaw));
         }
-
-        // Set upper door properties
-        upState.set(DoorHalf.UPPER);
-        upState.set(hinge);
-        upState.set(facing);
-        instance.setBlock(upBlock.position(), upState.block());
-
-        // Set lower door properties
         blockState.set(DoorHalf.LOWER);
-        blockState.set(hinge);
-        blockState.set(facing);
+        instance.setBlock(placementState.placePosition().relative(BlockFace.TOP),
+                blockState.block().withProperty("half", DoorHalf.UPPER.getValue()));
     }
 
-    /**
-     * Calculate the hinge side based on the player's cursor position and yaw.
-     *
-     * @param hit The cursor position
-     * @param yaw The player's yaw
-     * @return The hinge side (LEFT or RIGHT)
-     */
     public Hinge calculateHinge(Point hit, float yaw) {
-        Facing facing = Facing.fromYaw(yaw);
-
-        double z = Math.abs(hit.z() - Math.floor(hit.z()));
-        double x = Math.abs(hit.x() - Math.floor(hit.x()));
-
-        return switch (facing) {
-            case EAST -> z < 0.5 ? Hinge.LEFT : Hinge.RIGHT;
-            case WEST -> z > 0.5 ? Hinge.LEFT : Hinge.RIGHT;
-            case NORTH -> x < 0.5 ? Hinge.RIGHT : Hinge.LEFT;
-            case SOUTH -> x > 0.5 ? Hinge.RIGHT : Hinge.LEFT;
+        return switch (Facing.fromYaw(yaw)) {
+            case EAST -> hit.z() > 0.5 ? Hinge.RIGHT : Hinge.LEFT;
+            case WEST -> hit.z() < 0.5 ? Hinge.RIGHT : Hinge.LEFT;
+            case NORTH -> hit.x() > 0.5 ? Hinge.RIGHT : Hinge.LEFT;
+            case SOUTH -> hit.x() < 0.5 ? Hinge.RIGHT : Hinge.LEFT;
             default -> Hinge.LEFT;
         };
     }

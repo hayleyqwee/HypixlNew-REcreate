@@ -5,7 +5,6 @@ import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.swofty.commons.StringUtility;
 import net.swofty.commons.skyblock.item.ItemType;
-import net.swofty.commons.skyblock.item.UnderstandableSkyBlockItem;
 import net.swofty.commons.skyblock.statistics.ItemStatistic;
 import net.swofty.commons.text.Text;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
@@ -15,21 +14,16 @@ import net.swofty.type.generic.gui.v2.StatelessView;
 import net.swofty.type.generic.gui.v2.ViewConfiguration;
 import net.swofty.type.generic.gui.v2.ViewLayout;
 import net.swofty.type.generic.gui.v2.context.ViewContext;
-import net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler;
-import net.swofty.type.skyblockgeneric.data.datapoints.DatapointInventory;
 import net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.stats.GUIGatheringCategoryStats;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.components.StandardItemComponent;
 import net.swofty.type.skyblockgeneric.item.updater.NonPlayerItemUpdater;
-import net.swofty.type.skyblockgeneric.user.SkyBlockInventory;
+import net.swofty.type.skyblockgeneric.loadout.LoadoutManager;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.skyblockgeneric.user.statistics.PlayerStatistics;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.List;
-import java.util.function.BiConsumer;
-import java.util.function.Function;
 
 public class GUISkyBlockProfile extends StatelessView {
 
@@ -47,14 +41,10 @@ public class GUISkyBlockProfile extends StatelessView {
         layout.slot(2, (s, c) -> new NonPlayerItemUpdater(new SkyBlockItem(ItemType.SKYBLOCK_MENU))
             .getUpdatedItem());
 
-        equipmentSlot(layout, 10, List.of("Necklace"), SkyBlockInventory::getNecklace, SkyBlockInventory::setNecklace,
-            StandardItemComponent.StandardItemType.NECKLACE);
-        equipmentSlot(layout, 19, List.of("Cloak"), SkyBlockInventory::getCloak, SkyBlockInventory::setCloak,
-            StandardItemComponent.StandardItemType.CLOAK);
-        equipmentSlot(layout, 28, List.of("Belt"), SkyBlockInventory::getBelt, SkyBlockInventory::setBelt,
-            StandardItemComponent.StandardItemType.BELT);
-        equipmentSlot(layout, 37, List.of("Gloves", "Bracelet"), SkyBlockInventory::getGloves, SkyBlockInventory::setGloves,
-            StandardItemComponent.StandardItemType.GLOVES, StandardItemComponent.StandardItemType.BRACELET);
+        equipmentSlot(layout, 10, 0, List.of("Necklace"));
+        equipmentSlot(layout, 19, 1, List.of("Cloak"));
+        equipmentSlot(layout, 28, 2, List.of("Belt"));
+        equipmentSlot(layout, 37, 3, List.of("Gloves", "Bracelet"));
 
         // Helmet
         layout.slot(11, (s, c) -> {
@@ -259,14 +249,11 @@ public class GUISkyBlockProfile extends StatelessView {
     private static void equipmentSlot(
         ViewLayout<DefaultState> layout,
         int slot,
-        List<String> displayName,
-        Function<SkyBlockInventory, UnderstandableSkyBlockItem> getter,
-        BiConsumer<SkyBlockInventory, UnderstandableSkyBlockItem> setter,
-        StandardItemComponent.StandardItemType... allowedTypes
+        int component,
+        List<String> displayName
     ) {
         layout.slot(slot, (_, c) -> {
-            SkyBlockInventory inventory = getStoredInventory((SkyBlockPlayer) c.player());
-            SkyBlockItem item = new SkyBlockItem(getter.apply(inventory));
+            SkyBlockItem item = LoadoutManager.currentEquipment((SkyBlockPlayer) c.player(), component);
             if (!item.isAir()) return new NonPlayerItemUpdater(item).getUpdatedItem();
 
             List<Text> lore = new ArrayList<>();
@@ -285,24 +272,19 @@ public class GUISkyBlockProfile extends StatelessView {
             );
         }, (_, c) -> {
             SkyBlockPlayer player = (SkyBlockPlayer) c.player();
-            SkyBlockInventory inventory = getStoredInventory(player);
-            SkyBlockItem equipped = new SkyBlockItem(getter.apply(inventory));
+            SkyBlockItem equipped = LoadoutManager.currentEquipment(player, component);
             ItemStack cursor = player.getInventory().getCursorItem();
 
             if (!equipped.isAir() && cursor.isAir()) {
                 player.addAndUpdateItem(equipped.getItemStack());
-                setter.accept(inventory, new SkyBlockItem(Material.AIR).toUnderstandable());
+                LoadoutManager.setManualEquipment(player, component, null);
                 player.openView(new GUISkyBlockProfile());
                 return;
             }
 
             SkyBlockItem cursorItem = new SkyBlockItem(cursor);
-            if (!equipped.isAir() || !cursorItem.hasComponent(StandardItemComponent.class)) return;
-            StandardItemComponent.StandardItemType cursorType =
-                cursorItem.getComponent(StandardItemComponent.class).getType();
-            if (Arrays.stream(allowedTypes).noneMatch(type -> type == cursorType)) return;
-
-            setter.accept(inventory, cursorItem.toUnderstandable());
+            if (!equipped.isAir() || !LoadoutManager.acceptsEquipment(component, cursorItem)) return;
+            LoadoutManager.setManualEquipment(player, component, cursorItem);
             c.inventory().setCursorItem(player, ItemStack.AIR);
             player.openView(new GUISkyBlockProfile());
         });
@@ -319,9 +301,4 @@ public class GUISkyBlockProfile extends StatelessView {
         }, (click, c) -> c.player().openView(new GUIGatheringCategoryStats(category)));
     }
 
-    private static SkyBlockInventory getStoredInventory(SkyBlockPlayer player) {
-        return player.getSkyblockDataHandler()
-            .get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class)
-            .getValue();
-    }
 }

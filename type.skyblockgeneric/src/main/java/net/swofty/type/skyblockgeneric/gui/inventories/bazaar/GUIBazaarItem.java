@@ -27,6 +27,19 @@ import java.util.List;
 import java.util.Map;
 
 public class GUIBazaarItem extends HypixelInventoryGUI implements RefreshingGUI {
+    @Override
+    public void open(HypixelPlayer player) {
+        if (net.swofty.type.skyblockgeneric.market.SoloMarketData.enabled()) {
+            net.swofty.type.skyblockgeneric.market.SoloMarketView.openProduct((SkyBlockPlayer) player, itemType);
+            return;
+        }
+        if (((SkyBlockPlayer) player).isIronman()) {
+            player.openView(new GUISpecialBazaar());
+            return;
+        }
+        super.open(player);
+    }
+
     private final ItemType itemType;
     private final boolean specialBazaar;
     private static final DecimalFormat FORMATTER = new DecimalFormat("#,###.##");
@@ -37,14 +50,14 @@ public class GUIBazaarItem extends HypixelInventoryGUI implements RefreshingGUI 
     }
 
     public GUIBazaarItem(ItemType itemType, boolean specialBazaar) {
-        super(Text.key("gui_bazaar.item.title", BazaarCategories.getFromItem(itemType).getValue().displayName, itemType.getDisplayName()), InventoryType.CHEST_4_ROW);
+        super(Text.key("gui_bazaar.item.title", BazaarCategories.getFromItem(itemType) == null ? "Bazaar" : BazaarCategories.getFromItem(itemType).getValue().displayName, itemType.getDisplayName()), InventoryType.CHEST_4_ROW);
         this.itemType = itemType;
         this.specialBazaar = specialBazaar;
 
         fill(ItemStacks.named(Material.BLACK_STAINED_GLASS_PANE, ""));
 
         Map.Entry<BazaarCategories, BazaarItemSet> bazaarCategory = BazaarCategories.getFromItem(itemType);
-        set(GUIClickableItem.getGoBackItem(30,
+        if (bazaarCategory != null) set(GUIClickableItem.getGoBackItem(30,
                 new GUIBazaarItemSet(bazaarCategory.getKey(), bazaarCategory.getValue())));
 
         if (!specialBazaar) set(new GUIClickableItem(32) {
@@ -92,10 +105,6 @@ public class GUIBazaarItem extends HypixelInventoryGUI implements RefreshingGUI 
     @Override
     public void onOpen(InventoryGUIOpenEvent e) {
         SkyBlockPlayer player = (SkyBlockPlayer) e.player();
-        if (player.isIronman() && itemType != ItemType.BOOSTER_COOKIE) {
-            player.openView(new GUISpecialBazaar());
-            return;
-        }
         player.getBazaarConnector().getItemStatistics(itemType)
                 .thenAccept(stats -> {
                     this.currentStats = stats;
@@ -224,6 +233,7 @@ public class GUIBazaarItem extends HypixelInventoryGUI implements RefreshingGUI 
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
+                var profile = player.getSkyblockDataHandler().getCurrentProfileId();
 
                 new GUIBazaarOrderAmountSelection(GUIBazaarItem.this, itemType, true, false, 71680, player.getCoins())
                         .openAmountSelection(player)
@@ -233,7 +243,7 @@ public class GUIBazaarItem extends HypixelInventoryGUI implements RefreshingGUI 
                             new GUIBazaarPriceSelection(
                                     GUIBazaarItem.this, amount, stats.bestAsk(), stats.worstAsk(), itemType, false
                             ).openPriceSelection(player).thenAccept(price -> {
-                                if (price <= 0) return;
+                                if (price <= 0 || player.isIronman() || !profile.equals(player.getSkyblockDataHandler().getCurrentProfileId())) return;
 
                                 double totalCost = price * amount;
                                 if (totalCost > player.getCoins()) {
@@ -281,6 +291,7 @@ public class GUIBazaarItem extends HypixelInventoryGUI implements RefreshingGUI 
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
+                var profile = player.getSkyblockDataHandler().getCurrentProfileId();
                 int have = player.getAmountInInventory(itemType);
                 if (have <= 0) {
                     p.sendMessage(Text.key("gui_bazaar.item.sell_order_no_items", itemType.getDisplayName()));
@@ -295,7 +306,7 @@ public class GUIBazaarItem extends HypixelInventoryGUI implements RefreshingGUI 
                             new GUIBazaarPriceSelection(
                                     GUIBazaarItem.this, amount, stats.bestBid(), stats.worstBid(), itemType, true
                             ).openPriceSelection(player).thenAccept(price -> {
-                                if (price <= 0) return;
+                                if (price <= 0 || player.isIronman() || !profile.equals(player.getSkyblockDataHandler().getCurrentProfileId())) return;
 
                                 var items = player.takeItem(itemType, amount);
                                 if (items == null) {

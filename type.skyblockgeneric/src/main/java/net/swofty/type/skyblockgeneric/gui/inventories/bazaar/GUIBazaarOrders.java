@@ -24,6 +24,15 @@ import java.util.UUID;
 import java.util.stream.Collectors;
 
 public class GUIBazaarOrders extends HypixelInventoryGUI {
+    @Override
+    public void open(HypixelPlayer player) {
+        if (net.swofty.type.skyblockgeneric.market.SoloMarketData.enabled()) {
+            net.swofty.type.skyblockgeneric.market.SoloMarketView.openOrders((SkyBlockPlayer) player);
+            return;
+        }
+        super.open(player);
+    }
+
     private static final int[] SELL_SLOTS = {10, 11, 12, 13, 14, 15, 16};
     private static final int[] BUY_SLOTS = {19, 20, 21, 22, 23, 24, 25};
     private static final DecimalFormat FORMATTER = new DecimalFormat("#,###.##");
@@ -55,6 +64,14 @@ public class GUIBazaarOrders extends HypixelInventoryGUI {
                 .thenAccept(orders -> loadAndDisplayOrders(((SkyBlockPlayer) e.player()), orders));
     }
 
+    static boolean allowed(SkyBlockPlayer player, DatapointCompletedBazaarTransactions.CompletedBazaarTransaction tx) {
+        if (!player.isIronman()) return true;
+        return ItemType.BOOSTER_COOKIE.name().equals(tx.getItemName()) && switch (tx.getType()) {
+            case BUY_COMPLETED, BUY_ORDER_EXPIRED, REFUND -> true;
+            default -> false;
+        };
+    }
+
     private void loadAndDisplayOrders(SkyBlockPlayer player, List<BazaarConnector.BazaarOrder> activeOrders) {
         var completedTransactions = player.getSkyblockDataHandler().get(
                 SkyBlockDataHandler.Data.COMPLETED_BAZAAR_TRANSACTIONS,
@@ -65,12 +82,15 @@ public class GUIBazaarOrders extends HypixelInventoryGUI {
 
         Map<UUID, List<DatapointCompletedBazaarTransactions.CompletedBazaarTransaction>> groupedCompletions =
                 unclaimedTransactions.stream()
-                        .filter(tx -> tx.getRelatedOrderId() != null)
+                        .filter(tx -> tx.getRelatedOrderId() != null && allowed(player, tx))
                         .collect(Collectors.groupingBy(DatapointCompletedBazaarTransactions.CompletedBazaarTransaction::getRelatedOrderId));
 
         List<OrderDisplayItem> displayItems = new ArrayList<>();
 
         for (var activeOrder : activeOrders) {
+            if (!player.getSkyblockDataHandler().getCurrentProfileId().equals(activeOrder.profileUUID())) continue;
+            if (player.isIronman() && (activeOrder.side() != BazaarConnector.OrderSide.BUY
+                    || activeOrder.getItemType() != ItemType.BOOSTER_COOKIE)) continue;
             var completions = groupedCompletions.get(activeOrder.orderId());
             if (completions != null && !completions.isEmpty()) {
                 displayItems.add(new OrderDisplayItem(activeOrder, completions, true));

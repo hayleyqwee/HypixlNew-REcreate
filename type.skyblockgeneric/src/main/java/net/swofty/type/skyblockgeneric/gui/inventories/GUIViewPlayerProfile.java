@@ -157,7 +157,7 @@ public class GUIViewPlayerProfile extends HypixelInventoryGUI {
 						List.of(Text.key("gui_profile.visit_island.lore")));
 			}
 		});
-		set(new GUIClickableItem(16) { //Trade Request
+		if (canTrade((SkyBlockPlayer) e.player())) set(new GUIClickableItem(16) { //Trade Request
 			@Override
 			public void run(InventoryPreClickEvent e, HypixelPlayer p) {
 				SkyBlockPlayer player = (SkyBlockPlayer) p;
@@ -226,6 +226,13 @@ public class GUIViewPlayerProfile extends HypixelInventoryGUI {
 			}
 		});
 		updateItemStacks(getInventory(), getPlayer());
+	}
+
+	private boolean canTrade(SkyBlockPlayer viewer) {
+		if (!viewer.isIronman() && !viewedPlayer.isIronman()) return true;
+		if (!viewer.isCoop() || !viewedPlayer.isCoop()) return false;
+		var island = viewer.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.ISLAND_UUID).getValue();
+		return island != null && island.equals(viewedPlayer.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.ISLAND_UUID).getValue());
 	}
 
 	@Override

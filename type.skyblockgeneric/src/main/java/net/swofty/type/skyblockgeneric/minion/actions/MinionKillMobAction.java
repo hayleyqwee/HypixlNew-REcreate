@@ -1,129 +1,159 @@
 package net.swofty.type.skyblockgeneric.minion.actions;
 
-import lombok.AllArgsConstructor;
 import lombok.Getter;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.EntityType;
+import net.minestom.server.entity.ai.GoalSelector;
+import net.minestom.server.entity.ai.TargetSelector;
+import net.minestom.server.entity.ai.target.ClosestEntityTarget;
+import net.minestom.server.entity.ai.target.LastEntityDamagerTarget;
 import net.minestom.server.entity.damage.Damage;
 import net.minestom.server.entity.damage.DamageType;
 import net.minestom.server.instance.Instance;
+import net.minestom.server.utils.time.TimeUnit;
+import net.swofty.commons.StringUtility;
 import net.swofty.commons.skyblock.item.ItemType;
-import net.swofty.type.generic.utility.MathUtility;
+import net.swofty.commons.skyblock.statistics.ItemStatistic;
+import net.swofty.commons.skyblock.statistics.ItemStatistics;
+import net.swofty.type.skyblockgeneric.entity.mob.MobType;
 import net.swofty.type.skyblockgeneric.entity.mob.SkyBlockMob;
-import net.swofty.type.skyblockgeneric.item.ItemQuantifiable;
+import net.swofty.type.skyblockgeneric.entity.mob.ai.VanillaMeleeAttackGoal;
+import net.swofty.type.skyblockgeneric.entity.mob.ai.VanillaRandomStrollGoal;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
+import net.swofty.type.skyblockgeneric.loottable.BestiaryDropRarity;
+import net.swofty.type.skyblockgeneric.loottable.MobLootTable;
+import net.swofty.type.skyblockgeneric.loottable.OtherLoot;
 import net.swofty.type.skyblockgeneric.loottable.SkyBlockLootTable;
 import net.swofty.type.skyblockgeneric.minion.IslandMinionData;
 import net.swofty.type.skyblockgeneric.minion.MinionAction;
+import net.swofty.type.skyblockgeneric.minion.SkyBlockMinion.MobGapExpectation;
+import net.swofty.type.skyblockgeneric.skill.SkillCategories;
+import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.skyblockgeneric.utility.DamageIndicator;
 import org.jetbrains.annotations.NotNull;
 
-import java.util.ArrayList;
-import java.util.Collections;
 import java.util.List;
 import java.util.function.Supplier;
 
-@AllArgsConstructor
-@Getter
 public class MinionKillMobAction extends MinionAction {
+    @Getter
     private final Supplier<SkyBlockMob> mobSupplier;
+    @Getter
+    private final MobGapExpectation gap;
+    private final EntityType entityType;
+    private final SkyBlockLootTable lootTable;
+
+    public MinionKillMobAction(Supplier<SkyBlockMob> mobSupplier) {
+        this(mobSupplier, 2);
+    }
+
+    public MinionKillMobAction(Supplier<SkyBlockMob> mobSupplier, int height) {
+        this.mobSupplier = mobSupplier;
+        this.gap = new MobGapExpectation(height);
+        this.entityType = null;
+        this.lootTable = null;
+    }
+
+    public MinionKillMobAction(EntityType entityType, MobType type, ItemType drop, int height) {
+        this.entityType = entityType;
+        this.gap = new MobGapExpectation(height);
+        this.lootTable = new MobLootTable("minion_" + entityType.key().value(),
+                new MobLootTable.Drop(drop, 1, 100, BestiaryDropRarity.COMMON));
+        this.mobSupplier = () -> new CombatMob(entityType, type, lootTable);
+    }
 
     @Override
     public @NotNull List<SkyBlockItem> onAction(MinionActionEvent event, IslandMinionData.IslandMinion minion, Instance island) {
-        List<Pos> horizontalCheckPositions = MathUtility.getRangeExcludingSelf(
-                minion.getPosition(), 2 + minion.getBonusRange()
-        );
-        List<Pos> verticalCheckPositions = new ArrayList<>();
+        Pos center = minion.getPosition();
+        int range = 2 + minion.getBonusRange();
+        Class<?> targetClass = entityType == null ? mobSupplier.get().getClass() : CombatMob.class;
+        for (var entity : island.getNearbyEntities(center, range * 2 + 3)) {
+            if (!(entity instanceof SkyBlockMob mob) || mob.isDead() || mob.getClass() != targetClass) continue;
+            if (entityType != null && mob.getEntityType() != entityType) continue;
+            Pos pos = mob.getPosition();
+            int dx = Math.abs(pos.blockX() - center.blockX());
+            int dz = Math.abs(pos.blockZ() - center.blockZ());
+            int dy = pos.blockY() - center.blockY();
+            if ((dx == 0 && dz == 0) || dx > range || dz > range || dy < -3 || dy > 2) continue;
 
-        // Add vertical positions 2 up and 3 down
-        for (Pos pos : horizontalCheckPositions) {
-            verticalCheckPositions.add(pos.add(0, 1, 0));
-            verticalCheckPositions.add(pos.add(0, 2, 0));
-
-            verticalCheckPositions.add(pos);
-
-            verticalCheckPositions.add(pos.add(0, -1, 0));
-            verticalCheckPositions.add(pos.add(0, -2, 0));
-            verticalCheckPositions.add(pos.add(0, -3, 0));
-        }
-
-        List<SkyBlockMob> mobs = new ArrayList<>();
-        for (Pos pos : verticalCheckPositions) {
-            mobs.addAll(SkyBlockMob.getMobFromFuzzyPosition(pos));
-        }
-
-        for (SkyBlockMob mob : mobs) {
-            if (mob.getClass() == mobSupplier.get().getClass()) {
-                event.setToLook(mob.getPosition());
-
-                event.setAction(() -> {
-                    if (mob.isDead()) return;
-
-                    DamageIndicator indicator = new DamageIndicator();
-                    indicator.pos(mob.getPosition());
-                    indicator.damage(mob.getHealth());
-                    indicator.critical(false);
-                    indicator.display(island);
-
-                    mob.damage(new Damage(DamageType.GENERIC_KILL, null, minion.getMinionEntity(), null, 0));
-                    mob.kill();
-                });
-
-                if (mob.getLootTable() == null) return new ArrayList<>();
-
-                List<SkyBlockLootTable.LootRecord> loot = mob.getLootTable().roll(null, mob);
-                List<SkyBlockItem> items = new ArrayList<>();
-                for (SkyBlockLootTable.LootRecord record : loot) {
-                    items.add(new SkyBlockItem(record.getItemType(), record.getAmount()));
+            event.setToLook(pos);
+            event.setAction(() -> {
+                if (mob.isDead() || mob.isRemoved() || mob.getInstance() != island) {
+                    event.setCancelled(true);
+                    return;
                 }
-                return items;
-            }
+                new DamageIndicator().pos(mob.getPosition()).damage(mob.getHealth()).display(island);
+                mob.damage(new Damage(DamageType.GENERIC_KILL, null, minion.getMinionEntity(), null, 0));
+                mob.kill();
+            });
+            SkyBlockLootTable table = mob.getLootTable();
+            if (table == null) return List.of();
+            return table.roll(null, mob).stream()
+                    .filter(record -> !SkyBlockLootTable.LootRecord.isNone(record))
+                    .map(record -> new SkyBlockItem(record.getItemType(), record.getAmount())).toList();
         }
 
-        // We need to spawn the mob
-        Collections.shuffle(verticalCheckPositions);
-        Pos positionToSpawn = null;
-        for (Pos pos : verticalCheckPositions) {
-            if (island.getBlock(pos).air() && island.getBlock(pos.add(0, 1, 0)).air()) {
-                positionToSpawn = pos;
-                break;
-            }
-        }
-
-        if (positionToSpawn == null) throw new RuntimeException("No position to spawn mob");
-
-        event.setToLook(positionToSpawn);
-        Pos finalPositionToSpawn = positionToSpawn;
+        Pos spawn = gap.findPosition(island, minion, true);
+        event.setToLook(spawn == null ? center : spawn);
         event.setAction(() -> {
-            SkyBlockMob mob = mobSupplier.get();
-            mob.setInstance(island, finalPositionToSpawn.add(0.5, 0, 0.5));
+            if (spawn != null && gap.isClear(island, spawn)) {
+                mobSupplier.get().setInstance(island, spawn.add(0.5, 0, 0.5));
+            }
         });
+        return List.of();
+    }
 
-        return new ArrayList<>();
+    public SkyBlockLootTable getLootTable() {
+        return lootTable == null ? mobSupplier.get().getLootTable() : lootTable;
     }
 
     @Override
     public boolean checkMaterials(IslandMinionData.IslandMinion minion, Instance island) {
-        SkyBlockMob toKill = this.mobSupplier.get();
-        if (toKill.getLootTable() == null) throw new RuntimeException("Mob has no loot table");
-        List<ItemType> lootTableItems = toKill.getLootTable().getLootTableItems();
-        List<ItemQuantifiable> itemsInMinion = minion.getItemsInMinion();
+        SkyBlockLootTable table = getLootTable();
+        if (table == null) return true;
+        List<ItemType> drops = table.getLootTableItems();
+        return minion.getItemsInMinion().stream().noneMatch(stack -> {
+            SkyBlockItem item = stack.getItem();
+            return drops.contains(item.getAttributeHandler().getPotentialType())
+                    && stack.getAmount() % item.getMaterial().maxStackSize() != 0;
+        });
+    }
 
-        if (itemsInMinion.stream().noneMatch(item -> {
-            return lootTableItems.contains(item.getItem().getAttributeHandler().getPotentialType());
-        })) {
-            return true; // No items in minion that are in the loot table
+    private static final class CombatMob extends SkyBlockMob {
+        private final MobType type;
+        private final SkyBlockLootTable lootTable;
+
+        private CombatMob(EntityType entity, MobType type, SkyBlockLootTable lootTable) {
+            super(entity, false);
+            this.type = type;
+            this.lootTable = lootTable;
+            initializeMob();
         }
 
-        boolean shouldAllow = false;
-        for (ItemQuantifiable item : itemsInMinion) {
-            ItemType itemType = item.getItem().getAttributeHandler().getPotentialType();
-            if (lootTableItems.contains(itemType)) {
-                if (item.getAmount() != 64) {
-                    shouldAllow = true;
-                }
-            }
+        @Override public String getDisplayName() { return StringUtility.toNormalCase(getEntityType().key().value()); }
+        @Override public Integer getLevel() { return 1; }
+        @Override public List<MobType> getMobTypes() { return List.of(type); }
+        @Override public SkyBlockLootTable getLootTable() { return lootTable; }
+        @Override public SkillCategories getSkillCategory() { return SkillCategories.COMBAT; }
+        @Override public long damageCooldown() { return 200; }
+        @Override public OtherLoot getOtherLoot() { return new OtherLoot(0, 0, 5); }
+
+        @Override
+        public List<GoalSelector> getGoalSelectors() {
+            return List.of(new VanillaMeleeAttackGoal(this, 1.6, 20, TimeUnit.SERVER_TICK),
+                    new VanillaRandomStrollGoal(this, 15));
         }
 
-        return !shouldAllow;
+        @Override
+        public List<TargetSelector> getTargetSelectors() {
+            return List.of(new LastEntityDamagerTarget(this, 16),
+                    new ClosestEntityTarget(this, 16, entity -> entity instanceof SkyBlockPlayer));
+        }
+
+        @Override
+        public ItemStatistics getBaseStatistics() {
+            return ItemStatistics.builder().withBase(ItemStatistic.HEALTH, 100D)
+                    .withBase(ItemStatistic.SPEED, 70D).build();
+        }
     }
 }

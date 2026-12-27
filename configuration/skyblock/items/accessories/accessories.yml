@@ -10,9 +10,9 @@ items:
   - id: FARMING_TALISMAN
     material: PLAYER_HEAD
     name: "Farming Talisman"
-    rarity: COMMON
+    rarity: UNCOMMON
     default_statistics:
-      speed: 10.0
+      farming_fortune: 3.0
     components:
       - id: SKULL_HEAD
         texture: ad7a30c82dba9f5a7befd6abc16089e29256e52e06f2a85f2461acd7a557c14a
@@ -62,8 +62,9 @@ items:
     material: PLAYER_HEAD
     name: "Mine Affinity Talisman"
     rarity: COMMON
-    default_statistics:
-      speed: 10.0
+    lore:
+      - "<7>Grants <f>+25 <stat:speed> <7>while on <6>Mining"
+      - "<6>Islands<7>."
     components:
       - id: SKULL_HEAD
         texture: d9563fdc4acab6db324b21bc43b238fe465e530a6327e7eef11d2d0c4ea
@@ -82,8 +83,9 @@ items:
     material: PLAYER_HEAD
     name: "Village Affinity Talisman"
     rarity: COMMON
-    default_statistics:
-      speed: 10.0
+    lore:
+      - "<7>Grants <f>+10 <stat:speed> <7>while in the"
+      - "<b>Village<7>."
     components:
       - id: SKULL_HEAD
         texture: 9c11d6c79b8a1f18902d783cdda4bdfb9d47337b73791028a126a6e6cf101def

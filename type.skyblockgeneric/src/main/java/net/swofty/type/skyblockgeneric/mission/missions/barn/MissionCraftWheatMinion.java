@@ -18,7 +18,7 @@ public class MissionCraftWheatMinion extends SkyBlockMission {
     public void onCraftEvent(ItemCraftEvent event) {
         MissionData data = event.getPlayer().getMissionData();
 
-        if (data.isCurrentlyActive(MissionCraftWheatMinion.class) || data.hasCompleted(MissionCraftWheatMinion.class)) {
+        if (!data.isCurrentlyActive(MissionCraftWheatMinion.class) || data.hasCompleted(MissionCraftWheatMinion.class)) {
             return;
         }
 
@@ -27,7 +27,7 @@ public class MissionCraftWheatMinion extends SkyBlockMission {
         }
 
         data.setSkyBlockPlayer(event.getPlayer());
-        data.startMission(MissionCraftWheatMinion.class);
+        data.endMission(MissionCraftWheatMinion.class);
     }
 
     @Override

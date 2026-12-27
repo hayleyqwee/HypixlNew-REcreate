@@ -40,7 +40,7 @@ items:
       - id: NOT_FINISHED_YET
   - id: BUILDERS_WAND
     material: blaze_rod
-    name: "Builders Wand"
+    name: "Builder's Wand"
     rarity: LEGENDARY
     components:
       - id: ABILITY

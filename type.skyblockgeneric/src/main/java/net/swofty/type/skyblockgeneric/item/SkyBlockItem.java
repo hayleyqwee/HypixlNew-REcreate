@@ -15,6 +15,7 @@ import net.swofty.commons.skyblock.item.attribute.ItemAttribute;
 import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeRarity;
 import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeStatistics;
 import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeType;
+import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeWitherScrolls;
 import net.swofty.commons.skyblock.statistics.ItemStatistics;
 import net.swofty.commons.text.Text;
 import net.swofty.type.generic.gui.inventory.ItemStacks;
@@ -51,6 +52,7 @@ public class SkyBlockItem {
 			ItemAttribute attributeOnItem = getAttribute(attribute.getKey());
 			attributeOnItem.setValue(attribute.getValue());
 		});
+        migrateLegacyAccessoryState();
 	}
 
 	public SkyBlockItem(Material material) {
@@ -169,15 +171,11 @@ public class SkyBlockItem {
 
 		ConfigurableSkyBlockItem config = ConfigurableSkyBlockItem.getFromID(itemType);
 
-		for (ItemAttribute attribute : ItemAttribute.getPossibleAttributes()) {
+		for (ItemAttribute attribute : attributes) {
 			if (item.hasTag(Tag.String(attribute.getKey()))) {
 				attribute.setValue(attribute.loadFromString(item.getTag(Tag.String(attribute.getKey()))));
-				attributes.removeIf(a -> a.getKey().equals(attribute.getKey()));
-				attributes.add(attribute);
 			} else {
 				attribute.setValue(attribute.getDefaultValue(statistics));
-				attributes.removeIf(a -> a.getKey().equals(attribute.getKey()));
-				attributes.add(attribute);
 			}
 		}
 
@@ -187,7 +185,18 @@ public class SkyBlockItem {
 			ItemAttributeStatistics statisticsAttribute = (ItemAttributeStatistics) getAttribute("statistics");
 			statisticsAttribute.setValue(config.getDefaultStatistics());
 		}
+        migrateLegacyAccessoryState();
 	}
+
+    private void migrateLegacyAccessoryState() {
+        ItemType type = getAttributeHandler().getPotentialType();
+        if (type != ItemType.FARMING_TALISMAN && type != ItemType.MINE_AFFINITY_TALISMAN
+                && type != ItemType.VILLAGE_AFFINITY_TALISMAN) return;
+        ((ItemAttributeStatistics) getAttribute("statistics")).setValue(config.getDefaultStatistics().clone());
+        if (type == ItemType.FARMING_TALISMAN && getAttributeHandler().getRarity() == Rarity.COMMON) {
+            getAttributeHandler().setRarity(Rarity.UNCOMMON);
+        }
+    }
 
     private void migrateLegacyFishingRodState(ItemStack item) {
         String legacy = item.getTag(Tag.String("fishing_rod_state"));
@@ -277,7 +286,11 @@ public class SkyBlockItem {
 	}
 
 	public ItemStack.Builder getItemStackBuilder() {
-		ItemStack.Builder itemStackBuilder = ItemStack.builder(getMaterial()).amount(amount);
+		Material material = getMaterial();
+		ItemStack.Builder itemStackBuilder = ItemStack.builder(material).amount(amount);
+		if (material == Material.PAPER && ItemAttributeWitherScrolls.isWitherScroll(getItemType())) {
+			itemStackBuilder.set(DataComponents.MAX_STACK_SIZE, 1);
+		}
 
 		for (ItemAttribute attribute : attributes) {
 			itemStackBuilder.setTag(Tag.String(attribute.getKey()), attribute.saveIntoString());

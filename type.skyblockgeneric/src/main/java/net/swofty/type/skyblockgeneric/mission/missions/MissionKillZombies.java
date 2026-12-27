@@ -16,9 +16,9 @@ import net.swofty.type.generic.event.phase.EventPhase;
 import net.swofty.type.generic.event.phase.PhasedEvent;
 
 public class MissionKillZombies extends SkyBlockProgressMission {
-    @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
+    @PhasedEvent(node = EventNodes.PLAYER, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
     public void onKilledZombie(PlayerKilledSkyBlockMobEvent event) {
-        if (event.getKilledMob().getEntityType() != EntityType.ZOMBIE) return;
+        if (event.getKilledMob().getEntityType() != EntityType.ZOMBIE && event.getKilledMob().getEntityType() != EntityType.ZOMBIE_VILLAGER) return;
 
         MissionData data = event.getPlayer().getMissionData();
         if (!data.isCurrentlyActive(MissionKillZombies.class) || data.hasCompleted(MissionKillZombies.class)) return;

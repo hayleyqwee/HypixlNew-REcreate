@@ -1,13 +1,11 @@
 package net.swofty.type.skyblockgeneric.event.actions.player;
 
-import net.kyori.adventure.key.Key;
 import net.kyori.adventure.sound.Sound;
 import net.minestom.server.MinecraftServer;
 import net.minestom.server.event.player.PlayerMoveEvent;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.sound.SoundEventKeys;
 import net.swofty.commons.ServerType;
-import net.swofty.commons.text.Text;
 import net.swofty.type.generic.HypixelConst;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.generic.event.HypixelEventClass;
@@ -31,15 +29,14 @@ public class ActionPlayerTravel implements HypixelEventClass {
     public void run(PlayerMoveEvent event) {
         final SkyBlockPlayer player = (SkyBlockPlayer) event.getPlayer();
 
-        if (delay.contains(player.getUuid())) return;
-        delay.add(player.getUuid());
+        if (event.isCancelled() || delay.contains(player.getUuid())) return;
+        var destination = event.getNewPosition();
+        var instance = player.getInstance();
+        if (instance == null || !instance.isChunkLoaded(destination)) return;
 
-        MinecraftServer.getSchedulerManager().buildTask(() -> delay.remove(player.getUuid()))
-                .delay(Duration.ofMillis(500))
-                .schedule();
-
-        Key block = player.getInstance().getBlock(player.getPosition()).key();
-        if (block == Block.NETHER_PORTAL.key()) {
+        Block block = instance.getBlock(destination);
+        if (block.compare(Block.NETHER_PORTAL)) {
+            startDelay(player.getUuid());
             MissionData data = player.getMissionData();
 
             if (!MissionSet.GETTING_STARTED.hasCompleted(player)
@@ -50,15 +47,18 @@ public class ActionPlayerTravel implements HypixelEventClass {
             }
 
             player.sendTo(HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_HUB ? ServerType.SKYBLOCK_DUNGEON_HUB : ServerType.SKYBLOCK_HUB);
+            return;
         }
 
-        if (block == Block.END_PORTAL.key()) {
+        if (block.compare(Block.END_PORTAL)) {
+            startDelay(player.getUuid());
             player.sendTo(ServerType.SKYBLOCK_ISLAND);
+            return;
         }
 
-        WarpPortal.getWarpPortals().forEach(warp -> {
-            // distanceSquared is a micro-optimization
-            if (event.getNewPosition().distanceSquared(warp.vector().asPos()) < 2) {
+        for (var warp : WarpPortal.getWarpPortals()) {
+            if (destination.distanceSquared(warp.vector().asPos()) < 2) {
+                startDelay(player.getUuid());
                 player.teleport(warp.pos());
                 player.playSound(
                         Sound.sound(
@@ -68,7 +68,15 @@ public class ActionPlayerTravel implements HypixelEventClass {
                         )
                 );
                 player.sendMessage("<d>Warped to <b>{}<d>!", warp.text());
+                return;
             }
-        });
+        }
+    }
+
+    private static void startDelay(UUID playerId) {
+        delay.add(playerId);
+        MinecraftServer.getSchedulerManager().buildTask(() -> delay.remove(playerId))
+                .delay(Duration.ofMillis(500))
+                .schedule();
     }
 }

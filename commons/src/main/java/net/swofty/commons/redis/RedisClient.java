@@ -12,8 +12,6 @@ import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.TimeUnit;
-import java.util.concurrent.atomic.AtomicBoolean;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class RedisClient {
@@ -124,21 +122,9 @@ public final class RedisClient {
     }
 
     public static CompletableFuture<Boolean> isServiceOnline(ServiceType service) {
-        CompletableFuture<Boolean> future = new CompletableFuture<>();
-        AtomicBoolean responded = new AtomicBoolean(false);
-
-        requestService(service, new PingProtocol(), new PingProtocol.EmptyMessage()).thenAccept(response -> {
-            responded.set(true);
-            future.complete(true);
-        });
-
-        CompletableFuture.delayedExecutor(150, TimeUnit.MILLISECONDS).execute(() -> {
-            if (!responded.get()) {
-                future.complete(false);
-            }
-        });
-
-        return future;
+        return requestService(service, new PingProtocol(), new PingProtocol.EmptyMessage())
+                .thenApply(_ -> true)
+                .exceptionally(_ -> false);
     }
 
     @SuppressWarnings("unchecked")

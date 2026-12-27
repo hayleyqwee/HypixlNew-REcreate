@@ -1,6 +1,5 @@
 package net.swofty.type.island.events.traditional;
 
-import net.minestom.server.entity.EntityType;
 import net.minestom.server.entity.PlayerHand;
 import net.minestom.server.event.player.PlayerEntityInteractEvent;
 import net.swofty.type.generic.event.EventNodes;
@@ -19,7 +18,10 @@ public class ActionPlayerClickedJerryNPC implements HypixelEventClass {
         final SkyBlockPlayer player = (SkyBlockPlayer) event.getPlayer();
 
         if (event.getHand() != PlayerHand.MAIN) return;
-        if (event.getTarget().getEntityType() != EntityType.VILLAGER) return;
+        var island = player.getSkyBlockIsland();
+        if (island == null) return;
+        var jerry = island.getJerryInformation();
+        if (jerry == null || event.getTarget() != jerry.getJerry()) return;
 
         JerryClickedEvent jerryClickedEvent = new JerryClickedEvent(player);
         HypixelEventHandler.callCustomEvent(jerryClickedEvent);

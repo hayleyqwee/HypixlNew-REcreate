@@ -11,7 +11,6 @@ import net.swofty.type.generic.entity.hologram.ServerHolograms;
 import net.swofty.type.generic.utility.MathUtility;
 import net.swofty.type.skyblockgeneric.commands.MinionGenerationCommand;
 import net.swofty.type.skyblockgeneric.entity.MinionEntityImpl;
-import net.swofty.type.skyblockgeneric.item.ItemQuantifiable;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.minion.extension.MinionExtensionData;
 import net.swofty.type.skyblockgeneric.minion.extension.extensions.MinionShippingExtension;
@@ -41,11 +40,10 @@ public record MinionHandler(Scheduler scheduler) {
             IslandMinionData.IslandMinion islandMinion = minionEntity.getIslandMinion();
             InternalMinionTags tags = islandMinion.getInternalMinionTags();
             Instance instance = minionEntity.getInstance();
-            MinionAction action = minion.getAction();
             SkyBlockMinion.MinionTier tier = minion.getTiers().get(islandMinion.getTier() - 1);
             long lastAction = islandMinion.getLastAction();
             MinionExtensionData extensionData = islandMinion.getExtensionData();
-            long timeBetweenActions = ((long) tier.timeBetweenActions() / MinionGenerationCommand.divisionFactor) * 1000L;
+            long timeBetweenActions = (long) (tier.timeBetweenActions() * 1000D / MinionGenerationCommand.divisionFactor);
 
             //Handle percentage speed increase from both fuels and minion upgrades
             double percentageSpeedIncrease = islandMinion.getSpeedPercentage();
@@ -93,9 +91,13 @@ public record MinionHandler(Scheduler scheduler) {
                 return;
             }
 
+            MinionAction action = minion.getAction();
+
             // Check if the minion is full
-            List<ItemQuantifiable> itemsInMinion = islandMinion.getItemsInMinion();
-            if (itemsInMinion.size() == tier.getSlots() && action.checkMaterials(
+            boolean storageFull = islandMinion.getOccupiedSlots() >= tier.getSlots()
+                    && islandMinion.getItemsInMinion().stream().allMatch(entry ->
+                    entry.getAmount() % entry.getItem().getMaterial().maxStackSize() == 0);
+            if (storageFull && action.checkMaterials(
                     islandMinion,
                     instance
             ) && extensionData.getOfType(MinionShippingExtension.class).getItemTypePassedIn() == null) {
@@ -132,6 +134,7 @@ public record MinionHandler(Scheduler scheduler) {
                     tags.setCurrentStep(0);
                     tags.setState(InternalMinionTags.State.IDLE);
                     islandMinion.setLastAction(System.currentTimeMillis());
+                    tags.setOfflinePhase(null);
                     tags.getAction().run();
                     return;
                 }
@@ -156,10 +159,12 @@ public record MinionHandler(Scheduler scheduler) {
 
             tags.setPoints(points);
             tags.setCurrentStep(0);
-            tags.setAction(event.getAction());
-
-            if (!items.isEmpty())
-                MinionAction.onMinionIteration(islandMinion, minion, items);
+            tags.setAction(() -> {
+                event.getAction().run();
+                if (!event.isCancelled() && !items.isEmpty()) {
+                    MinionAction.onMinionIteration(islandMinion, minion, items);
+                }
+            });
         });
     }
 
@@ -171,6 +176,8 @@ public record MinionHandler(Scheduler scheduler) {
         private int currentStep = 0;
         private List<Pos> points = new ArrayList<>();
         private Runnable action;
+        private long offlineUntil;
+        private Integer offlinePhase;
 
         public void onMinionDespawn(IslandMinionData.IslandMinion minion) {
             if (associatedHologram != null)

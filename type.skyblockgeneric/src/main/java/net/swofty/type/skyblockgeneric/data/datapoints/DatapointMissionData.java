@@ -24,9 +24,7 @@ public class DatapointMissionData extends SkyBlockDatapoint<MissionData> {
 
         @Override
         public MissionData clone(MissionData value) {
-            MissionData missionData = new MissionData();
-            missionData.deserialize(value.serialize());
-            return missionData;
+            return deserialize(serialize(value));
         }
     };
 

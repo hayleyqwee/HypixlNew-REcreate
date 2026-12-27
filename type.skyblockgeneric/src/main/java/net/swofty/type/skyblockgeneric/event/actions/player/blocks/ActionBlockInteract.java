@@ -3,6 +3,8 @@ package net.swofty.type.skyblockgeneric.event.actions.player.blocks;
 import net.minestom.server.event.player.PlayerBlockInteractEvent;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
+import net.swofty.type.generic.HypixelConst;
+import net.swofty.type.generic.utility.BlockProps;
 import net.swofty.type.skyblockgeneric.block.BlockType;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.generic.event.HypixelEventClass;
@@ -40,6 +42,16 @@ public class ActionBlockInteract implements HypixelEventClass {
             player.sendMessage("<e>- Block ID: <f>{}", event.getBlock().material());
             player.sendMessage("<e>- Block State: <f>{}", event.getBlock().state());
             event.setCancelled(true);
+            return;
+        }
+
+        if (BlockProps.isWoodenDoor(event.getBlock().defaultState()) && HypixelConst.isIslandServer()
+                && !event.isCancelled() && !(player.isSneaking() && !stack.isAir())) {
+            var island = player.getEditableWorldHandle();
+            if (island == null || !island.canEdit(event.getBlockPosition())) return;
+            event.setBlockingItemUse(true);
+            event.getInstance().setBlock(event.getBlockPosition(), event.getBlock()
+                    .withProperty("open", Boolean.toString(!BlockProps.isOpen(event.getBlock()))));
             return;
         }
 

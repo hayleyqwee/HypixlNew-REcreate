@@ -75,7 +75,7 @@ items:
         value: 500.0
   - id: HORSEMAN_CANDLE
     material: player_head
-    name: "Horseman Candle"
+    name: "Horseman's Candle"
     rarity: EPIC
     lore:
       - "\xA77Used to summon the Headless"

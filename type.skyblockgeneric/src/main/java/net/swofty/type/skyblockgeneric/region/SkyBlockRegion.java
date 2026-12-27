@@ -68,25 +68,69 @@ public class SkyBlockRegion {
      * @see SkyBlockMob#setInstance(Instance, Pos)
      */
     public @Nullable Pos getRandomPositionForEntity(Instance instance) {
-        // Checks if there is a 2 block gap up the Y level and if the block below is solid
+        List<Integer> bounds = getBounds();
+        int yMin = bounds.get(2);
+        int yMax = bounds.get(3);
+        boolean requireCave = (this.type == RegionType.SPIDERS_DEN);
+        boolean isEndSurface = (this.type == RegionType.THE_END || this.type == RegionType.THE_END_NEST);
 
-        int tries = 0;
-        while (true) {
-            tries++;
+        for (int tries = 0; tries < (requireCave ? 80 : 30); tries++) {
             Pos randomPosition = getRandomPosition();
-            Pos blockAbove = randomPosition.add(0, 1, 0);
-            Pos blockBelow = randomPosition.sub(0, 1, 0);
+            if (!instance.isChunkLoaded(randomPosition)) continue;
 
-            if (tries > 5) {
-                return null;
+            int x = randomPosition.blockX();
+            int z = randomPosition.blockZ();
+            int startY = randomPosition.blockY();
+            int span = Math.max(1, yMax - yMin + 1);
+
+            for (int step = 0; step < span; step++) {
+                int y = yMin + ((startY - yMin + step) % span);
+                if (y <= yMin || y >= yMax) continue;
+                if (isEndSurface && (y < 36 || y > 105)) continue;
+
+                Pos pos = new Pos(x + 0.5, y, z + 0.5);
+                Pos above = new Pos(x + 0.5, y + 1, z + 0.5);
+                Pos belowPos = new Pos(x + 0.5, y - 1, z + 0.5);
+
+                if (!instance.getBlock(pos).air() || !instance.getBlock(above).air()) continue;
+
+                var below = instance.getBlock(belowPos);
+                if (below.air()) continue;
+
+                String name = below.name().toLowerCase();
+                if (name.contains("leaves") || name.contains("log") || name.contains("wood")
+                    || name.contains("planks") || name.contains("stairs") || name.contains("slab")
+                    || name.contains("fence") || name.contains("wall") || name.contains("glass")
+                    || name.contains("wool") || name.contains("carpet") || name.contains("trapdoor")
+                    || name.contains("door") || name.contains("gate") || name.contains("barrier")
+                    || name.contains("hay") || name.contains("water") || name.contains("lava")
+                    || name.contains("short_grass") || name.contains("tall_grass") || name.contains("flower")
+                    || name.contains("torch") || name.contains("vine") || name.contains("web") || (isEndSurface && (name.contains("obsidian") || name.contains("bedrock") || name.contains("portal") || name.contains("glass")))) {
+                    continue;
+                }
+
+                if (requireCave) {
+                    if (name.contains("grass_block")) continue;
+                    int roofBlocks = 0;
+                    for (int cy = y + 2; cy <= Math.min(y + 40, 145); cy++) {
+                        var rb = instance.getBlock(new Pos(x + 0.5, cy, z + 0.5));
+                        if (!rb.air()) {
+                            String rn = rb.name().toLowerCase();
+                            if (!rn.contains("leaves") && !rn.contains("log") && !rn.contains("wood")
+                                && !rn.contains("glass") && !rn.contains("barrier") && !rn.contains("web")
+                                && !rn.contains("vine") && !rn.contains("torch")) {
+                                roofBlocks++;
+                                if (roofBlocks >= 4) break;
+                            }
+                        }
+                    }
+                    if (roofBlocks < 4) continue;
+                }
+
+                return pos;
             }
-
-            if (instance.isChunkLoaded(randomPosition)
-                && instance.getBlock(randomPosition).air()
-                && instance.getBlock(blockAbove).air()
-                && !instance.getBlock(blockBelow).air())
-                return randomPosition;
         }
+        return null;
     }
 
     public void delete() {
@@ -116,6 +160,7 @@ public class SkyBlockRegion {
             if (regionOfEntity != null && regionOfEntity.getType() == region)
                 mobs.add(mob);
         }
+
         return mobs;
     }
 
@@ -209,6 +254,54 @@ public class SkyBlockRegion {
             new Pos(0, 0, 0),
             RegionType.PRIVATE_ISLAND,
             ServerType.SKYBLOCK_ISLAND));
+        if (HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_SPIDERS_DEN) {
+            REGION_CACHE.put("spiders_den_lower", new SkyBlockRegion("spiders_den_lower",
+                new Pos(-195, 30, -200),
+                new Pos(-345, 95, -345),
+                RegionType.SPIDERS_DEN,
+                ServerType.SKYBLOCK_SPIDERS_DEN));
+            REGION_CACHE.put("spiders_den_mid", new SkyBlockRegion("spiders_den_mid",
+                new Pos(-215, 45, -210),
+                new Pos(-345, 110, -340),
+                RegionType.SPIDERS_DEN,
+                ServerType.SKYBLOCK_SPIDERS_DEN));
+            REGION_CACHE.put("spiders_den_caves", new SkyBlockRegion("spiders_den_caves",
+                new Pos(-230, 60, -215),
+                new Pos(-345, 118, -340),
+                RegionType.SPIDERS_DEN,
+                ServerType.SKYBLOCK_SPIDERS_DEN));
+        }
+        if (HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_THE_PARK) {
+            REGION_CACHE.put("howling_cave_1", new SkyBlockRegion("howling_cave_1",
+                new Pos(-395, 40, 25), new Pos(-325, 78, 105),
+                RegionType.HOWLING_CAVE, ServerType.SKYBLOCK_THE_PARK));
+        }
+        if (HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_DWARVEN_MINES) {
+            REGION_CACHE.put("upper_mines_1", new SkyBlockRegion("upper_mines_1",
+                new Pos(-185, 155, -95), new Pos(-60, 215, 20),
+                RegionType.UPPER_MINES, ServerType.SKYBLOCK_DWARVEN_MINES));
+        }
+        if (HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_THE_END) {
+            REGION_CACHE.put("the_end_nest_1", new SkyBlockRegion("the_end_nest_1",
+                new Pos(-540, 38, -200), new Pos(-615, 95, -295),
+                RegionType.THE_END_NEST, ServerType.SKYBLOCK_THE_END));
+        }
+        if (HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_CRIMSON_ISLE) {
+            REGION_CACHE.put("crimson_isle_1", new SkyBlockRegion("crimson_isle_1",
+                new Pos(-620, 40, -420), new Pos(-120, 175, -1050),
+                RegionType.CRIMSON_ISLE, ServerType.SKYBLOCK_CRIMSON_ISLE));
+            REGION_CACHE.put("stronghold_1", new SkyBlockRegion("stronghold_1",
+                new Pos(-440, 65, -530), new Pos(-300, 130, -680),
+                RegionType.STRONGHOLD, ServerType.SKYBLOCK_CRIMSON_ISLE));
+            REGION_CACHE.put("mystic_marsh_1", new SkyBlockRegion("mystic_marsh_1",
+                new Pos(-310, 65, -640), new Pos(-140, 130, -840),
+                RegionType.MYSTIC_MARSH, ServerType.SKYBLOCK_CRIMSON_ISLE));
+        }
+        if (HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_GALATEA) {
+            REGION_CACHE.put("galatea_island", new SkyBlockRegion("galatea_island",
+                new Pos(-760, 30, -260), new Pos(-440, 210, 220),
+                RegionType.EVERGREEN_PLATEAU, ServerType.SKYBLOCK_GALATEA));
+        }
         REGION_CACHE.put("the_garden", new SkyBlockRegion("the_garden",
             new Pos(0, 0, 0),
             new Pos(0, 0, 0),

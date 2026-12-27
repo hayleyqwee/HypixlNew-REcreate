@@ -11,7 +11,7 @@ import java.util.List;
 import static net.swofty.commons.StringUtility.decimalify;
 
 @PetAbilityRegistration(pet = PetHandler.FLYING_FISH, minimumRarity = Rarity.MYTHIC, order = 5,
-        implemented = false, notImplementedReason = "awaits an EnchantmentProc event + a Flash enchantment system")
+        implemented = false, notImplementedReason = "Flash currently only grants static Fishing Speed; needs an authoritative chance-based proc rule and hook")
 public final class RapidDecayAbility implements PetAbility {
     private static final RarityValue<Double> PER_LEVEL =
             new RarityValue<>(0.0, 0.0, 0.0, 0.0, 0.0, 0.5, 0.0);

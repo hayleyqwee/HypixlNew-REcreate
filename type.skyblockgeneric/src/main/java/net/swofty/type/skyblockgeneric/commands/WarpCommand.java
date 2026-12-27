@@ -37,10 +37,8 @@ public class WarpCommand extends HypixelCommand {
 
             TravelScrollIslands island = TravelScrollIslands.getFromInternalName(warp);
             if (island != null) {
-                List<String> unlockedIslands = player.getSkyblockDataHandler()
-                        .get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class)
-                        .getValue();
-                if (unlockedIslands.contains(warp)) {
+                if (island.isWarpUnlocked(player)) {
+                    if (!island.ensureCanAccess(player)) return;
                     player.asProxyPlayer().transferToWithIndication(island.getServerType()).thenRun(() -> {
                         player.asProxyPlayer().sendMessage("<7>You have been warped to {}<7>!", island.getDescriptiveName());
                     });
@@ -55,8 +53,9 @@ public class WarpCommand extends HypixelCommand {
                 List<String> unlockedWarps = player.getSkyblockDataHandler()
                         .get(SkyBlockDataHandler.Data.USED_SCROLLS, DatapointStringList.class)
                         .getValue();
-                TravelScrollIslands islandFromScroll = TravelScrollIslands.getFromTravelScroll(scroll);
+                TravelScrollIslands islandFromScroll = TravelScrollIslands.getFromTravelScroll(scroll); if (islandFromScroll == null) { player.sendMessage("<c>Warp island not found."); return; }
                 if (unlockedWarps.contains(warp)) {
+                    if (!islandFromScroll.ensureCanAccess(player)) return;
                     ServerType serverType = islandFromScroll.getServerType();
 
                     if (HypixelConst.getTypeLoader().getType() == serverType) {

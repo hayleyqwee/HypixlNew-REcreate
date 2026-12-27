@@ -3,9 +3,10 @@ package net.swofty.type.skyblockgeneric.minion.minions.farming;
 import net.minestom.server.color.Color;
 import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.Material;
+import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.type.skyblockgeneric.minion.MinionAction;
 import net.swofty.type.skyblockgeneric.minion.SkyBlockMinion;
-import net.swofty.type.skyblockgeneric.minion.actions.MinionMineAction;
+import net.swofty.type.skyblockgeneric.minion.actions.MinionHarvestAction;
 
 import java.util.List;
 
@@ -69,11 +70,14 @@ public class MinionCactus extends SkyBlockMinion {
 
     @Override
     public List<MinionExpectation> getExpectations() {
-        throw new RuntimeException("Not implemented yet");
+        return List.of(
+                new BlockExpectation(-1, Block.SAND, Block.RED_SAND),
+                new BlockExpectation(0, Block.AIR, Block.CACTUS)
+        );
     }
 
     @Override
     public MinionAction getAction() {
-        return new MinionMineAction(Block.CACTUS);
+        return new MinionHarvestAction(Block.CACTUS, ItemType.CACTUS);
     }
 }

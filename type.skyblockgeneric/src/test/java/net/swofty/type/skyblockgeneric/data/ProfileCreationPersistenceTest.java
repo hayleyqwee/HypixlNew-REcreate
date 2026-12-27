@@ -3,26 +3,83 @@ package net.swofty.type.skyblockgeneric.data;
 import net.kyori.adventure.bossbar.BossBar;
 import net.kyori.adventure.text.Component;
 import net.minestom.server.MinecraftServer;
+import net.minestom.server.coordinate.Pos;
+import net.minestom.server.entity.Entity;
+import net.minestom.server.entity.EntityType;
+import net.minestom.server.entity.PlayerHand;
+import net.minestom.server.entity.PlayerSkin;
+import net.minestom.server.event.inventory.InventoryPreClickEvent;
+import net.minestom.server.event.player.PlayerEntityInteractEvent;
+import net.minestom.server.event.player.PlayerMoveEvent;
+import net.minestom.server.inventory.click.Click;
+import net.minestom.server.item.ItemStack;
+import net.minestom.server.item.Material;
 import net.minestom.server.network.packet.server.SendablePacket;
 import net.minestom.server.network.packet.server.play.BossBarPacket;
 import net.swofty.DataAPI;
 import net.swofty.PlayerField;
 import net.swofty.LinkedField;
+import net.swofty.commons.ServerType;
+import net.swofty.commons.YamlFileUtils;
 import net.swofty.commons.data.SwoftyData;
 import net.swofty.commons.skyblock.item.ItemType;
+import net.swofty.type.skyblockgeneric.item.handlers.interactable.InteractableRegistry;
 import net.swofty.commons.skyblock.item.attribute.ItemAttribute;
+import net.swofty.commons.skyblock.item.attribute.attributes.ItemAttributeUniqueTrackedID;
 import net.swofty.type.generic.data.DataWriteQueue;
+import net.swofty.type.generic.HypixelConst;
+import net.swofty.type.generic.HypixelTypeLoader;
+import net.swofty.type.generic.data.HypixelDataHandler;
+import net.swofty.type.generic.data.domain.AccountDomain;
+import net.swofty.type.generic.data.domain.PlayerDataService;
 import net.swofty.type.generic.data.mongodb.UserDatabase;
+import net.swofty.type.generic.event.HypixelEventHandler;
+import net.swofty.type.generic.gui.v2.ViewNavigator;
+import net.swofty.type.generic.gui.v2.event.ActionInventoryPreClick;
+import net.swofty.type.island.events.traditional.ActionPlayerClickedJerryNPC;
+import net.swofty.type.skyblockgeneric.SkyBlockGenericLoader;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointPetData;
+import net.swofty.type.skyblockgeneric.data.datapoints.DatapointWardrobe;
+import net.swofty.type.skyblockgeneric.event.actions.custom.collection.ActionCollectionAdd;
+import net.swofty.type.skyblockgeneric.event.actions.custom.skill.ActionSkillMiningHandler;
+import net.swofty.type.skyblockgeneric.event.actions.player.ActionPlayerTravel;
+import net.swofty.type.skyblockgeneric.event.custom.CustomBlockBreakEvent;
+import net.swofty.type.skyblockgeneric.event.custom.PlayerRegionChangeEvent;
+import net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.GUICrafting;
 import net.swofty.type.skyblockgeneric.item.ItemConfigParser;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
+import net.swofty.type.skyblockgeneric.item.crafting.ShapedRecipe;
+import net.swofty.type.skyblockgeneric.item.crafting.ShapelessRecipe;
+import net.swofty.type.skyblockgeneric.item.crafting.SkyBlockRecipe;
+import net.swofty.type.skyblockgeneric.item.set.ArmorSetEffectDispatcher;
+import net.swofty.type.skyblockgeneric.levels.SkyBlockLevelCause;
+import net.swofty.type.skyblockgeneric.loadout.LoadoutManager;
 import net.swofty.type.skyblockgeneric.mission.MissionData;
+import net.swofty.type.skyblockgeneric.mission.MissionSet;
 import net.swofty.type.skyblockgeneric.mission.missions.MissionBreakLog;
 import net.swofty.type.skyblockgeneric.mission.missions.MissionCraftWorkbench;
+import net.swofty.type.skyblockgeneric.mission.missions.MissionCraftWoodenPickaxe;
+import net.swofty.type.skyblockgeneric.mission.missions.MissionTalkJerry;
+import net.swofty.type.skyblockgeneric.mission.missions.MissionUseTeleporter;
+import net.swofty.type.skyblockgeneric.region.RegionType;
+import net.swofty.type.skyblockgeneric.skill.SkillCategories;
+import net.swofty.type.skyblockgeneric.slayer.SlayerRegistry;
+import net.swofty.type.skyblockgeneric.structure.structures.IslandPortal;
+import net.swofty.type.skyblockgeneric.user.ProfileMode;
+import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import net.swofty.type.skyblockgeneric.user.island.SkyBlockIsland;
+import net.swofty.type.skyblockgeneric.utility.JerryInformation;
+import net.swofty.type.skyblockgeneric.utility.LaunchPads;
+import net.swofty.type.skyblockgeneric.utility.PlayerInventoryCrafting;
+import net.swofty.type.skyblockgeneric.wardrobe.WardrobeService;
+import net.swofty.type.skyblockgeneric.warps.TravelScrollIslands;
 import org.junit.jupiter.api.*;
 
+import java.io.IOException;
 import java.lang.reflect.Field;
 import java.lang.reflect.Proxy;
+import java.nio.file.Path;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
@@ -83,6 +140,7 @@ class ProfileCreationPersistenceTest {
             @Override public redis.clients.jedis.Jedis getResource() {
                 return new redis.clients.jedis.Jedis() {
                     @Override public String hget(String key, String name) { return null; }
+                    @Override public byte[] hget(byte[] key, byte[] name) { return null; }
                     @Override public void close() {}
                 };
             }
@@ -219,6 +277,9 @@ class ProfileCreationPersistenceTest {
         database.saveProfiles(profiles);
         var failTarget = new java.util.concurrent.atomic.AtomicReference<UUID>();
         var applied = new java.util.concurrent.atomic.AtomicReference<UUID>();
+        var saving = new java.util.concurrent.CountDownLatch(1);
+        var resume = new java.util.concurrent.CountDownLatch(1);
+        var saves = new java.util.concurrent.atomic.AtomicInteger();
         var service = net.swofty.type.generic.data.domain.PlayerDataService.class;
         var registered = service.getDeclaredField("registered");
         registered.setAccessible(true);
@@ -236,7 +297,13 @@ class ProfileCreationPersistenceTest {
                             net.swofty.type.generic.data.domain.PlayerDataService.store(SkyBlockDomain.KEY, player.getUuid(), handler);
                             break;
                         }
-                        case "save": SkyBlockDataHandler.getUser(player).saveToApi(); break;
+                        case "save": {
+                            saves.incrementAndGet();
+                            saving.countDown();
+                            if (!resume.await(10, java.util.concurrent.TimeUnit.SECONDS)) throw new IllegalStateException("Save timed out");
+                            SkyBlockDataHandler.getUser(player).saveToApi();
+                            break;
+                        }
                         case "unload": net.swofty.type.generic.data.domain.PlayerDataService.evict(SkyBlockDomain.KEY, player.getUuid()); break;
                         case "applyToPlayer": applied.set(SkyBlockDataHandler.getUser(player).getCurrentProfileId()); break;
                     }
@@ -245,19 +312,104 @@ class ProfileCreationPersistenceTest {
         domains.add(0, domain);
         try {
             domain.load(player.getUuid());
-            assertEquals(ProfileSwitcher.Result.SWITCHED, ProfileSwitcher.switchTo(player, second).get(10, java.util.concurrent.TimeUnit.SECONDS));
+            var switching = ProfileSwitcher.switchTo(player, second);
+            assertTrue(saving.await(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(ProfileSwitcher.Result.REFUSED, ProfileSwitcher.switchTo(player, second).get(2, java.util.concurrent.TimeUnit.SECONDS));
+            var next = switching.thenCompose(result -> {
+                assertEquals(ProfileSwitcher.Result.SWITCHED, result);
+                assertEquals(1, saves.get());
+                assertEquals(second, applied.get());
+                assertEquals(second, database.getProfiles().getCurrentlySelected());
+                assertEquals(456.0, SkyBlockDataHandler.getUser(player).get(SkyBlockDataHandler.Data.COINS).getValue());
+                failTarget.set(first);
+                return ProfileSwitcher.switchTo(player, first);
+            });
+            resume.countDown();
+            assertEquals(ProfileSwitcher.Result.FAILED, next.get(10, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(2, saves.get());
+            assertEquals(ProfileSwitcher.Result.REFUSED, ProfileSwitcher.switchTo(player, second).get(2, java.util.concurrent.TimeUnit.SECONDS));
+            assertEquals(2, saves.get());
             assertEquals(second, applied.get());
             assertEquals(second, database.getProfiles().getCurrentlySelected());
             assertEquals(456.0, SkyBlockDataHandler.getUser(player).get(SkyBlockDataHandler.Data.COINS).getValue());
-            failTarget.set(first);
-            assertEquals(ProfileSwitcher.Result.FAILED, ProfileSwitcher.switchTo(player, first).get(10, java.util.concurrent.TimeUnit.SECONDS));
-            assertEquals(second, database.getProfiles().getCurrentlySelected());
             assertEquals(second, SkyBlockDataHandler.getUser(player).getCurrentProfileId());
-            assertEquals(second, applied.get());
             assertFalse(player.isDataTransitioning());
         } finally {
+            resume.countDown();
             domains.removeIf(candidate -> candidate == domain);
             net.swofty.type.generic.data.domain.PlayerDataService.evict(SkyBlockDomain.KEY, player.getUuid());
+            net.swofty.type.generic.HypixelConst.setTypeLoader(previousLoader);
+        }
+    }
+
+    @Test void gardenCommandRegistersBothAdvertisedLabels() {
+        var garden = new net.swofty.type.skyblockgeneric.commands.GardenCommand();
+        assertEquals("garden", garden.getName());
+        assertArrayEquals(new String[]{"gar"}, garden.getCommand().getAliases());
+    }
+
+    @Test void refreshingPersistentEffectsDoesNotStackStatisticsOrResetOtherBuffs() {
+        var previousLoader = net.swofty.type.generic.HypixelConst.getTypeLoader();
+        net.swofty.type.generic.HypixelConst.setTypeLoader((net.swofty.type.generic.HypixelTypeLoader) Proxy.newProxyInstance(
+                net.swofty.type.generic.HypixelTypeLoader.class.getClassLoader(),
+                new Class<?>[]{net.swofty.type.generic.HypixelTypeLoader.class},
+                (_, method, _) -> method.getName().equals("getType") ? net.swofty.commons.ServerType.SKYBLOCK_GARDEN : null));
+        var player = new CreationPlayer() {
+            private final SkyBlockDataHandler profile = SkyBlockDataHandler.initUserWithDefaultData(getUuid(), UUID.randomUUID());
+            @Override public SkyBlockDataHandler getSkyblockDataHandler() { return profile; }
+        };
+        try {
+            var data = player.getSkyblockDataHandler();
+            var stats = player.getStatistics();
+            var unrelated = net.swofty.type.skyblockgeneric.user.statistics.TemporaryStatistic.builder()
+                    .withStatistics(net.swofty.commons.skyblock.statistics.ItemStatistics.empty())
+                    .withDisplayName("Other").withExpirationInMs(60000).build();
+            stats.boostStatistic(unrelated);
+            long until = System.currentTimeMillis() + 60000;
+            data.get(SkyBlockDataHandler.Data.GOD_POTION_EXPIRATION_DATE).deserializeValue(Long.toString(until));
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            int potionCount = stats.getDisplayableActiveEffects().size();
+            assertTrue(potionCount > 1);
+            assertFalse(player.isAllowFlying());
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            assertEquals(potionCount, stats.getDisplayableActiveEffects().size());
+            player.setBoosterCookieExpirationDate(until);
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            assertTrue(player.isAllowFlying());
+            int bothCount = stats.getDisplayableActiveEffects().size();
+            assertTrue(bothCount > potionCount);
+            player.setBoosterCookieExpirationDate(until + 60000);
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            assertEquals(bothCount, stats.getDisplayableActiveEffects().size());
+            assertTrue(stats.getDisplayableActiveEffects().contains(unrelated));
+            assertEquals(0, player.getBits());
+            var speed = net.minestom.server.potion.PotionEffect.SPEED;
+            player.addEffect(new net.minestom.server.potion.Potion(speed, (byte) 6, 1200));
+            var independentSpeed = player.getEffect(speed);
+            long before = player.getBoosterCookieExpirationDate();
+            InteractableRegistry.getHandler("BOOSTER_COOKIE_INTERACT").onRightClick(player, null);
+            assertEquals(before + TimeUnit.DAYS.toMillis(4), player.getBoosterCookieExpirationDate());
+            assertEquals(4800, player.getBits());
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            assertEquals(4800, player.getBits());
+            assertEquals(bothCount, stats.getDisplayableActiveEffects().size());
+            assertSame(independentSpeed, player.getEffect(speed));
+            player.setBoosterCookieExpirationDate(1);
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            assertFalse(player.isAllowFlying());
+            assertEquals(potionCount, stats.getDisplayableActiveEffects().size());
+            data.get(SkyBlockDataHandler.Data.GOD_POTION_EXPIRATION_DATE).deserializeValue("1");
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            assertEquals(java.util.List.of(unrelated), stats.getDisplayableActiveEffects());
+            assertSame(independentSpeed, player.getEffect(speed));
+            assertEquals(1, player.getActiveEffects().size());
+            player.setAllowFlying(true);
+            player.setBoosterCookieExpirationDate(until);
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            player.setBoosterCookieExpirationDate(1);
+            InteractableRegistry.reapplyPersistentBuffs(player);
+            assertTrue(player.isAllowFlying());
+        } finally {
             net.swofty.type.generic.HypixelConst.setTypeLoader(previousLoader);
         }
     }
@@ -408,6 +560,21 @@ class ProfileCreationPersistenceTest {
             assertFalse(player.getActiveEffects().isEmpty());
             assertFalse(player.getStatistics().getDisplayableActiveEffects().isEmpty());
             assertEquals(4800, player.getBits());
+            var wardrobe = player.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.WARDROBE, DatapointWardrobe.class).getValue();
+            var helmet = new SkyBlockItem(ItemType.WISE_DRAGON_HELMET);
+            var necklace = new SkyBlockItem(ItemType.ENDER_NECKLACE);
+            String helmetId = UUID.randomUUID().toString();
+            String necklaceId = UUID.randomUUID().toString();
+            ((ItemAttributeUniqueTrackedID) helmet.getAttribute("unique-tracked-id")).setValue(helmetId);
+            ((ItemAttributeUniqueTrackedID) necklace.getAttribute("unique-tracked-id")).setValue(necklaceId);
+            wardrobe.getSets()[0].setPieces(new SkyBlockItem[]{helmet, new SkyBlockItem(ItemType.WISE_DRAGON_CHESTPLATE),
+                    new SkyBlockItem(ItemType.WISE_DRAGON_LEGGINGS), new SkyBlockItem(ItemType.WISE_DRAGON_BOOTS)});
+            var loadouts = LoadoutManager.data(player);
+            loadouts.getEquipmentSets()[0].getPieces()[0] = necklace;
+            loadouts.getLoadouts()[0].setArmorSet(0);
+            loadouts.getLoadouts()[0].getEquipmentSlots()[0] = 0;
+            assertTrue(LoadoutManager.equip(player, 0));
+            assertEquals(60, ArmorSetEffectDispatcher.modifyManaCost(player, 90));
             var firstPet = new net.swofty.type.skyblockgeneric.item.SkyBlockItem(net.swofty.commons.skyblock.item.ItemType.BEE_PET);
             player.getPetData().addPet(firstPet);
             player.getPetData().setEnabled(firstPet, true);
@@ -434,6 +601,13 @@ class ProfileCreationPersistenceTest {
             assertTrue(player.getInventory().getItemStack(0).isAir());
             assertTrue(player.getActiveEffects().isEmpty());
             assertTrue(player.getStatistics().getDisplayableActiveEffects().isEmpty());
+            assertTrue(player.getHelmet().isAir());
+            assertTrue(LoadoutManager.currentEquipment(player, 0).isAir());
+            assertEquals(-1, LoadoutManager.data(player).getEquipped());
+            assertEquals(-1, LoadoutManager.data(player).getEquippedEquipmentSets()[0]);
+            assertEquals(-1, player.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.WARDROBE,
+                    DatapointWardrobe.class).getValue().getEquippedSlot());
+            assertEquals(90, ArmorSetEffectDispatcher.modifyManaCost(player, 90));
             assertEquals(0, player.getBits());
             assertFalse(player.isBoosterCookieActive());
             assertFalse(player.isAllowFlying());
@@ -463,6 +637,22 @@ class ProfileCreationPersistenceTest {
             assertTrue(player.isBoosterCookieActive());
             assertFalse(player.getActiveEffects().isEmpty());
             assertFalse(player.isDataTransitioning());
+            var restoredWardrobe = player.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.WARDROBE,
+                    DatapointWardrobe.class).getValue();
+            var restoredLoadouts = LoadoutManager.data(player);
+            assertEquals(0, restoredWardrobe.getEquippedSlot());
+            assertEquals(0, restoredLoadouts.getEquipped());
+            assertEquals(0, restoredLoadouts.getLoadouts()[0].getArmorSet());
+            assertEquals(0, restoredLoadouts.getLoadouts()[0].getEquipmentSlots()[0]);
+            assertEquals(0, restoredLoadouts.getEquippedEquipmentSets()[0]);
+            assertEquals(helmetId, LoadoutManager.currentArmor(player, 0).getAttributeHandler().getUniqueTrackedID());
+            assertEquals(necklaceId, LoadoutManager.currentEquipment(player, 0).getAttributeHandler().getUniqueTrackedID());
+            assertTrue(restoredWardrobe.getSets()[0].isEmpty());
+            assertNull(restoredLoadouts.getEquipmentSets()[0].getPieces()[0]);
+            assertEquals(60, ArmorSetEffectDispatcher.modifyManaCost(player, 90));
+            assertTrue(WardrobeService.setEquippedSlot(player, -1));
+            assertEquals(helmetId, restoredWardrobe.getSets()[0].getPieces()[0].getAttributeHandler().getUniqueTrackedID());
+            assertEquals(90, ArmorSetEffectDispatcher.modifyManaCost(player, 90));
             assertEquals(1, player.getPetData().getPetsMap().size());
             assertEquals(firstPetId, player.getPetData().getEnabledPet().getAttributeHandler().getUniqueTrackedID());
             assertTrue(player.getMissionData().hasCompleted("talk_to_blacksmith"));
@@ -523,20 +713,205 @@ class ProfileCreationPersistenceTest {
         }
     }
 
+    private static void loadRecipes() throws IOException {
+        for (var file : YamlFileUtils.getYamlFiles(Path.of("configuration/skyblock/items").toFile())) {
+            @SuppressWarnings("unchecked") var entries = (List<Map<String, Object>>) YamlFileUtils.loadYaml(file).get("items");
+            for (var entry : entries) ItemConfigParser.parseItem(entry).register();
+        }
+        ShapedRecipe.CACHED_RECIPES.clear();
+        ShapelessRecipe.CACHED_RECIPES.clear();
+        SkyBlockGenericLoader.initializeItemRecipes();
+        SlayerRegistry.loadAll();
+    }
+
+    @Test void classicStartReachesTheFarmingIslandsAndRestoresTheCraftedArmor() throws Exception {
+        var previousLoader = HypixelConst.getTypeLoader();
+        var player = new CreationPlayer() {
+            ServerType server = ServerType.SKYBLOCK_ISLAND;
+
+            void enterPortal() {
+                var portal = new Pos(6.5, 100, 43.5);
+                var world = MinecraftServer.getInstanceManager().createInstanceContainer();
+                try {
+                    world.loadChunk(portal).join();
+                    new IslandPortal(0, 6, 100, 43).setBlocks(world);
+                    instance = world;
+                    position = portal.sub(0, 0, 0.6);
+                    MinecraftServer.getGlobalEventHandler().call(new PlayerMoveEvent(this, portal, true));
+                } finally {
+                    instance = null;
+                    ActionPlayerTravel.delay.remove(getUuid());
+                    MinecraftServer.getInstanceManager().unregisterInstance(world);
+                }
+            }
+
+            @Override public void sendTo(ServerType type) { server = type; }
+            @Override public PlayerSkin getSkin() { return new PlayerSkin("", ""); }
+            @Override public boolean isOnline() { return true; }
+        };
+        var domain = new SkyBlockDomain();
+        PlayerDataService.store(AccountDomain.KEY, player.getUuid(), HypixelDataHandler.initUserWithDefaultData(player.getUuid()));
+        HypixelConst.setTypeLoader((HypixelTypeLoader) Proxy.newProxyInstance(HypixelTypeLoader.class.getClassLoader(),
+                new Class<?>[]{HypixelTypeLoader.class}, (_, method, _) -> method.getName().equals("getType") ? player.server : null));
+        try {
+            loadRecipes();
+            for (var type : MissionSet.GETTING_STARTED.getMissions()) {
+                MissionData.registerMission(type);
+                HypixelEventHandler.registerEventMethods(type.getDeclaredConstructor().newInstance());
+            }
+            SkyBlockLevelCause.initializeCauses();
+            HypixelEventHandler.registerEventMethods(new ActionCollectionAdd());
+            HypixelEventHandler.registerEventMethods(new ActionSkillMiningHandler());
+            HypixelEventHandler.registerEventMethods(new ActionPlayerClickedJerryNPC());
+            HypixelEventHandler.registerEventMethods(new ActionPlayerTravel());
+            HypixelEventHandler.registerEventMethods(new ActionInventoryPreClick());
+            var events = MinecraftServer.getGlobalEventHandler();
+            HypixelEventHandler.register(events);
+            domain.load(player.getUuid());
+            domain.attach(player);
+            domain.applyToPlayer(player);
+            player.setReadyForEvents();
+            var profileId = player.getSkyblockDataHandler().getCurrentProfileId();
+            assertEquals(ProfileMode.CLASSIC, player.getProfileMode());
+
+            assertTrue(player.getMissionData().isCurrentlyActive(MissionBreakLog.class));
+            for (int i = 0; i < 3; i++) collect(player, Material.OAK_LOG);
+            assertEquals(3, player.getCollection().get(ItemType.OAK_LOG));
+            assertTrue(player.getMissionData().isCurrentlyActive(MissionCraftWorkbench.class));
+            var inventory = player.getInventory();
+            assertEquals(3, player.countItem(ItemType.OAK_LOG));
+            inventory.setItemStack(37, takeIngredient(player, ItemType.OAK_LOG, 3));
+            PlayerInventoryCrafting.craft(player, new Click.LeftShift(36));
+            assertEquals(12, player.countItem(ItemType.OAK_PLANKS));
+            for (int slot = 37; slot <= 40; slot++) inventory.setItemStack(slot, takeIngredient(player, ItemType.OAK_PLANKS, 1));
+            PlayerInventoryCrafting.craft(player, new Click.LeftShift(36));
+            assertEquals(1, player.countItem(ItemType.CRAFTING_TABLE));
+            assertTrue(player.getMissionData().isCurrentlyActive(MissionCraftWoodenPickaxe.class));
+            inventory.setItemStack(37, takeIngredient(player, ItemType.OAK_PLANKS, 1));
+            inventory.setItemStack(39, takeIngredient(player, ItemType.OAK_PLANKS, 1));
+            PlayerInventoryCrafting.craft(player, new Click.LeftShift(36));
+            assertEquals(4, player.countItem(ItemType.STICK));
+            var bench = player.openView(new GUICrafting());
+            for (int slot : List.of(10, 11, 12)) bench.inventory().setItemStack(slot, takeIngredient(player, ItemType.OAK_PLANKS, 1));
+            for (int slot : List.of(20, 29)) bench.inventory().setItemStack(slot, takeIngredient(player, ItemType.STICK, 1));
+            events.call(new InventoryPreClickEvent(bench.inventory(), player, new Click.Left(23)));
+            assertEquals(Material.WOODEN_PICKAXE, inventory.getCursorItem().material());
+            inventory.setCursorItem(ItemStack.AIR);
+            assertTrue(player.getMissionData().isCurrentlyActive(MissionTalkJerry.class));
+            ViewNavigator.remove(player);
+
+            var jerry = new Entity(EntityType.VILLAGER);
+            player.getSkyBlockIsland().setJerryInformation(new JerryInformation(jerry, Pos.ZERO, null));
+            events.call(new PlayerEntityInteractEvent(player, new Entity(EntityType.VILLAGER), PlayerHand.MAIN, Pos.ZERO));
+            for (int tick = 0; tick < 65; tick++) MinecraftServer.getSchedulerManager().processTick();
+            assertTrue(player.getMissionData().isCurrentlyActive(MissionTalkJerry.class), "Only Jerry should start his dialogue");
+            events.call(new PlayerEntityInteractEvent(player, jerry, PlayerHand.MAIN, Pos.ZERO));
+            for (int tick = 0; tick < 65; tick++) MinecraftServer.getSchedulerManager().processTick();
+            assertTrue(player.getMissionData().isCurrentlyActive(MissionUseTeleporter.class));
+
+            player.enterPortal();
+            assertEquals(ServerType.SKYBLOCK_HUB, player.server);
+            reloadProfile(domain, player);
+            var arrival = new PlayerRegionChangeEvent(player, null, RegionType.VILLAGE);
+            HypixelEventHandler.callCustomEvent(arrival);
+            HypixelEventHandler.callCustomEvent(arrival);
+            assertTrue(MissionSet.GETTING_STARTED.hasCompleted(player));
+            assertEquals(1000, player.getCoins());
+
+            assertFalse(LaunchPads.VILLAGE_TO_FARMING.getShouldAllow().apply(player));
+            assertFalse(TravelScrollIslands.THE_FARMING_ISLANDS.isWarpUnlocked(player));
+            for (int i = 0; i < 249; i++) collect(player, Material.WHEAT);
+            assertEquals(249, player.getCollection().get(ItemType.WHEAT));
+            var armor = List.of(ItemType.FARM_SUIT_HELMET, ItemType.FARM_SUIT_CHESTPLATE,
+                    ItemType.FARM_SUIT_LEGGINGS, ItemType.FARM_SUIT_BOOTS);
+            for (var part : armor) assertFalse(SkyBlockRecipe.getFromType(part).getFirst().getCanCraft().apply(player).allowed());
+            collect(player, Material.WHEAT);
+            assertEquals(250, player.getCollection().get(ItemType.WHEAT));
+            assertEquals(250, player.countItem(ItemType.WHEAT));
+            player.setHelmet(craftFarmSuit(player, ItemType.FARM_SUIT_HELMET, 10, 11, 12, 19, 21));
+            player.setChestplate(craftFarmSuit(player, ItemType.FARM_SUIT_CHESTPLATE, 10, 12, 19, 20, 21, 28, 29, 30));
+            player.setLeggings(craftFarmSuit(player, ItemType.FARM_SUIT_LEGGINGS, 10, 11, 12, 19, 21, 28, 30));
+            player.setBoots(craftFarmSuit(player, ItemType.FARM_SUIT_BOOTS, 10, 12, 19, 21));
+            assertEquals(58, player.countItem(ItemType.WHEAT));
+
+            assertTrue(player.getSkills().getCurrentLevel(SkillCategories.FARMING) >= 1);
+            assertTrue(LaunchPads.VILLAGE_TO_FARMING.getShouldAllow().apply(player));
+            assertTrue(TravelScrollIslands.THE_FARMING_ISLANDS.ensureCanAccess(player));
+            LaunchPads.VILLAGE_TO_FARMING.getAfterFinished().accept(player);
+            assertEquals(ServerType.SKYBLOCK_THE_FARMING_ISLANDS, player.server);
+            reloadProfile(domain, player);
+            assertTrue(TravelScrollIslands.THE_FARMING_ISLANDS.isWarpUnlocked(player));
+            LaunchPads.FARMING_TO_VILLAGE.getAfterFinished().accept(player);
+            assertEquals(ServerType.SKYBLOCK_HUB, player.server);
+            reloadProfile(domain, player);
+            assertTrue(TravelScrollIslands.THE_FARMING_ISLANDS.isWarpUnlocked(player));
+            assertTrue(player.getSkills().getCurrentLevel(SkillCategories.FARMING) >= 1);
+            assertEquals(profileId, player.getSkyblockDataHandler().getCurrentProfileId());
+            assertEquals(58, player.countItem(ItemType.WHEAT));
+            assertEquals(3, player.countItem(ItemType.OAK_PLANKS));
+            assertEquals(2, player.countItem(ItemType.STICK));
+            assertEquals(1, player.countItem(ItemType.CRAFTING_TABLE));
+            assertEquals(250, player.getCollection().get(ItemType.WHEAT));
+            assertEquals(3, player.getCollection().get(ItemType.OAK_LOG));
+            assertTrue(MissionSet.GETTING_STARTED.hasCompleted(player));
+            assertEquals(1000, player.getCoins());
+            assertEquals(armor, List.of(player.getHelmet(), player.getChestplate(), player.getLeggings(), player.getBoots())
+                    .stream().map(stack -> new SkyBlockItem(stack).getAttributeHandler().getPotentialType()).toList());
+        } finally {
+            domain.cleanup(player);
+            domain.unload(player.getUuid());
+            if (player.getSkyBlockIsland() != null) {
+                SkyBlockIsland.discard(player.getSkyBlockIsland().getIslandID());
+                player.getSkyBlockIsland().runVacantCheck();
+            }
+            PlayerDataService.evict(AccountDomain.KEY, player.getUuid());
+            HypixelConst.setTypeLoader(previousLoader);
+        }
+    }
+
+    private static void collect(SkyBlockPlayer player, Material material) {
+        var drop = new SkyBlockItem(material);
+        HypixelEventHandler.callCustomEvent(new CustomBlockBreakEvent(player, material, Pos.ZERO, List.of(drop), false));
+        player.addAndUpdateItem(drop);
+    }
+
+    private static ItemStack takeIngredient(SkyBlockPlayer player, ItemType type, int amount) {
+        var items = player.takeItem(type, amount);
+        assertNotNull(items, type.name());
+        assertEquals(amount, items.stream().mapToInt(SkyBlockItem::getAmount).sum());
+        return items.getFirst().getItemStack().withAmount(amount);
+    }
+
+    private static void reloadProfile(SkyBlockDomain domain, SkyBlockPlayer player) {
+        domain.save(player);
+        domain.cleanup(player);
+        domain.unload(player.getUuid());
+        player.getInventory().clear();
+        assertTrue(player.getHelmet().isAir());
+        domain.load(player.getUuid());
+        domain.attach(player);
+        domain.applyToPlayer(player);
+    }
+
+    private static ItemStack craftFarmSuit(SkyBlockPlayer player, ItemType part, int... slots) {
+        var bench = player.openView(new GUICrafting());
+        for (int slot : slots) bench.inventory().setItemStack(slot, takeIngredient(player, ItemType.WHEAT, 8));
+        MinecraftServer.getGlobalEventHandler().call(new InventoryPreClickEvent(bench.inventory(), player, new Click.Left(23)));
+        var output = player.getInventory().getCursorItem();
+        assertEquals(part, new SkyBlockItem(output).getAttributeHandler().getPotentialType());
+        for (int slot : slots) assertTrue(bench.inventory().getItemStack(slot).isAir());
+        player.getInventory().setCursorItem(ItemStack.AIR);
+        ViewNavigator.remove(player);
+        return output;
+    }
+
     @Test void recipeCategoryRendersUnlockedRecipesFromTheSelectedProfile() throws Exception {
         var previousLoader = net.swofty.type.generic.HypixelConst.getTypeLoader();
         net.swofty.type.generic.HypixelConst.setTypeLoader((net.swofty.type.generic.HypixelTypeLoader) Proxy.newProxyInstance(
                 net.swofty.type.generic.HypixelTypeLoader.class.getClassLoader(),
                 new Class<?>[]{net.swofty.type.generic.HypixelTypeLoader.class},
                 (_, method, _) -> method.getName().equals("getType") ? net.swofty.commons.ServerType.SKYBLOCK_HUB : null));
-        for (var file : net.swofty.commons.YamlFileUtils.getYamlFiles(java.nio.file.Path.of("configuration/skyblock/items").toFile())) {
-            @SuppressWarnings("unchecked") var entries = (java.util.List<Map<String, Object>>) net.swofty.commons.YamlFileUtils.loadYaml(file).get("items");
-            for (var entry : entries) net.swofty.type.skyblockgeneric.item.ItemConfigParser.parseItem(entry).register();
-        }
-        net.swofty.type.skyblockgeneric.item.crafting.ShapedRecipe.CACHED_RECIPES.clear();
-        net.swofty.type.skyblockgeneric.item.crafting.ShapelessRecipe.CACHED_RECIPES.clear();
-        net.swofty.type.skyblockgeneric.SkyBlockGenericLoader.initializeItemRecipes();
-        net.swofty.type.skyblockgeneric.slayer.SlayerRegistry.loadAll();
+        loadRecipes();
         var player = new CreationPlayer() {
             private final net.swofty.type.generic.data.HypixelDataHandler account =
                     net.swofty.type.generic.data.HypixelDataHandler.initUserWithDefaultData(getUuid());

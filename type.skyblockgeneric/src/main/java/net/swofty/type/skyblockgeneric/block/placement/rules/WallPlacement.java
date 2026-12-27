@@ -3,18 +3,17 @@ package net.swofty.type.skyblockgeneric.block.placement.rules;
 import net.minestom.server.coordinate.Point;
 import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.block.Block;
+import net.minestom.server.instance.block.BlockFace;
 import net.minestom.server.instance.block.rule.BlockPlacementRule;
+import net.swofty.type.generic.utility.BlockProps;
 import net.swofty.type.skyblockgeneric.block.placement.BlockUtils;
 import net.swofty.type.skyblockgeneric.block.placement.PlacementRule;
 import net.swofty.type.skyblockgeneric.block.placement.states.BlockState;
 import net.swofty.type.skyblockgeneric.block.placement.states.BlockStateManager;
 import net.swofty.type.skyblockgeneric.block.placement.states.FenceGateState;
 import net.swofty.type.skyblockgeneric.block.placement.states.WallState;
-import net.swofty.type.skyblockgeneric.block.placement.states.state.BooleanState;
 import net.swofty.type.skyblockgeneric.block.placement.states.state.Directional;
 import net.swofty.type.skyblockgeneric.block.placement.states.state.WallHeight;
-
-import java.util.stream.Stream;
 
 public class WallPlacement extends PlacementRule {
 
@@ -29,7 +28,7 @@ public class WallPlacement extends PlacementRule {
 
     @Override
     public boolean canUpdate(BlockState blockState, BlockPlacementRule.UpdateState updateState) {
-        return true;
+        return updateState.fromFace() != BlockFace.BOTTOM;
     }
 
     @Override
@@ -43,93 +42,51 @@ public class WallPlacement extends PlacementRule {
     }
 
     public void updateState(BlockState blockState, Instance instance, Point blockPosition) {
-        BlockUtils selfBlock = new BlockUtils(instance, blockPosition);
-        BlockUtils northBlock = selfBlock.north();
-        BlockUtils southBlock = selfBlock.south();
-        BlockUtils westBlock = selfBlock.west();
-        BlockUtils eastBlock = selfBlock.east();
-        BlockUtils upBlock = selfBlock.above();
-
-        BlockState northState = northBlock.getState();
-        BlockState southState = southBlock.getState();
-        BlockState westState = westBlock.getState();
-        BlockState eastState = eastBlock.getState();
-        BlockState upState = upBlock.getState();
-
-        boolean northConnect = shouldConnect(northState, isSolidBlock(northBlock.getBlock()), Directional.SOUTH);
-        boolean eastConnect = shouldConnect(eastState, isSolidBlock(eastBlock.getBlock()), Directional.WEST);
-        boolean southConnect = shouldConnect(southState, isSolidBlock(southBlock.getBlock()), Directional.NORTH);
-        boolean westConnect = shouldConnect(westState, isSolidBlock(westBlock.getBlock()), Directional.EAST);
-
-        blockState.set(Directional.SOUTH, getWallHeight(southConnect, Directional.SOUTH, selfBlock));
-        blockState.set(Directional.EAST, getWallHeight(eastConnect, Directional.EAST, selfBlock));
-        blockState.set(Directional.WEST, getWallHeight(westConnect, Directional.WEST, selfBlock));
-        blockState.set(Directional.NORTH, getWallHeight(northConnect, Directional.NORTH, selfBlock));
-
-        blockState.set(BooleanState.Waterlogged(false));
-
-        blockState.set(BooleanState.Of(Directional.UP, needUp(blockState, upState)));
+        WallState wall = (WallState) blockState;
+        BlockState above = BlockStateManager.get(instance.getBlock(blockPosition.relative(BlockFace.TOP)));
+        for (Directional direction : Directional.axis) {
+            Point position = blockPosition.relative(direction.getMinestomBlockFace());
+            Block neighbor = instance.isChunkLoaded(position) ? instance.getBlock(position) : Block.AIR;
+            Directional opposite = direction.getOpposite();
+            boolean solid = neighbor.collisionShape().isFaceFull(opposite.getMinestomBlockFace());
+            boolean connected = shouldConnect(BlockStateManager.get(neighbor), solid, opposite);
+            wall.setHeight(direction, getWallHeight(connected, direction, above));
+        }
+        wall.setPost(needUp(wall, above));
     }
 
     public WallHeight getWallHeight(boolean connected, Directional directional, BlockUtils selfBlock) {
-        if (connected) {
-            BlockUtils upBlock = selfBlock.above();
-            if (upBlock.getBlock().solid() && !isWall(upBlock.getState()))
-                return WallHeight.TALL;
-            else if (isWall(upBlock.getState())) {
-                BlockState upState = upBlock.getState();
-                if (upState.get(directional, WallHeight.class) != WallHeight.NONE)
-                    return WallHeight.TALL;
-                else
-                    return WallHeight.LOW;
-            } else
-                return WallHeight.LOW;
-        } else
-            return WallHeight.NONE;
+        return getWallHeight(connected, directional, selfBlock.above().getState());
     }
 
-    public boolean shouldConnect(BlockState state, boolean sideColid, Directional directional) {
+    private WallHeight getWallHeight(boolean connected, Directional direction, BlockState above) {
+        if (!connected) return WallHeight.NONE;
+        boolean covered = above instanceof WallState wall ? wall.getHeight(direction) != WallHeight.NONE
+                : above.block().collisionShape().isFaceFull(BlockFace.BOTTOM);
+        return covered ? WallHeight.TALL : WallHeight.LOW;
+    }
+
+    public boolean shouldConnect(BlockState state, boolean sideSolid, Directional direction) {
+        if (state instanceof FenceGateState gate) return gate.isParallel(state, direction);
+        if (isWall(state)) return true;
         Block block = state.block();
-        boolean flag = isFenceGate(block) && ((FenceGateState) BlockStateManager.get(block)).isParallel(state, directional);
-        return isWall(state) || !cannotAttach(block) && sideColid || isPane(block) || flag;
+        return isPane(block) || sideSolid && !cannotAttach(block);
     }
 
     public boolean needUp(BlockState state, BlockState upState) {
-        if (isWall(upState) && upState.get(BooleanState.Of("up"))) {
-            return true;
-        } else {
-
-            long connected = Stream.of(Directional.axis)
-                    .map(directional -> state.get(directional, WallHeight.class))
-                    .filter(wallHeight -> wallHeight != WallHeight.NONE)
-                    .count();
-
-            if (connected == 0 || connected == 1 || connected == 3) {
-                return true;
-            } else if (connected == 2 || connected == 4) {
-                if (connected == 2) {
-                    boolean east = state.get(Directional.EAST, WallHeight.class) != WallHeight.NONE;
-                    boolean west = state.get(Directional.WEST, WallHeight.class) != WallHeight.NONE;
-                    boolean north = state.get(Directional.NORTH, WallHeight.class) != WallHeight.NONE;
-                    boolean south = state.get(Directional.SOUTH, WallHeight.class) != WallHeight.NONE;
-
-                    return !(east == west) || !(north == south);
-                } else {
-                    if (isWall(upState)) {
-                        return upState.get(BooleanState.Of("up"));
-                    } else {
-                        return isSolidBlock(upState.block());
-                    }
-                }
-            } else {
-                return true;
-            }
-        }
+        if (upState instanceof WallState above && above.hasPost()) return true;
+        WallState wall = (WallState) state;
+        boolean east = wall.getHeight(Directional.EAST) != WallHeight.NONE;
+        boolean west = wall.getHeight(Directional.WEST) != WallHeight.NONE;
+        boolean north = wall.getHeight(Directional.NORTH) != WallHeight.NONE;
+        boolean south = wall.getHeight(Directional.SOUTH) != WallHeight.NONE;
+        if (east != west || north != south || !east && !north) return true;
+        return east && north && !(upState instanceof WallState) && isSolidBlock(upState.block());
     }
 
     public boolean cannotAttach(Block blockIn) {
-        return blockIn.name().contains("leaves") || blockIn == Block.BARRIER || blockIn == Block.CARVED_PUMPKIN || blockIn == Block.JACK_O_LANTERN
-                || blockIn == Block.MELON || blockIn == Block.PUMPKIN || blockIn.name().contains("shulker_block");
+        return BlockProps.isLeaves(blockIn.defaultState()) || blockIn == Block.BARRIER || blockIn == Block.CARVED_PUMPKIN || blockIn == Block.JACK_O_LANTERN
+                || blockIn == Block.MELON || blockIn == Block.PUMPKIN || blockIn.name().contains("shulker_box");
     }
 
     public boolean isSolidBlock(Block block) {
@@ -137,7 +94,7 @@ public class WallPlacement extends PlacementRule {
     }
 
     public boolean isFenceGate(Block block) {
-        return block.name().contains("fence_gate");
+        return BlockProps.isFenceGate(block.defaultState());
     }
 
     public boolean isWall(BlockState state) {
@@ -145,6 +102,6 @@ public class WallPlacement extends PlacementRule {
     }
 
     public boolean isPane(Block block) {
-        return block.name().contains("pane") || block == Block.IRON_BARS;
+        return block.name().contains("pane") || block.compare(Block.IRON_BARS, Block.Comparator.ID);
     }
 }

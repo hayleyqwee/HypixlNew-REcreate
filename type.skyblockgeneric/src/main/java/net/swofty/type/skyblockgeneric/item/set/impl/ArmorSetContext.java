@@ -2,6 +2,7 @@ package net.swofty.type.skyblockgeneric.item.set.impl;
 
 import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
+import net.swofty.type.skyblockgeneric.item.components.ItemRequirementsComponent;
 import net.swofty.type.skyblockgeneric.item.set.ArmorSetRegistry;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import org.jetbrains.annotations.Nullable;
@@ -28,11 +29,16 @@ public record ArmorSetContext(
     public static Set<ItemType> getWornItems(SkyBlockPlayer player) {
         Set<ItemType> wornItems = EnumSet.noneOf(ItemType.class);
         for (SkyBlockItem item : player.getArmor()) {
-            if (item == null) continue;
-            ItemType itemType = item.getAttributeHandler().getPotentialType();
+            ItemType itemType = getUsableItemType(player, item);
             if (itemType != null) wornItems.add(itemType);
         }
         return wornItems;
+    }
+
+    public static @Nullable ItemType getUsableItemType(SkyBlockPlayer player, @Nullable SkyBlockItem item) {
+        if (item == null || (item.hasComponent(ItemRequirementsComponent.class)
+                && !item.getComponent(ItemRequirementsComponent.class).canUse(player))) return null;
+        return item.getAttributeHandler().getPotentialType();
     }
 
     public static ArmorSetContext preview(ArmorSetRegistry registry, Set<ItemType> wornItems) {

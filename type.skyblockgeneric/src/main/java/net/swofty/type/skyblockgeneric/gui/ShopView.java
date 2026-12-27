@@ -296,6 +296,8 @@ public abstract class ShopView extends StatefulPaginatedView<ShopView.ShopItem, 
 
     @Override
     public boolean onBottomClick(ClickContext<State> click, ViewContext ctx) {
+        if (click.click() instanceof Click.Drag || click.click() instanceof Click.HotbarSwap
+                || click.click() instanceof Click.Double) return false;
         SkyBlockPlayer player = (SkyBlockPlayer) ctx.player();
 
         ItemStack stack = player.getInventory().getItemStack(click.slot());

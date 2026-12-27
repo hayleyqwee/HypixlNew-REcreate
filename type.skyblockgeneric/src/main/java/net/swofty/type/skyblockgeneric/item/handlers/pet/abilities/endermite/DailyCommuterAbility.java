@@ -12,8 +12,7 @@ import java.util.List;
 
 import static net.swofty.commons.StringUtility.decimalify;
 
-@PetAbilityRegistration(pet = PetHandler.ENDERMITE, minimumRarity = Rarity.RARE,
-        implemented = false, notImplementedReason = "Transmission Abilities contains what?")
+@PetAbilityRegistration(pet = PetHandler.ENDERMITE, minimumRarity = Rarity.RARE)
 public final class DailyCommuterAbility implements PetAbility {
     private static final RarityValue<Double> PER_LEVEL =
             new RarityValue<>(0.0, 0.0, 0.3, 0.4, 0.4, 0.4, 0.0);
@@ -35,6 +34,12 @@ public final class DailyCommuterAbility implements PetAbility {
 
     @PetEventHandler
     public void onManaCost(PetEvent.ManaCost event) {
+        if (event.ability() == null || !event.ability().getId().contains("TRANSMISSION")) return;
 
+        Rarity rarity = event.pet().getAttributeHandler().getRarity();
+        int level = event.pet().getAttributeHandler().getPetData().getAsLevel(rarity);
+        double reduction = PER_LEVEL.getForRarity(rarity) * level;
+
+        event.cost(event.cost() * (1 - reduction / 100));
     }
 }

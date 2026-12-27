@@ -39,7 +39,7 @@ items:
         value: 2.0
   - id: COAL_BLOCK
     material: coal_block
-    name: "Coal Block"
+    name: "Block of Coal"
     rarity: COMMON
     components:
       - id: PLACEABLE
@@ -94,7 +94,7 @@ items:
         value: 10.0
   - id: DIAMOND_BLOCK
     material: diamond_block
-    name: "Diamond Block"
+    name: "Block of Diamond"
     rarity: COMMON
     components:
       - id: PLACEABLE
@@ -146,7 +146,7 @@ items:
         value: 8.0
   - id: EMERALD_BLOCK
     material: emerald_block
-    name: "Emerald Block"
+    name: "Block of Emerald"
     rarity: COMMON
     components:
       - id: PLACEABLE
@@ -240,7 +240,7 @@ items:
         alchemy_xp: 5
   - id: GOLD_BLOCK
     material: gold_block
-    name: "Gold Block"
+    name: "Block of Gold"
     rarity: COMMON
     components:
       - id: PLACEABLE
@@ -334,7 +334,7 @@ items:
         value: 0.5
   - id: IRON_BLOCK
     material: iron_block
-    name: "Iron Block"
+    name: "Block of Iron"
     rarity: COMMON
     components:
       - id: PLACEABLE
@@ -524,7 +524,7 @@ items:
               amount: 1
   - id: QUARTZ
     material: quartz
-    name: "Quartz"
+    name: "Nether Quartz"
     rarity: COMMON
     components:
       - id: SELLABLE
@@ -564,7 +564,7 @@ items:
         mining_value: 3.0
   - id: REDSTONE
     material: redstone
-    name: "Redstone"
+    name: "Redstone Dust"
     rarity: COMMON
     components:
       - id: SELLABLE
@@ -601,7 +601,7 @@ items:
         value: 6.0
   - id: REDSTONE_BLOCK
     material: redstone_block
-    name: "Redstone Block"
+    name: "Block of Redstone"
     rarity: COMMON
     components:
       - id: PLACEABLE

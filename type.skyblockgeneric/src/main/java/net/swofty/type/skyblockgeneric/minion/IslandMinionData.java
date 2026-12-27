@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 import net.minestom.server.coordinate.Pos;
+import net.minestom.server.instance.Instance;
 import net.minestom.server.instance.SharedInstance;
 import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.commons.skyblock.item.UnderstandableSkyBlockItem;
@@ -47,6 +48,12 @@ public class IslandMinionData {
         minion.spawnMinion(getIsland().getSharedInstance().join());
     }
 
+    public synchronized boolean pickUp(IslandMinion minion) {
+        if (!minions.remove(minion)) return false;
+        minion.removeMinion();
+        return true;
+    }
+
     @Getter
     @Setter
     @AllArgsConstructor
@@ -75,11 +82,14 @@ public class IslandMinionData {
 
         public boolean addItem(SkyBlockItem item) {
             int slots = minion.asSkyBlockMinion().getTiers().get(getTier() - 1).getSlots();
-            // Calculate the total number of items in minion as if they were in stacks of 64.
-            int totalItemsInStacks = itemsInMinion.stream().mapToInt(ItemQuantifiable::getAmount).sum();
+            int occupiedSlots = getOccupiedSlots();
+            int stackSize = item.getMaterial().maxStackSize();
+            int previousAmount = itemsInMinion.stream().filter(entry -> entry.matchesType(item))
+                    .mapToInt(ItemQuantifiable::getAmount).sum();
+            int previousSlots = Math.ceilDiv(previousAmount, stackSize);
+            int updatedSlots = Math.ceilDiv(previousAmount + item.getAmount(), stackSize);
 
-            // Check if adding the new item would exceed the total slot capacity (slots * 64).
-            if ((totalItemsInStacks + item.getAmount()) > (slots * 64)) {
+            if (occupiedSlots - previousSlots + updatedSlots > slots) {
                 return false; // Do not add the item if it exceeds capacity.
             }
 
@@ -105,6 +115,11 @@ public class IslandMinionData {
             return true;
         }
 
+        public int getOccupiedSlots() {
+            return itemsInMinion.stream().mapToInt(entry ->
+                    Math.ceilDiv(entry.getAmount(), entry.getItem().getMaterial().maxStackSize())).sum();
+        }
+
         public SkyBlockItem asSkyBlockItem() {
             SkyBlockItem toReturn = new SkyBlockItem(getMinion().getItemType());
             toReturn.getAttributeHandler().setMinionData(new ItemAttributeMinionData.MinionData(
@@ -115,14 +130,12 @@ public class IslandMinionData {
             return toReturn;
         }
 
-        public int getSpeedPercentage() {//Handle percentage speed increase from both fuels and minion upgrades
-            int percentageSpeedIncrease = 0;
+        public boolean produceOffline(Instance instance, long lastSaved, long now) {
+            return MinionOfflineProduction.apply(this, instance, lastSaved, now);
+        }
 
-            //Handle Mithril Infusion
-            if (isMithrilInfusion())
-                percentageSpeedIncrease += 10;
-
-            //Handle Minion Fuel
+        public int getSpeedPercentage() {
+            int percentageSpeedIncrease = getBaseSpeedPercentage();
             MinionFuelExtension fuelExtension = (MinionFuelExtension)
                     extensionData.getOfType(MinionFuelExtension.class);
             ItemType minionFuel = fuelExtension.getItemTypePassedIn();
@@ -131,7 +144,11 @@ public class IslandMinionData {
                 percentageSpeedIncrease += (int) new SkyBlockItem(minionFuel).getComponent(MinionFuelComponent.class).getFuelPercentage();
             }
 
-            //Handle speed increases from minion upgrades
+            return percentageSpeedIncrease;
+        }
+
+        int getBaseSpeedPercentage() {
+            int percentageSpeedIncrease = isMithrilInfusion() ? 10 : 0;
             for (SkyBlockItem item : extensionData.getMinionUpgrades()) {
                 if (item != null && item.hasComponent(MinionUpgradeComponent.class)) {
                     percentageSpeedIncrease += (int) item.getComponent(MinionUpgradeComponent.class).getSpeedIncrease();
@@ -164,6 +181,8 @@ public class IslandMinionData {
             data.put("itemsInMinion", itemsInMinionAsString);
             data.put("minion", minion.name());
             data.put("lastAction", lastAction);
+            data.put("offlineUntil", internalMinionTags.getOfflineUntil());
+            if (internalMinionTags.getOfflinePhase() != null) data.put("offlinePhase", internalMinionTags.getOfflinePhase());
             data.put("tier", tier);
             data.put("generatedItems", generatedItems);
             data.put("minionUUID", minionUUID.toString());
@@ -201,6 +220,9 @@ public class IslandMinionData {
             else
                 extensionData = new MinionExtensionData();
 
+            var tags = new MinionHandler.InternalMinionTags();
+            tags.setOfflineUntil(((Number) data.getOrDefault("offlineUntil", 0L)).longValue());
+            if (data.get("offlinePhase") instanceof Number phase) tags.setOfflinePhase(phase.intValue());
             return new IslandMinion(
                     UUID.fromString(data.get("minionUUID").toString()),
                     new Pos(
@@ -212,9 +234,9 @@ public class IslandMinionData {
                     (int) data.get("tier"),
                     itemsInMinion,
                     (int) data.get("generatedItems"),
-                    System.currentTimeMillis(),
+                    ((Number) data.getOrDefault("lastAction", System.currentTimeMillis())).longValue(),
                     null,
-                    new MinionHandler.InternalMinionTags(),
+                    tags,
                     extensionData,
                     data.containsKey("mithrilInfusion") && (boolean) data.get("mithrilInfusion")
             );

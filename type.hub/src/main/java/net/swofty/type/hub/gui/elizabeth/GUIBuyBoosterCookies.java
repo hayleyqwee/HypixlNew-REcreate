@@ -9,45 +9,44 @@ import net.minestom.server.inventory.InventoryType;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.swofty.commons.skyblock.item.ItemType;
-import net.swofty.type.generic.gui.inventory.ItemStacks;
 import net.swofty.type.generic.gui.inventory.HypixelInventoryGUI;
+import net.swofty.type.generic.gui.inventory.ItemStacks;
 import net.swofty.type.generic.gui.inventory.item.GUIClickableItem;
 import net.swofty.type.generic.gui.inventory.item.GUIItem;
-import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
-
 import net.swofty.type.generic.user.HypixelPlayer;
+import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
 public class GUIBuyBoosterCookies extends HypixelInventoryGUI {
     private static final String COOKIE_PERKS = """
             <7>Consume to gain the <d>Cookie Buff </d>for
             <b>4 <7>days:
 
-            <7>▸ Ability to gain <b>Bits</b>!
-            <7>▸ <3>+25☯ <7>on all <3>Wisdom stats
-            <7>▸ <b>+15✯ <7>Magic Find
-            <7>▸ Keep <6>coins <7>on death
-            <7>▸ <e>Permafly on private islands
-            <7>▸ Quick access to some menus using their respective commands:
+            <7>\u25CF Ability to gain <b>Bits</b>!
+            <7>\u25CF <3>+25 \u262F <7>on all <3>Wisdom stats
+            <7>\u25CF <b>+15 \u272F <7>Magic Find
+            <7>\u25CF Keep <6>coins <7>on death
+            <7>\u25CF <e>Permafly on private islands
+            <7>\u25CF Quick access to some menus using their respective commands:
             <6>/ah<7>, <6>/bazaar<7>, <a>/bank<7>, <f>/anvil<7>, <d>/etable <7>and <e>/quiver
-            <7>▸ Sell items directly to the trades and cookie menu
-            <7>▸ AFK <a>immunity <7>on your island
-            <7>▸ Toggle specific <d>potion effects
-            <8>‣ <7>Link your items in chat using <e>/show
-            <8>‣ <7>Insta-sell your Material stash to the <6>Bazaar
+            <7>\u25CF Sell items directly to the trades and cookie menu
+            <7>\u25CF AFK <a>immunity <7>on your island
+            <7>\u25CF Toggle specific <d>potion effects
+            <8>\u25B6 <7>Link your items in chat using <e>/show
+            <8>\u25B6 <7>Insta-sell your Material stash to the <6>Bazaar
 
             <6>Legendary
 
             <7>Cost
-            <a>{} Skyblock Gems
+            <b>{:,} Bits
 
-            <7>You have: <a>{:,} Gems
+            <7>You have: <b>{:,} Bits
 
             """;
 
     private static final String CAN_AFFORD = "<e>Click to purchase!";
     private static final String CANNOT_AFFORD = """
             <c>Cannot afford this!
-            <e>Click here to get gems!""";
+            <e>Earn Bits from skills, kills & level ups!""";
 
     public GUIBuyBoosterCookies() {
         super("Community Shop", InventoryType.CHEST_6_ROW);
@@ -60,7 +59,7 @@ public class GUIBuyBoosterCookies extends HypixelInventoryGUI {
             1, 2, 3, 4, 5, 7
     };
 
-    private final Integer cookieCost = 325;
+    private final Integer cookieCost = 3500;
 
     private final Book book = Book.builder()
             .addPage(Component.text("Purchase ranks, gems and more on our webstore!")
@@ -70,10 +69,10 @@ public class GUIBuyBoosterCookies extends HypixelInventoryGUI {
                     .append(Component.text("VISIT STORE").clickEvent(ClickEvent.openUrl("http://bit.ly/4aG54lt")).color(TextColor.fromHexString("#00AAAA"))))
             .build();
 
-    private static ItemStack.Builder cookieStack(String name, String amountLine, int price, int gems) {
+    private static ItemStack.Builder cookieStack(String name, String amountLine, int price, int bits) {
         String block = name + "\n\n" + amountLine + "\n" + COOKIE_PERKS
-                + (gems >= price ? CAN_AFFORD : CANNOT_AFFORD);
-        return ItemStacks.enchanted(ItemStacks.item(Material.COOKIE, block, price, gems));
+                + (bits >= price ? CAN_AFFORD : CANNOT_AFFORD);
+        return ItemStacks.enchanted(ItemStacks.item(Material.COOKIE, block, price, bits));
     }
 
     public void onOpen(InventoryGUIOpenEvent e) {
@@ -104,8 +103,8 @@ public class GUIBuyBoosterCookies extends HypixelInventoryGUI {
                     return ItemStacks.item(slot != 12
                             ? Material.GRAY_STAINED_GLASS_PANE
                             : Material.GREEN_STAINED_GLASS_PANE, """
-                            <8>▲ <7>Categories
-                            <8>▼ <7>Items""");
+                            <8>\u25B2 <7>Categories
+                            <8>\u25BC <7>Items""");
                 }
             });
         }
@@ -114,63 +113,63 @@ public class GUIBuyBoosterCookies extends HypixelInventoryGUI {
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
-                if (player.getGems() >= cookieCost) {
+                if (player.getBits() >= cookieCost) {
                     player.addAndUpdateItem(ItemType.BOOSTER_COOKIE);
-                    player.removeGems(cookieCost);
+                    player.removeBits(cookieCost);
                     new GUIBuyBoosterCookies().open(player);
                 } else {
-                    player.openBook(book);
+                    player.sendMessage("<c>You don't have enough Bits to buy that!");
                 }
             }
 
             @Override
             public ItemStack.Builder getItem(HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
-                return cookieStack("<6>Single Cookie", "<6>Booster Cookie <8>x1", cookieCost, player.getGems());
+                return cookieStack("<6>Single Cookie", "<6>Booster Cookie <8>x1", cookieCost, player.getBits());
             }
         });
         set(new GUIClickableItem(31) {
             final int boosterCookieAmount = 6;
-            final int totalCookiePrice = boosterCookieAmount*cookieCost;
+            final int totalCookiePrice = boosterCookieAmount * cookieCost;
 
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
-                if (player.getGems() >= totalCookiePrice) {
+                if (player.getBits() >= totalCookiePrice) {
                     player.addAndUpdateItem(ItemType.BOOSTER_COOKIE, boosterCookieAmount);
-                    player.removeGems(totalCookiePrice);
+                    player.removeBits(totalCookiePrice);
                     new GUIBuyBoosterCookies().open(player);
                 } else {
-                    player.openBook(book);
+                    player.sendMessage("<c>You don't have enough Bits to buy that!");
                 }
             }
 
             @Override
             public ItemStack.Builder getItem(HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
-                return cookieStack("<6>Half-Dozen Cookies", "<6>Booster Cookie <8>x6", totalCookiePrice, player.getGems());
+                return cookieStack("<6>Half-Dozen Cookies", "<6>Booster Cookie <8>x6", totalCookiePrice, player.getBits());
             }
         });
         set(new GUIClickableItem(33) {
             final int boosterCookieAmount = 12;
-            final int totalCookiePrice = boosterCookieAmount*cookieCost;
+            final int totalCookiePrice = boosterCookieAmount * cookieCost;
 
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
-                if (player.getGems() >= totalCookiePrice) {
+                if (player.getBits() >= totalCookiePrice) {
                     player.addAndUpdateItem(ItemType.BOOSTER_COOKIE, boosterCookieAmount);
-                    player.removeGems(totalCookiePrice);
+                    player.removeBits(totalCookiePrice);
                     new GUIBuyBoosterCookies().open(player);
                 } else {
-                    player.openBook(book);
+                    player.sendMessage("<c>You don't have enough Bits to buy that!");
                 }
             }
 
             @Override
             public ItemStack.Builder getItem(HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
-                return cookieStack("<6>A Dozen Cookies", "<6>Booster Cookie <8>x12", totalCookiePrice, player.getGems());
+                return cookieStack("<6>A Dozen Cookies", "<6>Booster Cookie <8>x12", totalCookiePrice, player.getBits());
             }
         });
         set(new GUIClickableItem(49) {
@@ -190,7 +189,7 @@ public class GUIBuyBoosterCookies extends HypixelInventoryGUI {
                         <8>Purchase on store.hypixel.net!
 
                         <7>Bits: <b>{:,}
-                        <8>Earn from Booster Cookies!
+                        <8>Earn from skills, kills & level ups!
 
                         <7>Fame Rank: <e>
                         <8>Rank up by spending gems & bits!

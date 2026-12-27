@@ -21,7 +21,6 @@ public class ActionPlayerClearSkyBlockCache implements HypixelEventClass {
 
         // remove from caches
         SkyBlockScoreboard.removeCache(player);
-        player.getPetData().updatePetEntityImpl(null);
         PlayerItemOrigin.clearCache(player.getUuid());
         ActionPlayerStrayTooFar.startedStray.remove(player.getUuid());
         CustomEventCaller.clearCache(player);

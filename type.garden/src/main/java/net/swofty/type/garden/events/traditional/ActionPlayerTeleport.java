@@ -1,6 +1,7 @@
 package net.swofty.type.garden.events.traditional;
 
 import net.minestom.server.event.player.PlayerSpawnEvent;
+import net.swofty.commons.ServerType;
 import net.swofty.type.garden.user.SkyBlockGarden;
 import net.swofty.type.generic.event.EventNodes;
 import net.swofty.type.generic.event.HypixelEventClass;
@@ -22,6 +23,10 @@ public class ActionPlayerTeleport implements HypixelEventClass {
         SkyBlockGarden garden = SkyBlockGarden.getOrCreate(profileId);
         garden.teleport(player).exceptionally(throwable -> {
             Logger.error(throwable, "Failed to enter Garden for {}", player.getUuid());
+            if (player.isOnline() && player.getSkyblockDataHandler() != null
+                    && profileId.equals(player.getSkyblockDataHandler().getCurrentProfileId())) {
+                player.sendTo(ServerType.SKYBLOCK_ISLAND);
+            }
             return null;
         });
     }

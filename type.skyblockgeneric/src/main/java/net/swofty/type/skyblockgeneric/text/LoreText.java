@@ -50,6 +50,7 @@ public final class LoreText {
         public static final String STATS_WHEN_SHOT = "stats_when_shot";
         public static final String UNFINISHED = "unfinished";
         public static final String DYE_COLOR = "dye_color";
+        public static final String REQUIREMENTS = "requirements";
         public static final String RARITY_FOOTER = "rarity_footer";
 
         private Sections() {
@@ -80,6 +81,7 @@ public final class LoreText {
             Sections.STATS_WHEN_SHOT, FOOTER_GROUP,
             Sections.UNFINISHED, FOOTER_GROUP,
             Sections.DYE_COLOR, FOOTER_GROUP,
+            Sections.REQUIREMENTS, FOOTER_GROUP,
             Sections.RARITY_FOOTER, FOOTER_GROUP);
 
     private final TextBody body = new TextBody();
@@ -150,6 +152,7 @@ public final class LoreText {
         footer.child(Sections.STATS_WHEN_SHOT);
         footer.child(Sections.UNFINISHED);
         footer.child(Sections.DYE_COLOR);
+        footer.child(Sections.REQUIREMENTS);
         footer.child(Sections.RARITY_FOOTER);
     }
 }

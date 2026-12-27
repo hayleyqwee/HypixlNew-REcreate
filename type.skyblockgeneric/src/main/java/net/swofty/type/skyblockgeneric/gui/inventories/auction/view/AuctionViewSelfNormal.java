@@ -57,6 +57,7 @@ public class AuctionViewSelfNormal implements AuctionView {
                     gui.set(new GUIClickableItem(29) {
                         @Override
                         public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                            if (!gui.canInteract(p)) return;
                             SkyBlockPlayer player = (SkyBlockPlayer) p;
                             ownedActive.remove(item.getUuid());
                             player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.AUCTION_ACTIVE_OWNED, DatapointUUIDList.class).setValue(ownedActive);
@@ -79,6 +80,7 @@ public class AuctionViewSelfNormal implements AuctionView {
                     gui.set(new GUIClickableItem(29) {
                         @Override
                         public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                            if (!gui.canInteract(p)) return;
                             SkyBlockPlayer player = (SkyBlockPlayer) p;
                             double coins = player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class).getValue();
                             long highestBid = item.getBids().stream().max(Comparator.comparingLong(AuctionItem.Bid::value)).map(AuctionItem.Bid::value).orElse(0L);

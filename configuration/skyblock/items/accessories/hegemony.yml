@@ -1,0 +1,11 @@
+items:
+  - id: HEGEMONY_ARTIFACT
+    material: PLAYER_HEAD
+    name: "Hegemony Artifact"
+    rarity: LEGENDARY
+    lore:
+      - "<7>This item has <6>2x Accessory Power<7>."
+    components:
+      - id: ACCESSORY
+      - id: SKULL_HEAD
+        texture: 313384a293cfbba3489b483ebc1de7584ca2726d7f5c3a620513474925e87b97

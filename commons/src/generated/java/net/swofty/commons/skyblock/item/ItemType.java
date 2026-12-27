@@ -74,7 +74,7 @@ public enum ItemType {
 
   ACTIVATOR_RAIL(Material.ACTIVATOR_RAIL, Rarity.COMMON),
 
-  ACTUALLY_BLUE_ABICASE(Material.PLAYER_HEAD, Rarity.COMMON),
+  ACTUALLY_BLUE_ABICASE(Material.PLAYER_HEAD, Rarity.RARE),
 
   AGARIMOO_ARTIFACT(Material.PLAYER_HEAD, Rarity.RARE),
 
@@ -510,11 +510,11 @@ public enum ItemType {
 
   BLUE_BED(Material.BLUE_BED, Rarity.COMMON),
 
-  BLUE_BUT_GREEN_ABICASE(Material.PLAYER_HEAD, Rarity.COMMON),
+  BLUE_BUT_GREEN_ABICASE(Material.PLAYER_HEAD, Rarity.RARE),
 
-  BLUE_BUT_RED_ABICASE(Material.PLAYER_HEAD, Rarity.COMMON),
+  BLUE_BUT_RED_ABICASE(Material.PLAYER_HEAD, Rarity.RARE),
 
-  BLUE_BUT_YELLOW_ABICASE(Material.PLAYER_HEAD, Rarity.COMMON),
+  BLUE_BUT_YELLOW_ABICASE(Material.PLAYER_HEAD, Rarity.RARE),
 
   BLUE_CANDLE(Material.BLUE_CANDLE, Rarity.COMMON),
 
@@ -1844,7 +1844,7 @@ public enum ItemType {
 
   FARMING_EXP_BOOST_UNCOMMON(Material.IRON_HOE, Rarity.UNCOMMON),
 
-  FARMING_TALISMAN(Material.PLAYER_HEAD, Rarity.COMMON),
+  FARMING_TALISMAN(Material.PLAYER_HEAD, Rarity.UNCOMMON),
 
   FARMING_WAND(Material.GOLDEN_HOE, Rarity.RARE),
 
@@ -2508,6 +2508,8 @@ public enum ItemType {
 
   HEDGEHOG_PET(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 
+  HEGEMONY_ARTIFACT(Material.PLAYER_HEAD, Rarity.LEGENDARY),
+
   HELIANTHUS_BOOTS(Material.IRON_BOOTS, Rarity.LEGENDARY),
 
   HELIANTHUS_CHESTPLATE(Material.IRON_CHESTPLATE, Rarity.LEGENDARY),
@@ -2622,6 +2624,8 @@ public enum ItemType {
 
   ICY_SINKER(Material.PLAYER_HEAD, Rarity.RARE),
 
+  IMPLOSION_SCROLL(Material.PAPER, Rarity.EPIC),
+
   INFERNAL_KUUDRA_CORE(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 
   INFERNO_FUEL_BLOCK(Material.PLAYER_HEAD, Rarity.RARE),
@@ -2687,6 +2691,8 @@ public enum ItemType {
   ITEM_SPIRIT_BOW(Material.BOW, Rarity.LEGENDARY),
 
   JACK_O_LANTERN(Material.JACK_O_LANTERN, Rarity.COMMON),
+
+  JACOBUS_REGISTER(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 
   JADE_DRAGON_PET(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 
@@ -2864,7 +2870,7 @@ public enum ItemType {
 
   LEVER(Material.LEVER, Rarity.COMMON),
 
-  LIGHTER_BLUE_ABICASE(Material.PLAYER_HEAD, Rarity.COMMON),
+  LIGHTER_BLUE_ABICASE(Material.PLAYER_HEAD, Rarity.RARE),
 
   LIGHT_BAIT(Material.PLAYER_HEAD, Rarity.COMMON),
 
@@ -3009,6 +3015,8 @@ public enum ItemType {
   MAMMOTH_PET(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 
   MANA_DISINTEGRATOR(Material.PLAYER_HEAD, Rarity.RARE),
+
+  MANA_FLUX_POWER_ORB(Material.PLAYER_HEAD, Rarity.RARE),
 
   MANGCORE(Material.PLAYER_HEAD, Rarity.EPIC),
 
@@ -3436,6 +3444,8 @@ public enum ItemType {
 
   OVERFLUX_CAPACITOR(Material.QUARTZ, Rarity.EPIC),
 
+  OVERFLUX_POWER_ORB(Material.PLAYER_HEAD, Rarity.EPIC),
+
   OVERGROWN_GRASS(Material.GRASS_BLOCK, Rarity.RARE),
 
   OWL_PET(Material.PLAYER_HEAD, Rarity.LEGENDARY),
@@ -3607,6 +3617,8 @@ public enum ItemType {
   PLANT_MATTER(Material.OAK_LEAVES, Rarity.UNCOMMON),
 
   PLASMA(Material.PLAYER_HEAD, Rarity.RARE),
+
+  PLASMAFLUX_POWER_ORB(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 
   PLASMA_BUCKET(Material.LAVA_BUCKET, Rarity.MYTHIC),
 
@@ -3824,6 +3836,8 @@ public enum ItemType {
 
   RABBIT_PET(Material.PLAYER_HEAD, Rarity.MYTHIC),
 
+  RADIANT_POWER_ORB(Material.PLAYER_HEAD, Rarity.UNCOMMON),
+
   RAGGEDY_SHARK_TOOTH_NECKLACE(Material.PLAYER_HEAD, Rarity.COMMON),
 
   RAGNAROCK_AXE(Material.GOLDEN_SWORD, Rarity.RARE),
@@ -4004,7 +4018,7 @@ public enum ItemType {
 
   REVIVED_HEART(Material.PLAYER_HEAD, Rarity.EPIC),
 
-  REZAR_ABICASE(Material.PLAYER_HEAD, Rarity.COMMON),
+  REZAR_ABICASE(Material.PLAYER_HEAD, Rarity.RARE),
 
   RICH_CHOCOLATE_CHUNK(Material.PLAYER_HEAD, Rarity.RARE),
 
@@ -4163,6 +4177,8 @@ public enum ItemType {
   SEVERED_PINCER(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 
   SHADOW_FURY(Material.DIAMOND_SWORD, Rarity.LEGENDARY),
+
+  SHADOW_WARP_SCROLL(Material.PAPER, Rarity.EPIC),
 
   SHAMAN_SWORD(Material.IRON_SWORD, Rarity.EPIC),
 
@@ -5178,9 +5194,9 @@ public enum ItemType {
 
   SUMMONING_EYE(Material.PLAYER_HEAD, Rarity.EPIC),
 
-  SUMSUNG_G3_ABICASE(Material.PLAYER_HEAD, Rarity.COMMON),
+  SUMSUNG_G3_ABICASE(Material.PLAYER_HEAD, Rarity.RARE),
 
-  SUMSUNG_GG_ABICASE(Material.PLAYER_HEAD, Rarity.COMMON),
+  SUMSUNG_GG_ABICASE(Material.PLAYER_HEAD, Rarity.RARE),
 
   SUNDER_I(Material.ENCHANTED_BOOK, Rarity.COMMON),
 
@@ -5577,6 +5593,8 @@ public enum ItemType {
   WITHER_RELIC(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 
   WITHER_ROSE(Material.WITHER_ROSE, Rarity.COMMON),
+
+  WITHER_SHIELD_SCROLL(Material.PAPER, Rarity.EPIC),
 
   WITHER_SKELETON_PET(Material.PLAYER_HEAD, Rarity.LEGENDARY),
 

@@ -7,8 +7,8 @@ import net.minestom.server.instance.block.Block;
 import net.minestom.server.item.Material;
 import net.swofty.type.generic.utility.MathUtility;
 
-import java.util.ArrayList;
 import java.util.Arrays;
+import java.util.Collections;
 import java.util.List;
 
 public abstract class SkyBlockMinion {
@@ -39,7 +39,9 @@ public abstract class SkyBlockMinion {
                     .withY(updatedYLevel), 2 + minion.getBonusRange());
 
             for (Pos position : positions) {
-                if (!Arrays.asList(material).contains(container.getBlock(position))) {
+                if (!container.isChunkLoaded(position)) return false;
+                Block actual = container.getBlock(position);
+                if (Arrays.stream(material).noneMatch(m -> actual.compare(m, Block.Comparator.ID))) {
                     return false;
                 }
             }
@@ -49,39 +51,28 @@ public abstract class SkyBlockMinion {
 
     public record MobGapExpectation(int yGap) implements MinionExpectation {
         @Override
-        public boolean meetsExpectation(Instance container,
-                                        IslandMinionData.IslandMinion minion) {
-            List<Pos> horizontalPositions = MathUtility.getRangeExcludingSelf(
-                    minion.getPosition(), 2 + minion.getBonusRange());
-            List<Pos> verticalPositions = new ArrayList<>();
+        public boolean meetsExpectation(Instance container, IslandMinionData.IslandMinion minion) {
+            return findPosition(container, minion, false) != null;
+        }
 
-            for (Pos pos : horizontalPositions) {
-                verticalPositions.add(pos.add(0, 1, 0));
-                verticalPositions.add(pos.add(0, 2, 0));
-                verticalPositions.add(pos);
-
-                verticalPositions.add(pos.add(0, -1, 0));
-                verticalPositions.add(pos.add(0, -2, 0));
-                verticalPositions.add(pos.add(0, -3, 0));
-            }
-
-            for (Pos pos : verticalPositions) {
-                if (container.getBlock(pos).air()) {
-                    // Check if the gap is big enough above
-                    boolean isBigEnough = true;
-                    for (int i = 0; i < yGap; i++) {
-                        if (!container.getBlock(pos.add(0, i, 0)).air()) {
-                            isBigEnough = false;
-                            break;
-                        }
-                    }
-                    if (isBigEnough) {
-                        return true;
-                    }
+        public Pos findPosition(Instance container, IslandMinionData.IslandMinion minion, boolean randomize) {
+            List<Pos> positions = MathUtility.getRangeExcludingSelf(minion.getPosition(), 2 + minion.getBonusRange());
+            if (randomize) Collections.shuffle(positions);
+            for (Pos pos : positions) {
+                for (int y = -3; y <= 2; y++) {
+                    Pos candidate = pos.add(0, y, 0);
+                    if (isClear(container, candidate)) return candidate;
                 }
             }
+            return null;
+        }
 
-            return false;
+        public boolean isClear(Instance container, Pos pos) {
+            if (!container.isChunkLoaded(pos)) return false;
+            for (int i = 0; i < yGap; i++) {
+                if (!container.getBlock(pos.add(0, i, 0)).air()) return false;
+            }
+            return true;
         }
     }
 }

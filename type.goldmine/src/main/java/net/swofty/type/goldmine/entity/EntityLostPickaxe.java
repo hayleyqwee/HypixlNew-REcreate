@@ -46,7 +46,7 @@ public class EntityLostPickaxe extends LivingEntity {
 			SkyBlockPlayer player = (SkyBlockPlayer) p;
 			MissionData data = player.getMissionData();
 
-			if (!data.isCurrentlyActive(MissionFindLazyMinerPickaxe.class)) return;
+
 
 			boolean hasFound = player.getMissionData().hasCompleted(MissionFindLazyMinerPickaxe.class);
 			if (hasFound) {

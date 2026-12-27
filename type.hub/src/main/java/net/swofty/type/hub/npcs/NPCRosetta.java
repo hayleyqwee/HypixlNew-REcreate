@@ -40,6 +40,6 @@ public class NPCRosetta extends HypixelNPC {
 
     @Override
     public void onClick(NPCInteractEvent e) {
-       new GUIRosetta().open(e.player());
+       e.player().openView(new GUIRosetta());
     }
 }

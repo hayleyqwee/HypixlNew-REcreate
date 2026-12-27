@@ -139,7 +139,7 @@ public class MobGraveyardZombie extends BestiaryMob implements RegionPopulator {
     @Override
     public List<Populator> getPopulators() {
         return List.of(
-            new Populator(RegionType.GRAVEYARD, 20)
+            new Populator(RegionType.GRAVEYARD, 10)
         );
     }
 }

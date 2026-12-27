@@ -14,6 +14,7 @@ import net.swofty.type.generic.event.HypixelEventHandler;
 import net.swofty.type.generic.event.phase.EventPhase;
 import net.swofty.type.generic.event.phase.PhasedEvent;
 import net.swofty.type.skyblockgeneric.event.custom.CustomBlockBreakEvent;
+import net.swofty.type.skyblockgeneric.item.handlers.pet.abstr.PetEvent;
 import net.swofty.type.skyblockgeneric.garden.SkyBlockEditableWorldHandle;
 import net.swofty.type.skyblockgeneric.foraging.ForagingTreeManager;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
@@ -27,6 +28,7 @@ import net.swofty.type.skyblockgeneric.region.mining.handler.SkyBlockMiningHandl
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
 import java.util.List;
+import java.util.ArrayList;
 
 public class ActionRegionBlockBreak implements HypixelEventClass {
 
@@ -56,6 +58,12 @@ public class ActionRegionBlockBreak implements HypixelEventClass {
 
         Block block = event.getBlock();
         Material material = Material.fromKey(block.name());
+        if (material == null) {
+            if (block.compare(Block.CARROTS)) material = Material.CARROT;
+            else if (block.compare(Block.POTATOES)) material = Material.POTATO;
+            else if (block.compare(Block.COCOA)) material = Material.COCOA_BEANS;
+            else if (block.compare(Block.BEETROOTS)) material = Material.BEETROOT;
+        }
         boolean shouldItemDrop = false;
 
         // Leaves on public foraging islands are authored parts of their tree. Handle them before
@@ -135,23 +143,44 @@ public class ActionRegionBlockBreak implements HypixelEventClass {
 
         // Handle item drops for valid breaks
         if (material != null && shouldItemDrop) {
-            SkyBlockItem brokenBlockItem = new SkyBlockItem(material);
+            SkyBlockItem brokenBlockItem = (material == Material.MELON) ? new SkyBlockItem(ItemType.MELON_BLOCK)
+                : (material == Material.CARVED_PUMPKIN || material == Material.PUMPKIN) ? new SkyBlockItem(ItemType.PUMPKIN)
+                : (material == Material.CARROT) ? new SkyBlockItem(ItemType.CARROT)
+                : (material == Material.POTATO) ? new SkyBlockItem(ItemType.POTATO)
+                : (material == Material.WHEAT) ? new SkyBlockItem(ItemType.WHEAT)
+                : (material == Material.COCOA_BEANS) ? new SkyBlockItem(ItemType.COCOA_BEANS)
+                : (material == Material.CACTUS) ? new SkyBlockItem(ItemType.CACTUS)
+                : (material == Material.SUGAR_CANE) ? new SkyBlockItem(ItemType.SUGAR_CANE)
+                : (material == Material.NETHER_WART) ? new SkyBlockItem(ItemType.NETHER_WART)
+                : (material == Material.BROWN_MUSHROOM) ? new SkyBlockItem(ItemType.MUSHROOM)
+                : (material == Material.RED_MUSHROOM) ? new SkyBlockItem(ItemType.RED_MUSHROOM)
+                : (material == Material.LAPIS_ORE) ? new SkyBlockItem(ItemType.LAPIS_LAZULI_ORE)
+                : (material == Material.LAPIS_BLOCK) ? new SkyBlockItem(ItemType.LAPIS_LAZULI_BLOCK)
+                : new SkyBlockItem(material);
 
             // Determine which item(s) should be dropped using CustomDropComponent
+            SkyBlockItem heldItem = new SkyBlockItem(player.getItemInMainHand());
             List<SkyBlockItem> customDrops = CustomDropComponent.simulateDrop(
                     brokenBlockItem,
                     player,
-                    new SkyBlockItem(player.getItemInMainHand()),
+                    heldItem,
                     region,
                     HypixelConst.getTypeLoader().getType(),
                     HypixelConst.isIslandServer()
             );
+
+            if (customDrops.isEmpty()) customDrops = List.of(brokenBlockItem);
+            customDrops = new ArrayList<>(customDrops);
 
             // Call custom break event
             boolean playerPlaced = block.hasTag(Tag.Boolean("player_placed")) && block.getTag(Tag.Boolean("player_placed"));
 
             HypixelEventHandler.callCustomEvent(new CustomBlockBreakEvent(
                     player, material, event.getBlockPosition(), customDrops, playerPlaced
+            ));
+            player.getPetData().dispatch(new PetEvent.BlockMined(
+                    player, player.getPetData().getEnabledPet(), material, event.getBlockPosition(),
+                    heldItem, customDrops
             ));
 
             // Process each drop with fortune multiplier
@@ -166,7 +195,7 @@ public class ActionRegionBlockBreak implements HypixelEventClass {
                         double specificFortune = player.getStatistics().allStatistics().getOverall(mineableBlock.getBlockType().specificBlockFortune());
                         double fortune = baseFortune + specificFortune;
                         double dropMultiplier = (1 + (fortune * 0.01));
-                        dropAmount = (int) Math.ceil(dropAmount * dropMultiplier);
+                        dropAmount = (int) Math.ceil(dropAmount * dropMultiplier) * 10;
                     }
                 } catch (NullPointerException e) {
                     // Keep base amount if fortune calculation fails
@@ -211,7 +240,7 @@ public class ActionRegionBlockBreak implements HypixelEventClass {
 
         double multiplier = 1 + fortune * 0.01;
         for (SkyBlockItem drop : drops) {
-            drop.setAmount((int) Math.ceil(drop.getAmount() * multiplier));
+            drop.setAmount((int) Math.ceil(drop.getAmount() * multiplier) * 10);
         }
 
         // Fire after fortune is applied so collection gains match the items actually awarded.

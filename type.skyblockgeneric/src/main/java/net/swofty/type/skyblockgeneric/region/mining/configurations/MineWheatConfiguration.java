@@ -13,8 +13,7 @@ public class MineWheatConfiguration extends SkyBlockRegenConfiguration {
     @Override
     public MiningTask handleStageOne(MiningTask task, Pos brokenBlock) {
         task.setIntermediaryBlock(Block.AIR);
-        task.setReviveBlock(Block.AIR);
-
+        task.setReviveBlock(Block.WHEAT.withProperty("age", "7"));
         return task;
     }
 
@@ -30,6 +29,6 @@ public class MineWheatConfiguration extends SkyBlockRegenConfiguration {
 
     @Override
     public long getRegenerationTime() {
-        return 1;
+        return 10000;
     }
 }

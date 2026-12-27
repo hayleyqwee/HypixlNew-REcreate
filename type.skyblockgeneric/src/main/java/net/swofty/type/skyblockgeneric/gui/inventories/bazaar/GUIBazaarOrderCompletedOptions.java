@@ -61,7 +61,8 @@ public class GUIBazaarOrderCompletedOptions extends HypixelInventoryGUI {
         double totalSecondaryAmount = 0;
 
         for (var tx : completions) {
-            totalQuantity += tx.getQuantity();
+            if (tx.givesItems() || tx.getType() == DatapointCompletedBazaarTransactions.TransactionType.SELL_COMPLETED)
+                totalQuantity += tx.getQuantity();
             totalValue += tx.getTotalValue();
             totalSpent += tx.getPricePerUnit() * tx.getQuantity();
             totalSecondaryAmount += tx.getSecondaryAmount();
@@ -229,7 +230,18 @@ public class GUIBazaarOrderCompletedOptions extends HypixelInventoryGUI {
     }
 
     private void claimRewards(SkyBlockPlayer player) {
-        if (completions == null || completions.isEmpty()) {
+        synchronized (player) {
+            claimRewardsLocked(player);
+        }
+    }
+
+    private void claimRewardsLocked(SkyBlockPlayer player) {
+        var completedTransactions = player.getSkyblockDataHandler().get(
+                SkyBlockDataHandler.Data.COMPLETED_BAZAAR_TRANSACTIONS,
+                DatapointCompletedBazaarTransactions.class
+        ).getValue();
+        if (completions == null || completions.isEmpty() || completions.stream().anyMatch(tx -> tx.isClaimed()
+                || completedTransactions.getTransactionById(tx.getId()) != tx || !GUIBazaarOrders.allowed(player, tx))) {
             player.sendMessage(Text.key("gui_bazaar.order_completed.no_rewards"));
             return;
         }
@@ -242,21 +254,18 @@ public class GUIBazaarOrderCompletedOptions extends HypixelInventoryGUI {
                 player.addCoins(Math.abs(summary.totalValue));
                 player.sendMessage(Text.key("gui_bazaar.order_completed.received_coins", FORMATTER.format(Math.abs(summary.totalValue))));
             } else {
-                SkyBlockItem item = new SkyBlockItem(itemType);
-                item.setAmount((int) summary.totalQuantity);
-                player.addAndUpdateItem(item);
-                player.sendMessage(Text.key("gui_bazaar.order_completed.received_items", (int) summary.totalQuantity, itemType.getDisplayName()));
+                if (summary.totalQuantity > 0) {
+                    SkyBlockItem item = new SkyBlockItem(itemType);
+                    item.setAmount((int) summary.totalQuantity);
+                    player.addAndUpdateItem(item);
+                    player.sendMessage(Text.key("gui_bazaar.order_completed.received_items", (int) summary.totalQuantity, itemType.getDisplayName()));
+                }
 
                 if (summary.totalSecondaryAmount > 0) {
                     player.addCoins(summary.totalSecondaryAmount);
                     player.sendMessage(Text.key("gui_bazaar.order_completed.received_refund", FORMATTER.format(summary.totalSecondaryAmount)));
                 }
             }
-
-            var completedTransactions = player.getSkyblockDataHandler().get(
-                    SkyBlockDataHandler.Data.COMPLETED_BAZAAR_TRANSACTIONS,
-                    DatapointCompletedBazaarTransactions.class
-            ).getValue();
 
             List<String> transactionIds = completions.stream()
                     .map(DatapointCompletedBazaarTransactions.CompletedBazaarTransaction::getId)

@@ -21,7 +21,9 @@ import org.tinylog.Logger;
 
 @NoArgsConstructor(access = AccessLevel.PRIVATE)
 public final class FishingRegistry {
-    private static final File FISHING_DIR = new File("./configuration/skyblock/fishing");
+    private static final File FISHING_DIR = new File("./configuration/skyblock/fishing/tables.yml").isFile()
+            ? new File("./configuration/skyblock/fishing")
+            : new File("../configuration/skyblock/fishing");
 
     private static final Map<String, FishingTableDefinition> TABLES = new LinkedHashMap<>();
     private static final Map<String, TrophyFishDefinition> TROPHY_FISH = new LinkedHashMap<>();

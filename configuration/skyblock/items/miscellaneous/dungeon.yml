@@ -62,13 +62,6 @@ items:
     rarity: EPIC
     material: WRITTEN_BOOK
     name: "Gloomlock Grimoire"
-  - id: GYROKINETIC_WAND
-    rarity: EPIC
-    material: BLAZE_ROD
-    name: "Gyrokinetic Wand"
-    components:
-      - id: ITEM_MODEL
-        item_model: hypixel_skyblock:item/slayer/enderman/support_items/gyrokinetic_wand
   - id: TRANSMISSION_TUNER
     rarity: EPIC
     material: PLAYER_HEAD
@@ -81,7 +74,49 @@ items:
   - id: EXCEEDINGLY_RARE_ENDER_ARTIFACT_UPGRADER
     rarity: LEGENDARY
     material: PLAYER_HEAD
-    name: "Exceedingly Rare Ender Artifact Upgrader"
+    name: "Exceedingly Rare Ender Artifact Upgrade"
     components:
       - id: SKULL_HEAD
         texture: 1259231a946987ea53141789a09496f098d6ecac412a01e0a24c906a99fdbd9a
+  - id: IMPLOSION_SCROLL
+    material: paper
+    name: "Implosion"
+    rarity: EPIC
+    components:
+      - id: ENCHANTED
+      - id: ITEM_MODEL
+        item_model: minecraft:writable_book
+      - id: EXTRA_RARITY
+        display: ABILITY SCROLL
+      - id: SELLABLE
+        value: 1
+      - id: ANVIL_COMBINABLE
+        handler_id: WITHER_SCROLL
+  - id: SHADOW_WARP_SCROLL
+    material: paper
+    name: "Shadow Warp"
+    rarity: EPIC
+    components:
+      - id: ENCHANTED
+      - id: ITEM_MODEL
+        item_model: minecraft:writable_book
+      - id: EXTRA_RARITY
+        display: ABILITY SCROLL
+      - id: SELLABLE
+        value: 1
+      - id: ANVIL_COMBINABLE
+        handler_id: WITHER_SCROLL
+  - id: WITHER_SHIELD_SCROLL
+    material: paper
+    name: "Wither Shield"
+    rarity: EPIC
+    components:
+      - id: ENCHANTED
+      - id: ITEM_MODEL
+        item_model: minecraft:writable_book
+      - id: EXTRA_RARITY
+        display: ABILITY SCROLL
+      - id: SELLABLE
+        value: 1
+      - id: ANVIL_COMBINABLE
+        handler_id: WITHER_SCROLL

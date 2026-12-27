@@ -39,6 +39,6 @@ public class NPCGrumblefoot extends HypixelNPC {
 
     @Override
     public void onClick(NPCInteractEvent event) {
-
+        net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.handle(this, event.player());
     }
 }

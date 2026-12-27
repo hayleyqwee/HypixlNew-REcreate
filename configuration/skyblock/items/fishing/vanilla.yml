@@ -92,7 +92,7 @@ items:
   - id: CAN_OF_WORMS
     rarity: UNCOMMON
     material: PLAYER_HEAD
-    name: "Can Of Worms"
+    name: "Can of Worms"
     components:
       - id: SELLABLE
         value: 500.0
@@ -132,7 +132,7 @@ items:
   - id: WASHED_UP_SOUVENIR
     rarity: EPIC
     material: PLAYER_HEAD
-    name: "Washed Up Souvenir"
+    name: "Washed-up Souvenir"
     components:
       - id: SELLABLE
         value: 250000.0

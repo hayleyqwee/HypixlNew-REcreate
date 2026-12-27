@@ -158,6 +158,6 @@ public class MobSneakyCreeper extends BestiaryMob implements RegionPopulator {
 
 	@Override
 	public List<Populator> getPopulators() {
-		return List.of(new Populator(RegionType.GUNPOWDER_MINES, 10));
+		return List.of(new Populator(RegionType.GUNPOWDER_MINES, 5));
 	}
 }

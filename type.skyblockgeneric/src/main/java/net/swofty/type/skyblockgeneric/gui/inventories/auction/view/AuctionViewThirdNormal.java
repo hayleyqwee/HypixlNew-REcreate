@@ -79,6 +79,7 @@ public class AuctionViewThirdNormal implements AuctionView {
                     gui.set(new GUIClickableItem(29) {
                         @Override
                         public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                            if (!gui.canInteract(p)) return;
                             SkyBlockPlayer player = (SkyBlockPlayer) p;
                             player.sendMessage(Text.key("gui_auction.view_third_normal.claiming_bid_coins"));
                             DatapointDouble coins = player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class);
@@ -117,6 +118,7 @@ public class AuctionViewThirdNormal implements AuctionView {
                     gui.set(new GUIClickableItem(29) {
                         @Override
                         public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                            if (!gui.canInteract(p)) return;
                             SkyBlockPlayer player = (SkyBlockPlayer) p;
                             player.sendMessage(Text.key("gui_auction.view_third_normal.claiming_item"));
                             activeBids.setValue(new ArrayList<>(activeBids.getValue()) {{
@@ -183,13 +185,15 @@ public class AuctionViewThirdNormal implements AuctionView {
         gui.set(new GUIClickableItem(29) {
             @Override
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
+                if (!gui.canInteract(p)) return;
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
                 if (gui.bidAmount < gui.minimumBidAmount) {
                     player.sendMessage(Text.key("gui_auction.view_third_normal.bid_too_low", gui.minimumBidAmount));
                     return;
                 }
 
-                DatapointDouble coins = player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class);
+                var data = player.getSkyblockDataHandler();
+                DatapointDouble coins = data.get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.COINS, DatapointDouble.class);
                 if (coins.getValue() < gui.bidAmount) {
                     player.sendMessage(Text.key("gui_auction.view_third_normal.not_enough_coins"));
                     return;
@@ -227,6 +231,10 @@ public class AuctionViewThirdNormal implements AuctionView {
                             new AuctionFetchItemProtocol.AuctionFetchItemMessage(item.getUuid())
                     ).join();
 
+                    if (!gui.canInteract(player)) {
+                        coins.setValue(coins.getValue() + gui.bidAmount);
+                        return;
+                    }
                     AuctionItem item = itemResponse.item();
                     AuctionItem.Bid highestBid = item.getBids().stream().max(Comparator.comparingLong(AuctionItem.Bid::value)).orElse(null);
 
@@ -257,7 +265,7 @@ public class AuctionViewThirdNormal implements AuctionView {
                     player.sendMessage(Text.key("gui_auction.view_third_normal.bid_placed", gui.bidAmount));
                     new GUIAuctionViewItem(gui.auctionID, gui.previousGUI).open(player);
 
-                    DatapointUUIDList activeBids = player.getSkyblockDataHandler().get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.AUCTION_ACTIVE_BIDS, DatapointUUIDList.class);
+                    DatapointUUIDList activeBids = data.get(net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler.Data.AUCTION_ACTIVE_BIDS, DatapointUUIDList.class);
                     activeBids.setValue(new ArrayList<>(activeBids.getValue()) {{
                         add(item.getUuid());
                     }});

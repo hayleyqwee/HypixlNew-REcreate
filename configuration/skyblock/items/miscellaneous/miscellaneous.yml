@@ -14,7 +14,7 @@ items:
         handler_id: MOVE_SAM_INTERACT
   - id: SKYBLOCK_MENU
     material: nether_star
-    name: "Skyblock Menu"
+    name: "SkyBlock Menu"
     rarity: COMMON
     components:
       - id: INTERACTABLE
@@ -128,7 +128,23 @@ items:
     rarity: UNCOMMON
     material: PLAYER_HEAD
     name: "Luxurious Spool"
+    lore:
+      - "<7>Combine <a>x9 <7>of this item at the"
+      - "<6>Thaumaturgist <7>in the <b>Hub <7>to unlock the"
+      - "<a>Silky <7>power."
+      - ""
+      - "<7>At <6>250 Accessory Power<7>"
+      - "<9>+219.84% Crit Damage"
+      - "<f>+5.79 Speed"
+      - ""
+      - "<7>Unique Power Bonus"
+      - "<e>+5% Attack Speed"
+      - ""
+      - "<c>Requires <a>Combat Skill 15<c>."
     components:
+      - id: POWER_STONE
+      - id: ITEM_MODEL
+        item_model: hypixel_skyblock:item/power_stones/luxurious_spool
       - id: SELLABLE
         value: 1.0
       - id: SKULL_HEAD
@@ -172,7 +188,7 @@ items:
   - id: WILSON_ENGINEERING_PLANS
     rarity: LEGENDARY
     material: PAPER
-    name: "Wilson Engineering Plans"
+    name: "Wilson's Engineering Plans"
   - id: ASCENSION_ROPE
     rarity: RARE
     material: PLAYER_HEAD

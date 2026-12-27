@@ -1,6 +1,7 @@
 package net.swofty.type.generic.entity.drop;
 
 import net.minestom.server.entity.ItemEntity;
+import net.minestom.server.entity.Player;
 import net.minestom.server.event.EventDispatcher;
 import net.minestom.server.event.entity.EntityItemMergeEvent;
 import net.minestom.server.instance.EntityTracker;
@@ -60,6 +61,10 @@ public class VanillaItemEntity extends ItemEntity {
     }
 
     protected boolean canMergeWith(VanillaItemEntity other) {
+        return true;
+    }
+
+    public boolean canPickUp(Player player) {
         return true;
     }
 

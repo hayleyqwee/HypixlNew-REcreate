@@ -1,7 +1,6 @@
 package net.swofty.type.hub.npcs;
 
 import net.minestom.server.coordinate.Pos;
-import net.swofty.commons.text.Text;
 import net.swofty.type.generic.data.datapoints.DatapointToggles;
 import net.swofty.type.generic.entity.npc.HypixelNPC;
 import net.swofty.type.generic.entity.npc.configuration.HumanConfiguration;
@@ -51,16 +50,22 @@ public class NPCJax extends HypixelNPC {
         boolean hasSpokenBefore = player.getToggles().get(DatapointToggles.Toggles.ToggleType.HAS_SPOKEN_TO_JAX);
         DatapointArcheryPractice.ArcheryPracticeData archeryData = player.getArcheryPracticeData();
 
-        if (!hasSpokenBefore || archeryData.getTargetPracticeLevel() == DatapointArcheryPractice.TargetPracticeLevels.FIRST_LEVEL) {
-            setDialogue(player, "introduction").thenRun(() -> {
-                player.getArcheryPracticeData().incrementLevel(player);
+        if (!hasSpokenBefore || !archeryData.hasCompletedALevel()) {
+            setDialogue(player, "introduction").thenAccept(completed -> {
+                if (completed != null) {
+                    player.getToggles().set(DatapointToggles.Toggles.ToggleType.HAS_SPOKEN_TO_JAX, true);
+                }
             });
             return;
         }
 
         boolean hasHadDialogue = player.getToggles().get(DatapointToggles.Toggles.ToggleType.HAS_REALLY_SPOKEN_TO_JAX);
         if (!hasHadDialogue) {
-            setDialogue(player, "completed_level_one");
+            setDialogue(player, "completed_level_one").thenAccept(completed -> {
+                if (completed != null) {
+                    player.getToggles().set(DatapointToggles.Toggles.ToggleType.HAS_REALLY_SPOKEN_TO_JAX, true);
+                }
+            });
             return;
         }
 

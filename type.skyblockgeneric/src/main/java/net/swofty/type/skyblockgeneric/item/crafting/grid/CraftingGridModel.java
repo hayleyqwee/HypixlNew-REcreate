@@ -138,7 +138,7 @@ public final class CraftingGridModel {
             SlotStack output = result;
             if (output.isEmpty()) return false;
 
-            consumeOnce();
+            if (!consumeOnce()) return false;
             player[playerIndex] = output;
             recordCraft(output);
             return true;
@@ -213,10 +213,10 @@ public final class CraftingGridModel {
         if (output.isEmpty()) return false;
 
         if (cursor.isEmpty()) {
-            consumeOnce();
+            if (!consumeOnce()) return false;
             cursor = output;
         } else if (cursor.stacksWith(output) && cursor.amount() + output.amount() <= cursor.maxStackSize()) {
-            consumeOnce();
+            if (!consumeOnce()) return false;
             cursor = cursor.grow(output.amount());
         } else {
             return false;
@@ -239,8 +239,8 @@ public final class CraftingGridModel {
             SlotClicks.QuickMove moved = SlotClicks.quickMove(output, player, HOTBAR_THEN_STORAGE_REVERSED);
             if (!moved.changed() || !moved.leftover().isEmpty()) break;
 
+            if (!consumeOnce()) break;
             player = moved.slots();
-            consumeOnce();
             recordCraft(output);
             crafted++;
         }
@@ -285,10 +285,17 @@ public final class CraftingGridModel {
         }
     }
 
-    private void consumeOnce() {
-        SlotStack[] consumed = resolver.consume(grid);
+    private boolean consumeOnce() {
+        SlotStack[] consumed;
+        try {
+            consumed = resolver.consume(grid.clone());
+        } catch (RuntimeException exception) {
+            return false;
+        }
+        if (consumed == null || Arrays.equals(grid, padded(consumed, GRID_SIZE))) return false;
         System.arraycopy(padded(consumed, GRID_SIZE), 0, grid, 0, GRID_SIZE);
         recomputeResult();
+        return true;
     }
 
     private void recomputeResult() {

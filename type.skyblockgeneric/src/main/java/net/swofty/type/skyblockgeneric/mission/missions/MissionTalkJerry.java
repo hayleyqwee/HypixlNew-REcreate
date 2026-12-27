@@ -15,10 +15,12 @@ import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Set;
+import java.util.concurrent.ConcurrentHashMap;
 import net.swofty.type.generic.event.phase.EventPhase;
 import net.swofty.type.generic.event.phase.PhasedEvent;
 
 public class MissionTalkJerry extends SkyBlockMission {
+    private static final Set<MissionData.ActiveMission> talking = ConcurrentHashMap.newKeySet();
 
     @PhasedEvent(node = EventNodes.CUSTOM, requireDataLoaded = false, phase = EventPhase.GAMEPLAY)
     public void onJerryClicked(JerryClickedEvent event) {
@@ -33,17 +35,32 @@ public class MissionTalkJerry extends SkyBlockMission {
 
         event.setCancelled(true);
 
-        if (data.getMission(this.getClass()).getKey().getCustomData().containsKey("talking")) {
-            return;
-        }
-
-        data.getMission(this.getClass()).getKey().getCustomData().put("talking", true);
+        MissionData.ActiveMission mission = data.getMission(this.getClass()).getKey();
+        mission.getCustomData().remove("talking");
+        if (!talking.add(mission)) return;
 
         SchedulerManager scheduler = MinecraftServer.getSchedulerManager();
         player.sendMessage("<e>[NPC] Jerry<f>: Your SkyBlock island is part of a much larger universe.");
-        scheduler.scheduleTask(() -> player.sendMessage("<e>[NPC] Jerry<f>: The SkyBlock universe is full of islands to explore and resources to discover!"), TaskSchedule.tick(20), TaskSchedule.stop());
-        scheduler.scheduleTask(() -> player.sendMessage("<e>[NPC] Jerry<f>: Use the <d>Portal<f> to warp to the first of those islands - the SkyBlock Hub!"), TaskSchedule.tick(20 * 2), TaskSchedule.stop());
-        scheduler.scheduleTask(() -> data.endMission(this.getClass()), TaskSchedule.tick(20 * 3), TaskSchedule.stop());
+        scheduler.scheduleTask(() -> {
+            if (isCurrentConversation(player, data, mission))
+                player.sendMessage("<e>[NPC] Jerry<f>: The SkyBlock universe is full of islands to explore and resources to discover!");
+        }, TaskSchedule.tick(20), TaskSchedule.stop());
+        scheduler.scheduleTask(() -> {
+            if (isCurrentConversation(player, data, mission))
+                player.sendMessage("<e>[NPC] Jerry<f>: Use the <d>Portal<f> to warp to the first of those islands - the SkyBlock Hub!");
+        }, TaskSchedule.tick(20 * 2), TaskSchedule.stop());
+        scheduler.scheduleTask(() -> {
+            try {
+                if (isCurrentConversation(player, data, mission)) data.endMission(this.getClass());
+            } finally {
+                talking.remove(mission);
+            }
+        }, TaskSchedule.tick(20 * 3), TaskSchedule.stop());
+    }
+
+    private static boolean isCurrentConversation(SkyBlockPlayer player, MissionData data, MissionData.ActiveMission mission) {
+        if (!player.isOnline() || player.getMissionData() != data || !data.isCurrentlyActive(MissionTalkJerry.class)) return false;
+        return data.getMission(MissionTalkJerry.class).getKey() == mission;
     }
 
     @Override

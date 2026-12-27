@@ -15,9 +15,14 @@ public enum MineableBlock {
     STONE(Material.STONE, MiningHandlers.pickaxe(15, 1), MiningBlockClassification.blockBlock()),
     SAND(Material.SAND, MiningHandlers.pickaxe(5, 1), MiningBlockClassification.blockBlock()),
     NETHERRACK(Material.NETHERRACK, MiningHandlers.pickaxe(4, 1), MiningBlockClassification.blockBlock()),
+    GRAVEL(Material.GRAVEL, MiningHandlers.instant(), MiningBlockClassification.blockBlock()),
+    GLOWSTONE(Material.GLOWSTONE, MiningHandlers.instant(), MiningBlockClassification.blockBlock()),
+    MYCELIUM(Material.MYCELIUM, MiningHandlers.instant(), MiningBlockClassification.blockBlock()),
+    RED_SAND(Material.RED_SAND, MiningHandlers.instant(), MiningBlockClassification.blockBlock()),
+    ORE_QUARTZ(Material.NETHER_QUARTZ_ORE, MiningHandlers.pickaxe(30, 1), MiningBlockClassification.oreBlock()),
     COBBLESTONE(Material.COBBLESTONE, MiningHandlers.pickaxe(20, 1), MiningBlockClassification.blockBlock()),
     END_STONE(Material.END_STONE, MiningHandlers.pickaxe(30, 1), MiningBlockClassification.blockBlock()),
-    OBSIDIAN(Material.END_STONE, MiningHandlers.pickaxe(500, 4), MiningBlockClassification.blockBlock()),
+    OBSIDIAN(Material.OBSIDIAN, MiningHandlers.pickaxe(500, 4), MiningBlockClassification.blockBlock()),
 
     // Mineable blocks (same speed for all tools and hand)
     ICE(Material.ICE, MiningHandlers.hand(10, 1), MiningBlockClassification.blockBlock()),
@@ -28,6 +33,11 @@ public enum MineableBlock {
     ORE_GOLD(Material.GOLD_ORE, MiningHandlers.pickaxe(30, 3), MiningBlockClassification.oreBlock()),
     ORE_DIAMOND(Material.DIAMOND_ORE, MiningHandlers.pickaxe(30, 3), MiningBlockClassification.oreBlock()),
     ORE_REDSTONE(Material.REDSTONE_ORE, MiningHandlers.pickaxe(30, 3), MiningBlockClassification.oreBlock()),
+    ORE_EMERALD(Material.EMERALD_ORE, MiningHandlers.pickaxe(30, 2), MiningBlockClassification.oreBlock()),
+    EMERALD_BLOCK(Material.EMERALD_BLOCK, MiningHandlers.pickaxe(50, 2), MiningBlockClassification.oreBlock()),
+    ORE_LAPIS(Material.LAPIS_ORE, MiningHandlers.pickaxe(30, 1), MiningBlockClassification.oreBlock()),
+    LAPIS_BLOCK(Material.LAPIS_BLOCK, MiningHandlers.pickaxe(50, 1), MiningBlockClassification.oreBlock()),
+    DIAMOND_BLOCK(Material.DIAMOND_BLOCK, MiningHandlers.pickaxe(60, 3), MiningBlockClassification.oreBlock()),
 
     // Break time with axe = blockStrength / axe_strength from AxeComponent
     // Vanilla times: Hand=3s, Wooden=1.5s, Stone=0.75s, Iron=0.5s, Diamond=0.4s, Golden=0.25s
@@ -57,6 +67,7 @@ public enum MineableBlock {
     POTATO(Material.POTATO, MiningHandlers.instant(), MiningBlockClassification.potatoBlock()),
     CARROT(Material.CARROT, MiningHandlers.instant(), MiningBlockClassification.carrotBlock()),
     NETHER_WART(Material.NETHER_WART, MiningHandlers.instant(), MiningBlockClassification.netherWartBlock()),
+    COCOA_BEANS(Material.COCOA_BEANS, MiningHandlers.instant(), MiningBlockClassification.cocoaBeansBlock()),
 
     // Farming blocks with strength (using instant for now)
     PUMPKIN(Material.PUMPKIN, MiningHandlers.instant(), MiningBlockClassification.pumpkinBlock()),
@@ -98,7 +109,7 @@ public enum MineableBlock {
         return miningHandler.getMiningPowerRequirement();
     }
 
-    public static MineableBlock get(Block block) {
+    public static MineableBlock get(Block block) { if (block.compare(Block.CARROTS)) return CARROT; if (block.compare(Block.POTATOES)) return POTATO; if (block.compare(Block.COCOA)) return COCOA_BEANS;
         for (MineableBlock mineableBlock : values()) {
             if (block.key().equals(mineableBlock.getMaterial().key()))
                 return mineableBlock;

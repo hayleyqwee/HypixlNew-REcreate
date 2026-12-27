@@ -36,6 +36,10 @@ public class MinionShippingExtension extends MinionExtension {
     }
 
     public void addCoins(double coins, int itemCount) {
+        addCoins(coins, (long) itemCount);
+    }
+
+    public void addCoins(double coins, long itemCount) {
         heldCoins += coins;
         itemsSold += itemCount;
     }

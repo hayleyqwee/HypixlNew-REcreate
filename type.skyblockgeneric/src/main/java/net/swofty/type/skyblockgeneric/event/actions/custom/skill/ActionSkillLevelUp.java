@@ -73,6 +73,15 @@ public class ActionSkillLevelUp implements HypixelEventClass {
 			}
 		}
 
+		int totalBits = 0;
+		for (int level = oldLevel + 1; level <= newLevel; level++) {
+			totalBits += 100 + level * 25;
+		}
+		if (totalBits > 0) {
+			player.addBits(totalBits);
+			player.sendMessage("    <8>+<b>{:,} <7>Bits", totalBits);
+		}
+
 		player.sendMessage("<3><l>▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬▬");
 	}
 }

@@ -1,0 +1,142 @@
+[
+  {
+    "Container": "hypixelcore_jerrys_workshop",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_farming",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_the_end",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_island",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_dungeon_hub",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_hub",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_deep_caverns",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_dwarven_mines",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_galatea",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_crimson_isle",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_spiders_den",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_garden",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "prototype_lobby",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_gold_mine",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_backwater_bayou",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixelcore_the_park",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "service_auctionhouse",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixel_pack_server",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "service_party",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "service_jacobs_contest",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "service_itemtracker",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "service_election",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "service_bazaar",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "service_dark_auction",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixel_redis",
+    "Errors": 1,
+    "ReadyMarkers": 4
+  },
+  {
+    "Container": "pico_limbo",
+    "Errors": 0,
+    "ReadyMarkers": 0
+  },
+  {
+    "Container": "hypixel_proxy",
+    "Errors": 0,
+    "ReadyMarkers": 1
+  },
+  {
+    "Container": "hypixel_mongo",
+    "Errors": 1,
+    "ReadyMarkers": 2
+  }
+]

@@ -12,7 +12,24 @@ fi
 printf '%s' "$secret" > ./forwarding.secret
 
 mkdir -p ./configuration
-cp -au ./configuration_files/. ./configuration/ 2>/dev/null || true
+for source in ./configuration_files/*; do
+    [ -e "$source" ] || continue
+    name=$(basename "$source")
+    case "$name" in
+        world|resourcepacks|ravengard)
+            [ -e "./configuration/$name" ] && continue
+            ;;
+    esac
+    cp -au "$source" ./configuration/ 2>/dev/null || true
+done
+
+mkdir -p ./configuration_files/skyblock/market-cache ./configuration/skyblock
+if [ ! -L ./configuration/skyblock/market-cache ]; then
+    if [ -e ./configuration/skyblock/market-cache ]; then
+        mv ./configuration/skyblock/market-cache "./configuration/skyblock/market-cache.before-link-$$"
+    fi
+    ln -s /app/configuration_files/skyblock/market-cache ./configuration/skyblock/market-cache
+fi
 
 if ! ls ./configuration/world/*.polar >/dev/null 2>&1; then
     echo "ERROR: no world files found in ./configuration/world." >&2

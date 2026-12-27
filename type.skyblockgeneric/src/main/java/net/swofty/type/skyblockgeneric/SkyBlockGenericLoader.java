@@ -39,6 +39,7 @@ import net.swofty.type.generic.packet.HypixelPacketServerListener;
 import net.swofty.type.generic.redis.RedisOriginServer;
 import net.swofty.type.generic.resourcepack.ResourcePackManager;
 import net.swofty.type.generic.user.categories.CustomGroups;
+import net.swofty.type.generic.user.HypixelPlayer;
 import net.swofty.type.generic.utility.ScheduleUtility;
 import net.swofty.type.skyblockgeneric.abiphone.AbiphoneNPC;
 import net.swofty.type.skyblockgeneric.text.SkyBlockTextScopes;
@@ -452,53 +453,7 @@ public record SkyBlockGenericLoader(HypixelTypeLoader typeLoader) {
         /**
          * Load item recipes
          */
-        Arrays.stream(ItemType.values()).forEach(type -> {
-            SkyBlockItem item = new SkyBlockItem(type);
-            if (item.hasComponent(CraftableComponent.class)) {
-                CraftableComponent craftableComponent = item.getComponent(CraftableComponent.class);
-
-                try {
-                    List<SkyBlockRecipe<?>> recipes = craftableComponent.getRecipes();
-                    if (recipes != null && !recipes.isEmpty()) {
-                        recipes.forEach(SkyBlockRecipe::init);
-                        Logger.debug("Initialized " + recipes.size() + " recipe(s) for item: " + type.name());
-                    }
-                } catch (Exception e) {
-                    Logger.error(e, "Failed to initialize recipe for item type: {}", type.name());
-                }
-            }
-        });
-        CollectionCategories.getCategories().forEach(category -> {
-            Arrays.stream(category.getCollections()).forEach(collection -> {
-                List<SkyBlockRecipe<?>> recipes = new ArrayList<>();
-                Arrays.stream(collection.rewards()).forEach(reward -> {
-                    Arrays.stream(reward.unlocks()).forEach(unlock -> {
-                        if (unlock instanceof CollectionCategory.UnlockRecipe recipe) {
-                            try {
-                                List<SkyBlockRecipe<?>> recipeInstances = recipe.getRecipes();
-
-                                recipeInstances.forEach(recipeInstance -> {
-                                    recipeInstance.setCanCraft((player) -> {
-                                        int amount = player.getCollection().get(collection.type());
-                                        return new SkyBlockRecipe.CraftingResult(
-                                            amount >= reward.requirement(),
-                                            new String[]{"<7>You must have <c>" + collection.type().getDisplayName()
-                                                + " Collection "
-                                                + StringUtility.getAsRomanNumeral(collection.getPlacementOf(reward))}
-                                        );
-                                    });
-                                    recipes.add(recipeInstance);
-                                });
-                            } catch (Exception e) {
-                                Logger.error(e, "Failed to parse collection recipe for {} with requirement {}",
-                                    collection.type(), reward.requirement());
-                            }
-                        }
-                    });
-                });
-                recipes.forEach(SkyBlockRecipe::init);
-            });
-        });
+        initializeItemRecipes();
 
         /**
          * Cache custom collections
@@ -568,6 +523,7 @@ public record SkyBlockGenericLoader(HypixelTypeLoader typeLoader) {
     }
 
     public void afterInitialize() {
+        net.swofty.type.skyblockgeneric.market.SoloMarketData.initialize();
         CompletableFuture.runAsync(() -> {
             ElectionManager.loadFromService();
             ElectionManager.checkElectionCycle();
@@ -578,6 +534,7 @@ public record SkyBlockGenericLoader(HypixelTypeLoader typeLoader) {
         List<SkyBlockPlayer> players = new ArrayList<>();
         MinecraftServer.getConnectionManager().getOnlinePlayers()
             .stream()
+            .filter(player -> !((HypixelPlayer) player).isDataTransitioning())
             .filter(player -> {
                 try {
                     SkyBlockDataHandler.getUser(player.getUuid());
@@ -684,5 +641,58 @@ public record SkyBlockGenericLoader(HypixelTypeLoader typeLoader) {
         } else {
             return seconds + "s";
         }
+    }
+    public static void initializeItemRecipes() {
+        Arrays.stream(ItemType.values()).forEach(type -> {
+            SkyBlockItem item = new SkyBlockItem(type);
+            if (item.hasComponent(CraftableComponent.class)) {
+                CraftableComponent craftableComponent = item.getComponent(CraftableComponent.class);
+
+                try {
+                    List<SkyBlockRecipe<?>> recipes = craftableComponent.getRecipes();
+                    if (recipes != null && !recipes.isEmpty()) {
+                        if (!craftableComponent.isDefaultCraftable()) {
+                            recipes.forEach(recipe -> recipe.setCanCraft(player -> new SkyBlockRecipe.CraftingResult(
+                                    false, new String[]{"<c>You have not unlocked this recipe!"})));
+                        }
+                        recipes.forEach(SkyBlockRecipe::init);
+                        Logger.debug("Initialized " + recipes.size() + " recipe(s) for item: " + type.name());
+                    }
+                } catch (Exception e) {
+                    Logger.error(e, "Failed to initialize recipe for item type: {}", type.name());
+                }
+            }
+        });
+        CollectionCategories.getCategories().forEach(category -> {
+            Arrays.stream(category.getCollections()).forEach(collection -> {
+                List<SkyBlockRecipe<?>> recipes = new ArrayList<>();
+                Arrays.stream(collection.rewards()).forEach(reward -> {
+                    Arrays.stream(reward.unlocks()).forEach(unlock -> {
+                        if (unlock instanceof CollectionCategory.UnlockRecipe recipe) {
+                            try {
+                                List<SkyBlockRecipe<?>> recipeInstances = recipe.getRecipes();
+
+                                recipeInstances.forEach(recipeInstance -> {
+                                    recipeInstance.setCanCraft((player) -> {
+                                        int amount = player.getCollection().get(collection.type());
+                                        return new SkyBlockRecipe.CraftingResult(
+                                            amount >= reward.requirement(),
+                                            new String[]{"<7>You must have <c>" + collection.type().getDisplayName()
+                                                + " Collection "
+                                                + StringUtility.getAsRomanNumeral(collection.getPlacementOf(reward) + 1)}
+                                        );
+                                    });
+                                    recipes.add(recipeInstance);
+                                });
+                            } catch (Exception e) {
+                                Logger.error(e, "Failed to parse collection recipe for {} with requirement {}",
+                                    collection.type(), reward.requirement());
+                            }
+                        }
+                    });
+                });
+                recipes.forEach(SkyBlockRecipe::init);
+            });
+        });
     }
 }

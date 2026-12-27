@@ -12,7 +12,7 @@ public class NPCLiz extends HypixelNPC {
         super(new HumanConfiguration() {
             @Override
             public String[] holograms(HypixelPlayer player) {
-                return new String[]{"Zog", "<e><l>CLICK"};
+                return new String[]{"Liz", "<e><l>CLICK"};
             }
 
             @Override
@@ -27,7 +27,7 @@ public class NPCLiz extends HypixelNPC {
 
             @Override
             public Pos position(HypixelPlayer player) {
-                return new Pos(10, 69, -71, 90, 0);
+                return new Pos(12.5, 69, -86.5, 180, 0);
             }
 
             @Override
@@ -39,6 +39,6 @@ public class NPCLiz extends HypixelNPC {
 
     @Override
     public void onClick(NPCInteractEvent event) {
-
+        net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.handle(this, event.player());
     }
 }

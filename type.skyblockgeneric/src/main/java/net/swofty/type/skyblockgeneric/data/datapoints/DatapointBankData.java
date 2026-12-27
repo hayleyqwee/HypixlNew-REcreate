@@ -83,9 +83,7 @@ public class DatapointBankData extends SkyBlockDatapoint<DatapointBankData.BankD
 
         @Override
         public BankData clone(BankData value) {
-            return new BankData(value.lastClaimedInterest, new ArrayList<>(value.transactions), value.amount,
-                value.accountTier, value.lastInterest, value.museumMilestone, value.personalBankLevel,
-                value.lastRemoteBankUse, value.personalVaultUnlocked, value.personalVault.clone());
+            return deserialize(serialize(value));
         }
     };
 

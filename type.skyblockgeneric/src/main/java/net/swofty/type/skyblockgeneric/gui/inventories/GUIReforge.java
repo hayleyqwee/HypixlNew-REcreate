@@ -4,11 +4,13 @@ import net.minestom.server.component.DataComponents;
 import net.minestom.server.event.inventory.InventoryCloseEvent;
 import net.minestom.server.event.inventory.InventoryPreClickEvent;
 import net.minestom.server.inventory.Inventory;
+import net.minestom.server.inventory.AbstractInventory;
 import net.minestom.server.inventory.InventoryType;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
 import net.swofty.commons.StringUtility;
 import net.swofty.commons.skyblock.item.Rarity;
+import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.commons.skyblock.item.reforge.Reforge;
 import net.swofty.commons.skyblock.item.reforge.ReforgeLoader;
 import net.swofty.commons.skyblock.item.reforge.ReforgeType;
@@ -22,6 +24,8 @@ import net.swofty.type.generic.utility.MathUtility;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import net.swofty.type.skyblockgeneric.item.components.ReforgableComponent;
 import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
+import net.swofty.type.skyblockgeneric.mission.MissionData;
+import net.swofty.type.skyblockgeneric.mission.missions.blacksmith.MissionTalkToBlacksmithAgain;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 
 import java.util.HashMap;
@@ -107,7 +111,7 @@ public class GUIReforge extends HypixelInventoryGUI {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
                 ItemStack stack = player.getInventory().getCursorItem();
 
-                if (stack == ItemStack.AIR) {
+                if (stack.isAir()) {
                     e.setCancelled(true);
                     player.getInventory().setCursorItem(PlayerItemUpdater.playerUpdate(player, item.getItemStack()).build());
                     updateFromItem(null);
@@ -126,7 +130,8 @@ public class GUIReforge extends HypixelInventoryGUI {
             }
         });
 
-        if (item.getAmount() > 1 || !(item.hasComponent(ReforgableComponent.class))) {
+        if (item.getAmount() > 1 || !item.hasComponent(ReforgableComponent.class)
+                || !COST_MAP.containsKey(item.getAttributeHandler().getRarity())) {
             set(new GUIItem(22) {
                 @Override
                 public ItemStack.Builder getItem(HypixelPlayer p) {
@@ -160,13 +165,16 @@ public class GUIReforge extends HypixelInventoryGUI {
             public void run(InventoryPreClickEvent e, HypixelPlayer p) {
                 SkyBlockPlayer player = (SkyBlockPlayer) p;
                 int cost = COST_MAP.get(item.getAttributeHandler().getRarity());
+                MissionData.ActiveMission tutorial = firstReforge(player);
 
-                if (player.getCoins() - cost < 0) {
+                if (tutorial != null && player.getAmountInInventory(ItemType.COAL) < 10) {
+                    player.sendMessage(Text.key("gui_reforge.not_enough_coal"));
+                    return;
+                }
+                if (tutorial == null && player.getCoins() < cost) {
                     player.sendMessage(Text.key("gui_reforge.not_enough_coins"));
                     return;
                 }
-
-                player.removeCoins(cost);
 
                 ReforgeType itemReforgeType = item.getComponent(ReforgableComponent.class).getReforgeType();
                 List<Reforge> availableReforges = ReforgeLoader.getReforgesForType(itemReforgeType);
@@ -189,6 +197,13 @@ public class GUIReforge extends HypixelInventoryGUI {
                     return;
                 }
 
+                if (tutorial != null) {
+                    player.takeItem(ItemType.COAL, 10);
+                    tutorial.getCustomData().put("firstReforge", true);
+                } else {
+                    player.removeCoins(cost);
+                }
+
                 String itemName = StringUtility.toNormalCase(item.getAttributeHandler().getTypeAsString());
 
                 player.sendMessage(Text.key("gui_reforge.success_message",
@@ -202,11 +217,19 @@ public class GUIReforge extends HypixelInventoryGUI {
             @Override
             public ItemStack.Builder getItem(HypixelPlayer p) {
                 return ItemStacks.item(Material.ANVIL, 1, Text.key("gui_reforge.reforge_button"),
-                    Text.keyLines("gui_reforge.reforge_button.lore",
+                    Text.keyLines(firstReforge((SkyBlockPlayer) p) != null
+                                    ? "gui_reforge.first_reforge.lore" : "gui_reforge.reforge_button.lore",
                         COST_MAP.get(item.getAttributeHandler().getRarity())));
             }
         });
         updateItemStacks(getInventory(), getPlayer());
+    }
+
+    private static MissionData.ActiveMission firstReforge(SkyBlockPlayer player) {
+        var mission = player.getMissionData().getMission(MissionTalkToBlacksmithAgain.class);
+        if (mission == null || !mission.getValue()
+                || Boolean.TRUE.equals(mission.getKey().getCustomData().get("firstReforge"))) return null;
+        return mission.getKey();
     }
 
     @Override
@@ -216,13 +239,18 @@ public class GUIReforge extends HypixelInventoryGUI {
 
     @Override
     public void onClose(InventoryCloseEvent e, CloseReason reason) {
-        ((SkyBlockPlayer) e.getPlayer()).addAndUpdateItem(new SkyBlockItem(e.getInventory().getItemStack(13)));
+        returnItem(e.getInventory(), (SkyBlockPlayer) e.getPlayer());
     }
 
     @Override
     public void suddenlyQuit(Inventory inventory, HypixelPlayer p) {
-        SkyBlockPlayer player = (SkyBlockPlayer) p;
-        player.addAndUpdateItem(new SkyBlockItem(inventory.getItemStack(13)));
+        returnItem(inventory, (SkyBlockPlayer) p);
+    }
+
+    private void returnItem(AbstractInventory inventory, SkyBlockPlayer player) {
+        ItemStack stack = inventory.getItemStack(13);
+        inventory.setItemStack(13, ItemStack.AIR);
+        if (!stack.isAir()) player.addAndUpdateItem(new SkyBlockItem(stack));
     }
 
     @Override

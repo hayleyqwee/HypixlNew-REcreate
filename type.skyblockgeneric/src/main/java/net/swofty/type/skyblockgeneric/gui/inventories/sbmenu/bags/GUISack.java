@@ -1,6 +1,7 @@
 package net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.bags;
 
 import net.minestom.server.inventory.InventoryType;
+import net.minestom.server.inventory.TransactionOption;
 import net.minestom.server.inventory.click.Click;
 import net.minestom.server.item.ItemStack;
 import net.minestom.server.item.Material;
@@ -110,7 +111,6 @@ public class GUISack implements StatefulView<GUISack.SackState> {
             if (index < sackItems.size()) {
                 SkyBlockItem skyBlockItem = sackItems.get(index);
                 ItemType linker = skyBlockItem.getAttributeHandler().getPotentialType();
-                int finalIndex = index;
 
                 layout.slot(slot, (s, c) -> {
                     SkyBlockPlayer p = (SkyBlockPlayer) c.player();
@@ -138,43 +138,24 @@ public class GUISack implements StatefulView<GUISack.SackState> {
 
     private void handleSackItemClick(ClickContext<SackState> click, ViewContext ctx, ItemType linker) {
         SkyBlockPlayer player = (SkyBlockPlayer) ctx.player();
-        Integer amount = player.getSackItems().getAmount(linker);
-
-        if (click.click() instanceof Click.Right) {
-            if (amount == 0) return;
-            if (amount >= 64) {
-                player.getSackItems().decrease(linker, 64);
-                SkyBlockItem itemAdded = new SkyBlockItem(linker);
-                itemAdded.setAmount(64);
-                player.addAndUpdateItem(itemAdded);
-            } else {
-                player.getSackItems().decrease(linker, amount);
-                SkyBlockItem itemAdded = new SkyBlockItem(linker);
-                itemAdded.setAmount(amount);
-                player.addAndUpdateItem(itemAdded);
+        if (!(click.click() instanceof Click.Right || click.click() instanceof Click.Left)) return;
+        synchronized (player) {
+            var sacks = player.getSackItems();
+            int amount = sacks.getAmount(linker);
+            if (amount <= 0) return;
+            ItemStack item = PlayerItemUpdater.playerUpdate(player, new SkyBlockItem(linker).getItemStack(), true).build();
+            if (click.click() instanceof Click.Right) amount = Math.min(amount, item.maxStackSize());
+            while (amount > 0) {
+                int requested = Math.min(amount, item.maxStackSize());
+                ItemStack remaining = player.getInventory().addItemStack(item.withAmount(requested), TransactionOption.ALL);
+                int accepted = requested - (remaining.isAir() ? 0 : remaining.amount());
+                if (accepted <= 0) break;
+                sacks.decrease(linker, accepted);
+                amount -= accepted;
+                if (!remaining.isAir()) break;
             }
-            ctx.session(SackState.class).refresh();
-        } else if (click.click() instanceof Click.Left) {
-            int airSlots = 0;
-            for (ItemStack itemStack : player.getInventory().getItemStacks()) {
-                if (itemStack.isAir()) airSlots++;
-            }
-            int maxSpace = 64 * airSlots;
-            if (amount >= maxSpace) {
-                player.getSackItems().decrease(linker, maxSpace);
-                SkyBlockItem itemAdded = new SkyBlockItem(linker);
-                itemAdded.setAmount(64);
-                for (int i = 0; i < airSlots; i++) {
-                    player.addAndUpdateItem(itemAdded);
-                }
-            } else {
-                player.getSackItems().decrease(linker, amount);
-                SkyBlockItem itemAdded = new SkyBlockItem(linker);
-                itemAdded.setAmount(amount);
-                player.addAndUpdateItem(itemAdded);
-            }
-            ctx.session(SackState.class).refresh();
         }
+        ctx.session(SackState.class).refresh();
     }
 
     public record SackState() {}

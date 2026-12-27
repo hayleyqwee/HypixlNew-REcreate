@@ -197,7 +197,7 @@ public class ShapedRecipe extends SkyBlockRecipe<ShapedRecipe> {
 
     @Override
     public void init() {
-        CACHED_RECIPES.add(this);
+        if (!CACHED_RECIPES.contains(this)) CACHED_RECIPES.add(this);
     }
 
     private static int nonAirMask(ItemStack[] stacks) {

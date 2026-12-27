@@ -19,10 +19,10 @@ public class WheatAndFlowersConfiguration extends SkyBlockRegenConfiguration {
     @Override
     public MiningTask handleStageOne(MiningTask task, Pos brokenBlock) {
         task.setIntermediaryBlock(Block.AIR);
-        task.setReviveBlock(Block.AIR);
+        task.setReviveBlock(task.getInitialMinedBlock());
 
-        if (task.getInitialMinedBlock().equals(Block.WHEAT)) {
-            task.setReviveBlock(Block.WHEAT);
+        if (task.getInitialMinedBlock().compare(Block.WHEAT)) {
+            task.setReviveBlock(Block.WHEAT.withProperty("age", "7"));
         }
 
         return task;

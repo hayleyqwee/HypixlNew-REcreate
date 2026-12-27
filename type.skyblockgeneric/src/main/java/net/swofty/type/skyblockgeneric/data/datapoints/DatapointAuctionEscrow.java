@@ -4,6 +4,7 @@ import lombok.AllArgsConstructor;
 import lombok.Getter;
 import lombok.Setter;
 import net.swofty.commons.protocol.Serializer;
+import net.swofty.commons.skyblock.item.UnderstandableSkyBlockItem;
 import net.swofty.type.skyblockgeneric.data.SkyBlockDatapoint;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
 import org.json.JSONObject;
@@ -35,7 +36,7 @@ public class DatapointAuctionEscrow extends SkyBlockDatapoint<DatapointAuctionEs
                 }
 
                 return new AuctionEscrow(
-                        new SkyBlockItem(obj.getString("item")),
+                        new SkyBlockItem(UnderstandableSkyBlockItem.deserialize(obj.getString("item"))),
                         obj.getLong("price"),
                         obj.getLong("duration"),
                         obj.getBoolean("bin"));
@@ -43,7 +44,7 @@ public class DatapointAuctionEscrow extends SkyBlockDatapoint<DatapointAuctionEs
 
             @Override
             public AuctionEscrow clone(AuctionEscrow value) {
-                return new AuctionEscrow(value.getItem(), value.getPrice(), value.getDuration(), value.isBin());
+                return deserialize(serialize(value));
             }
         });
     }

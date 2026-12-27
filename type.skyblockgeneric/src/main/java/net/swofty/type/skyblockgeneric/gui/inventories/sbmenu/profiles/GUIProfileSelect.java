@@ -14,6 +14,7 @@ import net.swofty.type.skyblockgeneric.data.ProfileSwitcher;
 import net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler;
 import net.swofty.type.skyblockgeneric.data.monogdb.CoopDatabase;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import net.swofty.type.generic.data.domain.PlayerDataService;
 
 import java.util.UUID;
 
@@ -55,26 +56,35 @@ public class GUIProfileSelect extends StatelessView {
                         Text.keyLines("gui_sbmenu.profiles.select.delete.lore")),
                 (click, c) -> {
                     SkyBlockPlayer player = (SkyBlockPlayer) c.player();
-                    if (CoopDatabase.getFromMemberProfile(profileUuid) != null) {
-                        player.sendMessage(Text.key("gui_sbmenu.profiles.select.msg.cannot_delete_coop"));
-                        player.sendMessage(Text.key("gui_sbmenu.profiles.select.msg.coop_leave"));
-                        return;
-                    }
+                    Thread.startVirtualThread(() -> PlayerDataService.runLifecycleTransition(player.getUuid(), () -> {
+                        if (!player.isOnline()) return;
+                        SkyBlockPlayerProfiles profiles = new UserDatabase(player.getUuid()).getProfiles();
+                        if (!profiles.getProfiles().contains(profileUuid)) return;
+                        if (profileUuid.equals(player.getSkyblockDataHandler().getCurrentProfileId())
+                                || profileUuid.equals(profiles.getCurrentlySelected())) {
+                            player.sendMessage(Text.key("gui_sbmenu.profiles.msg.switch_first"));
+                            return;
+                        }
+                        if (CoopDatabase.getFromMemberProfile(profileUuid) != null) {
+                            player.sendMessage(Text.key("gui_sbmenu.profiles.select.msg.cannot_delete_coop"));
+                            player.sendMessage(Text.key("gui_sbmenu.profiles.select.msg.coop_leave"));
+                            return;
+                        }
 
-                    SkyBlockPlayerProfiles profiles = player.getProfiles();
-                    profiles.removeProfile(profileUuid);
-                    new UserDatabase(player.getUuid()).saveProfiles(profiles);
+                        profiles.removeProfile(profileUuid);
+                        new UserDatabase(player.getUuid()).saveProfiles(profiles);
 
-                    try {
-                        SkyBlockDataHandler handler = SkyBlockDataHandler.createFromProfileOnly(new ProfilesDatabase(profileUuid.toString()).getDocument());
-                        player.sendMessage(Text.key("gui_sbmenu.profiles.select.msg.deleted",
-                                handler.get(SkyBlockDataHandler.Data.PROFILE_NAME, DatapointString.class).getValue()));
-                    } catch (Exception e) {
-                        player.sendMessage(Text.key("gui_sbmenu.profiles.select.msg.deleted_generic"));
-                    }
+                        try {
+                            SkyBlockDataHandler handler = SkyBlockDataHandler.createFromProfileOnly(new ProfilesDatabase(profileUuid.toString()).getDocument());
+                            player.sendMessage(Text.key("gui_sbmenu.profiles.select.msg.deleted",
+                                    handler.get(SkyBlockDataHandler.Data.PROFILE_NAME, DatapointString.class).getValue()));
+                        } catch (Exception e) {
+                            player.sendMessage(Text.key("gui_sbmenu.profiles.select.msg.deleted_generic"));
+                        }
 
-                    ProfilesDatabase.deleteDocument(profileUuid.toString());
-                    player.openView(new GUIProfileManagement());
+                        ProfilesDatabase.deleteDocument(profileUuid.toString());
+                        player.openView(new GUIProfileManagement());
+                    }));
                 });
     }
 }

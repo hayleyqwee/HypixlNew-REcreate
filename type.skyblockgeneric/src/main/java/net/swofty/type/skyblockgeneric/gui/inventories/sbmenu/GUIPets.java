@@ -93,8 +93,9 @@ public class GUIPets extends PaginatedView<SkyBlockItem, GUIPets.PetsState> {
 
     @Override
     protected ItemStack.Builder renderItem(SkyBlockItem item, int index, HypixelPlayer player) {
-        SkyBlockPlayer skyBlockPlayer = (SkyBlockPlayer) player;
-        boolean isPetEnabled = skyBlockPlayer.getPetData().getEnabledPet() == item;
+        var pets = ((SkyBlockPlayer) player).getPetData();
+        if (pets.getPetById(item.getAttributeHandler().getUniqueTrackedID()) != item) return ItemStack.AIR.builder();
+        boolean isPetEnabled = pets.getEnabledPet() == item;
 
         ItemStack.Builder itemStack = new NonPlayerItemUpdater(item).getUpdatedItem();
         List<Text> lore = ItemStacks.loreText(itemStack);
@@ -112,29 +113,21 @@ public class GUIPets extends PaginatedView<SkyBlockItem, GUIPets.PetsState> {
     @Override
     protected void onItemClick(ClickContext<PetsState> click, ViewContext ctx, SkyBlockItem item, int index) {
         SkyBlockPlayer player = (SkyBlockPlayer) ctx.player();
-        PetsState state = click.state();
-        boolean selected = player.getPetData().getEnabledPet() == item;
-
-        if (selected) {
-            player.getPetData().deselectCurrent();
-            player.getPetData().updatePetEntityImpl(player);
-            ctx.session(PetsState.class).update(s -> (PetsState) s.withItems(getPetsFromPlayer(player)));
-            player.sendMessage(Text.key("gui_sbmenu.pets.msg.deselected", item.getDisplayName()));
-            return;
-        }
-
-        if (state.convertToItem()) {
-            player.addAndUpdateItem(item);
-            player.getPetData().removePet(item.getAttributeHandler().getPotentialType());
-            ctx.session(PetsState.class).update(s -> (PetsState) s.withItems(getPetsFromPlayer(player)));
+        var pets = player.getPetData();
+        if (click.state().convertToItem()) {
+            if (!pets.pickupPet(player, item)) return;
             player.sendMessage(Text.key("gui_sbmenu.pets.msg.picked_up"));
+            // Keep the other slots in place so a second click cannot pick up the next pet.
+            ctx.session().render();
             return;
         }
-
-        player.getPetData().setEnabled(item.getAttributeHandler().getPotentialType(), true);
-        player.getPetData().updatePetEntityImpl(player);
-        player.sendMessage(Text.key("gui_sbmenu.pets.msg.selected", item.getDisplayName()));
-        ctx.session(PetsState.class).update(s -> (PetsState) s.withItems(getPetsFromPlayer(player)));
+        if (pets.getPetById(item.getAttributeHandler().getUniqueTrackedID()) != item) return;
+        boolean selected = pets.getEnabledPet() == item;
+        pets.setEnabled(item, !selected);
+        if (!selected) pets.updatePetEntityImpl(player);
+        player.sendMessage(Text.key(selected ? "gui_sbmenu.pets.msg.deselected" : "gui_sbmenu.pets.msg.selected",
+                item.getDisplayName()));
+        ctx.session(PetsState.class).update(s -> s.withItems(getPetsFromPlayer(player)));
     }
 
     @Override
@@ -149,9 +142,8 @@ public class GUIPets extends PaginatedView<SkyBlockItem, GUIPets.PetsState> {
 
         layout.slot(4, (s, c) -> {
             SkyBlockPlayer player = (SkyBlockPlayer) c.player();
-            Text selectedPet = player.getPetData().getEnabledPet() == null
-                ? Text.of("<c>None")
-                : Text.literal(player.getPetData().getEnabledPet().getDisplayName());
+            SkyBlockItem enabled = player.getPetData().getEnabledPet();
+            Text selectedPet = enabled == null ? Text.of("<c>None") : Text.literal(enabled.getDisplayName());
             return ItemStacks.item(Material.BONE, 1,
                 Text.key("gui_sbmenu.pets.info"),
                 Text.keyLines("gui_sbmenu.pets.info.lore", selectedPet));
@@ -169,7 +161,7 @@ public class GUIPets extends PaginatedView<SkyBlockItem, GUIPets.PetsState> {
             SkyBlockPlayer player = (SkyBlockPlayer) c.player();
             Text status = !click.state().convertToItem() ? Text.of("<a>ENABLED") : Text.of("<c>DISABLED");
             player.sendMessage(Text.key("gui_sbmenu.pets.msg.conversion_toggle", status));
-            c.session(PetsState.class).update(s -> s.withConvertToItem(!s.convertToItem()));
+            c.session(PetsState.class).update(s -> s.withItems(getPetsFromPlayer(player)).withConvertToItem(!s.convertToItem()));
         });
 
         layout.slot(51, (s, c) -> {
@@ -199,7 +191,7 @@ public class GUIPets extends PaginatedView<SkyBlockItem, GUIPets.PetsState> {
             }
 
             SortType newSort = SortType.values()[ordinal];
-            c.session(PetsState.class).update(s -> s.withSortType(newSort));
+            c.session(PetsState.class).update(s -> s.withItems(getPetsFromPlayer((SkyBlockPlayer) c.player())).withSortType(newSort));
         });
     }
 
@@ -214,7 +206,7 @@ public class GUIPets extends PaginatedView<SkyBlockItem, GUIPets.PetsState> {
     }
 
     private static List<SkyBlockItem> getPetsFromPlayer(SkyBlockPlayer player) {
-        return new ArrayList<>(player.getPetData().getPetsMap().keySet().stream().toList());
+        return new ArrayList<>(player.getPetData().getPetsMap().keySet());
     }
 
     public static PetsState createInitialState(SkyBlockPlayer player) {
@@ -234,8 +226,9 @@ public class GUIPets extends PaginatedView<SkyBlockItem, GUIPets.PetsState> {
         }
 
         @Override
-        public PaginatedState<SkyBlockItem> withItems(List<SkyBlockItem> items) {
-            return new PetsState(items, page, query, sortType, convertToItem);
+        public PetsState withItems(List<SkyBlockItem> items) {
+            int lastPage = Math.max(0, items.size() - 1) / PAGINATED_SLOTS.length;
+            return new PetsState(items, Math.min(page, lastPage), query, sortType, convertToItem);
         }
 
         public PetsState withSortType(SortType sortType) {

@@ -48,6 +48,6 @@ public class NPCHungryHiker extends HypixelNPC {
             sendNPCMessage(player, "Thanks for stopping by. I feel a lot safer now.");
             return;
         }
-        e.player().notImplemented();
+        sendNPCMessage(e.player(), "Thanks for stopping by!");
     }
 }

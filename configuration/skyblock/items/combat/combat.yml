@@ -19,7 +19,7 @@ items:
         item_model: hypixel_skyblock:item/uncategorized/soul_string
   - id: ZOMBIE_HEART
     material: player_head
-    name: "Zombie Heart"
+    name: "Zombie's Heart"
     rarity: RARE
     default_statistics:
       health: 50.0

@@ -1,6 +1,7 @@
 package net.swofty.commons.redis;
 
 import net.swofty.commons.protocol.objects.PingProtocol;
+import net.swofty.commons.ServiceType;
 import net.swofty.redisapi.api.ChannelRegistry;
 import net.swofty.redisapi.api.RedisAPI;
 import net.swofty.redisapi.api.RedisChannel;
@@ -20,6 +21,22 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class RedisMessageBusDispatchTest {
+
+    @Test
+    void serviceHealthAcceptsResponsesDelayedByStartupLoad() throws Exception {
+        RedisAPI.generateInstance("redis://127.0.0.1:6399");
+        RedisEndpoint origin = RedisEndpoint.server(UUID.randomUUID());
+        RedisClient.identify(origin);
+        String channel = RedisChannels.protocol(new PingProtocol());
+        CompletableFuture<Boolean> online = RedisClient.isServiceOnline(ServiceType.BAZAAR);
+        UUID requestId = pendingRequestId();
+        RedisChannel registered = ChannelRegistry.registeredChannels.stream()
+                .filter(candidate -> candidate.channelName.equals(channel)).findFirst().orElseThrow();
+        CompletableFuture.delayedExecutor(350, TimeUnit.MILLISECONDS).execute(() ->
+                registered.receiveEvent.accept(receiveEvent(channel,
+                        origin.id() + ";" + new RedisEnvelope(requestId.toString(), ServiceType.BAZAAR.name(), "{}").serialize())));
+        assertTrue(online.get(5, TimeUnit.SECONDS));
+    }
 
     @Test
     void keepsDispatchingWhileAResponseCallbackIsStillRunning() throws Exception {

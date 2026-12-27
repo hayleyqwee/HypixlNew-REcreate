@@ -1,5 +1,6 @@
 package net.swofty.type.skyblockgeneric.minion.extension.extensions;
 
+import lombok.Getter;
 import lombok.NonNull;
 import net.minestom.server.event.inventory.InventoryPreClickEvent;
 import net.minestom.server.inventory.click.Click;
@@ -23,8 +24,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class MinionFuelExtension extends MinionExtension {
-    private long insertionTime = 0;
-    private int count = 0;
+    @Getter private long insertionTime = 0;
+    @Getter private int count = 0;
 
     public MinionFuelExtension(@Nullable ItemType itemTypeLinker, @Nullable Object data) {
         super(itemTypeLinker, data);
@@ -40,13 +41,17 @@ public class MinionFuelExtension extends MinionExtension {
      * has the menu open.
      */
     public boolean refresh() {
+        return refresh(System.currentTimeMillis());
+    }
+
+    public boolean refresh(long now) {
         if (getItemTypePassedIn() == null) return false;
 
         long duration = new SkyBlockItem(getItemTypePassedIn())
                 .getComponent(MinionFuelComponent.class).getFuelLastTimeInMS();
         if (duration == 0) return true;
 
-        long elapsed = Math.max(0, System.currentTimeMillis() - insertionTime);
+        long elapsed = Math.max(0, now - insertionTime);
         long consumed = elapsed / duration;
         if (consumed == 0) return count > 0;
 
@@ -178,10 +183,10 @@ public class MinionFuelExtension extends MinionExtension {
     // Returns the amount of fuel added
     public int addFuel(IslandMinionData.IslandMinion minion, int slot, SkyBlockItem fuelItem) {
         if (fuelItem.hasComponent(MinionFuelComponent.class)) {
-            insertionTime = System.currentTimeMillis();
             int added = fuelItem.getAmount();
 
-            if (getItemTypePassedIn() != fuelItem.getAttributeHandler().getPotentialType()) {
+            if (getItemTypePassedIn() != fuelItem.getAttributeHandler().getPotentialType() || !refresh()) {
+                insertionTime = System.currentTimeMillis();
                 count = added;
             } else {
                 int together = count + added;
@@ -217,7 +222,6 @@ public class MinionFuelExtension extends MinionExtension {
         String[] split = string.split(":");
         setItemTypePassedIn(ItemType.valueOf(split[0]));
         insertionTime = Long.parseLong(split[1]);
-        if (split.length > 2)
-            count = Integer.parseInt(split[2]);
+        count = split.length > 2 ? Integer.parseInt(split[2]) : 1;
     }
 }

@@ -1,10 +1,12 @@
-# Hypixel
+# HypixlNew-REcreate
 
 ![Gameplay](.github/media/demo.gif)
 
 [<img src="https://discordapp.com/assets/e4923594e694a21542a489471ecffa50.svg" alt="Discord" height="55" />](https://discord.swofty.net)
 
 A 26.2 Minestom-based recreation of Hypixel with a properly abstracted, scalable microservices architecture. A setup guide can be found **[here](https://www.youtube.com/watch?v=XgIzgHGRB3s)**.
+
+This is an independent community fork based on [Swofty-Developments/HypixelRecreation](https://github.com/Swofty-Developments/HypixelRecreation). The upstream project and its contributors retain credit for their work. This repository is maintained independently and is not affiliated with Hypixel or Swofty Developments.
 
 > **Note**: This implementation is under active development and is not yet production-ready.
 
@@ -40,8 +42,8 @@ See the [full requirements](https://opensource.swofty.net/docs/requirements) for
 ## Quick Start
 
 ```bash
-# Clone the repository
-git clone https://github.com/Swofty-Developments/HypixelRecreation.git
+# Clone this repository
+git clone https://github.com/hayleyqwee/HypixlNew-REcreate.git
 
 # Docker deployment
 docker-compose up --build

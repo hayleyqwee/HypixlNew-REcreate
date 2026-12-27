@@ -13,7 +13,7 @@ import java.util.List;
 import static net.swofty.commons.StringUtility.decimalify;
 
 @PetAbilityRegistration(pet = PetHandler.FROG, minimumRarity = Rarity.MYTHIC,
-        implemented = false, notImplementedReason = "awaits dispatch(PetEvent.FishCaught) in FishingLootResolver + a Trophy Frog catch system")
+        implemented = false, notImplementedReason = "awaits a Trophy Frog definition and fishing catch payload")
 public final class HomeSweetHomeAbility implements PetAbility {
     private static final RarityValue<Double> CHANCE_PER_LEVEL =
             new RarityValue<>(0.0, 0.0, 0.0, 0.0, 0.0, 0.1, 0.0);

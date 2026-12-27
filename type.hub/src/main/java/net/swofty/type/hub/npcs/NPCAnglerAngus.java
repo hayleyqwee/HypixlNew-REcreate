@@ -52,6 +52,6 @@ public class NPCAnglerAngus extends HypixelNPC {
 
     @Override
     public void onClick(NPCInteractEvent event) {
-        event.player().notImplemented();
+        net.swofty.type.skyblockgeneric.npc.NPCHandlerRegistry.handle(this, event.player());
     }
 }

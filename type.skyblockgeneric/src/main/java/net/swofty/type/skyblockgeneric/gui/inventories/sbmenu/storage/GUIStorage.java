@@ -130,10 +130,9 @@ public class GUIStorage extends StatelessView {
                 SkyBlockItem backpackItem = new SkyBlockItem(playerBackpackItems.get(slot));
 
                 if (click.click() instanceof Click.Right) {
-                    if (!backpackItem.getAttributeHandler().getBackpackData().items().isEmpty()
-                            && !backpackItem.getAttributeHandler().getBackpackData().items()
-                            .stream()
-                            .map(SkyBlockItem::new).allMatch(SkyBlockItem::isNA)) {
+                    if (!p.getInventory().getCursorItem().isAir()) return;
+                    if (backpackItem.getAttributeHandler().getBackpackData().items().stream()
+                            .map(SkyBlockItem::new).anyMatch(stored -> !stored.isNA() && !stored.isAir())) {
                         p.sendMessage(Text.key("gui_sbmenu.storage.msg.not_empty", slot));
                         return;
                     }
@@ -163,7 +162,7 @@ public class GUIStorage extends StatelessView {
         ).getValue();
         Map<Integer, UnderstandableSkyBlockItem> backpackItems = backpacks.getBackpacks();
 
-        backpackItems.put(slot, item.toUnderstandable());
+        if (backpackItems.putIfAbsent(slot, item.toUnderstandable()) != null) return;
         player.getSkyblockDataHandler().get(SkyBlockDataHandler.Data.BACKPACKS, DatapointBackpacks.class).setValue(
                 new DatapointBackpacks.PlayerBackpacks(backpackItems, backpacks.getUnlockedSlots())
         );

@@ -65,7 +65,7 @@ public abstract class SkyBlockLootTable {
                 List<LootEntry.LootModifier<RollContext, LootRecord>> modifiers = new ArrayList<>();
                 modifiers.add((context, ignored, chance) -> context.player() == null
                         ? chance
-                        : adjustChance(context.player(), record, chance));
+                        : boostRareDropChance(record, adjustChance(context.player(), record, chance)));
                 for (LootAffector affector : affectors.apply(record)) {
                     modifiers.add((context, ignored, chance) -> context.player() == null
                             ? chance
@@ -94,6 +94,15 @@ public abstract class SkyBlockLootTable {
 
     protected double adjustChance(SkyBlockPlayer player, LootRecord record, double chance) {
         return chance;
+    }
+
+    private double boostRareDropChance(LootRecord record, double chance) {
+        if (chance <= 0 || LootRecord.isNone(record)) return chance;
+        double multiplier = switch (record.getRarity()) {
+            case RARE, LEGENDARY, RNGESUS -> 10.0D;
+            default -> (record.getChancePercent() > 0 && record.getChancePercent() <= 10.0D) ? 10.0D : 1.0D;
+        };
+        return Math.min(1.0D, chance * multiplier);
     }
 
     protected void onRolled(SkyBlockPlayer player, LootRecord record) {

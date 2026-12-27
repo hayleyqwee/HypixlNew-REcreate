@@ -78,12 +78,7 @@ public final class SkyBlockCraftingBench implements CraftingResolver {
             items[i] = new SkyBlockItem(stacks[i]);
         }
 
-        SkyBlockItem[] leftovers;
-        try {
-            leftovers = resolution.recipe().consume(items);
-        } catch (Exception exception) {
-            return grid;
-        }
+        SkyBlockItem[] leftovers = resolution.recipe().consume(items);
 
         lastConsumedRecipe = resolution.recipe();
 

@@ -69,7 +69,6 @@ public class AccountInformationModule extends TablistModule {
     private void appendWidget(List<TablistEntry> entries, SkyBlockPlayer player, TablistWidget widget,
                               TablistWidgetSettings.Options options) {
         SkyBlockDataHandler data = player.getSkyblockDataHandler();
-        ItemStatistics stats = player.getStatistics().allStatistics();
         switch (widget) {
             case PROFILE -> {
                 DatapointBankData.BankData bank = data.get(SkyBlockDataHandler.Data.BANK_DATA, DatapointBankData.class).getValue();
@@ -92,6 +91,7 @@ public class AccountInformationModule extends TablistModule {
                     entries.add(entry("§f " + category + " " + skills.getCurrentLevel(category) + ": §a" + skills.getPercentage(category) + "%"));
             }
             case STATS -> {
+                ItemStatistics stats = player.getStatistics().allStatistics();
                 entries.add(entry("§e§lStats:"));
                 for (TablistStat selected : TablistStat.values())
                     if (options.shownStats().contains(selected.id)) {

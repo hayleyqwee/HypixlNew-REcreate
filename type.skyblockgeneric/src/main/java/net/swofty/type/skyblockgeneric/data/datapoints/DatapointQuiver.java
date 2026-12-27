@@ -8,8 +8,10 @@ import net.minestom.server.item.Material;
 import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.commons.skyblock.item.UnderstandableSkyBlockItem;
 import net.swofty.commons.protocol.Serializer;
+import net.swofty.commons.skyblock.statistics.ItemStatistic;
 import net.swofty.type.skyblockgeneric.data.SkyBlockDatapoint;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItem;
+import net.swofty.type.skyblockgeneric.item.components.ArrowComponent;
 import org.jetbrains.annotations.Nullable;
 import org.json.JSONObject;
 
@@ -23,12 +25,12 @@ public class DatapointQuiver extends SkyBlockDatapoint<DatapointQuiver.PlayerQui
             Map<String, String> serialized = new HashMap<>();
 
             for (Map.Entry<Integer, SkyBlockItem> entry : value.getQuiverMap().entrySet()) {
+                if (!PlayerQuiver.isStoredItem(entry.getValue())) continue;
                 serialized.put(
                         String.valueOf(entry.getKey()),
                         entry.getValue().toUnderstandable().serialize()
-                ).toString();
+                );
             }
-
             return new JSONObject(serialized).toString();
         }
 
@@ -38,6 +40,7 @@ public class DatapointQuiver extends SkyBlockDatapoint<DatapointQuiver.PlayerQui
             Map<Integer, SkyBlockItem> map = new HashMap<>();
 
             for (String key : obj.keySet()) {
+                if (obj.isNull(key)) continue;
                 map.put(Integer.parseInt(key),
                         new SkyBlockItem(UnderstandableSkyBlockItem.deserialize(obj.getString(key))));
             }
@@ -47,7 +50,7 @@ public class DatapointQuiver extends SkyBlockDatapoint<DatapointQuiver.PlayerQui
 
         @Override
         public PlayerQuiver clone(PlayerQuiver value) {
-            return new PlayerQuiver(value.getQuiverMap());
+            return deserialize(serialize(value));
         }
     };
 
@@ -65,17 +68,27 @@ public class DatapointQuiver extends SkyBlockDatapoint<DatapointQuiver.PlayerQui
     @NoArgsConstructor
     public static class PlayerQuiver {
         private Map<Integer, SkyBlockItem> quiverMap = new HashMap<>();
+        public static boolean isArrow(@Nullable SkyBlockItem item) {
+            if (!isStoredItem(item)) return false;
+            Material material = item.getMaterial();
+            return item.hasComponent(ArrowComponent.class) || material == Material.ARROW
+                    || material == Material.TIPPED_ARROW || material == Material.SPECTRAL_ARROW;
+        }
+
+        private static boolean isStoredItem(@Nullable SkyBlockItem item) {
+            return item != null && item.getAmount() > 0 && !item.isNA() && !item.isAir();
+        }
+
+        private int getFirstFilledSlot() {
+            int first = Integer.MAX_VALUE;
+            for (var entry : quiverMap.entrySet()) {
+                if (isStoredItem(entry.getValue()) && entry.getKey() < first) first = entry.getKey();
+            }
+            return first == Integer.MAX_VALUE ? -1 : first;
+        }
 
         public @Nullable SkyBlockItem getFirstItemInQuiver() {
-            for (SkyBlockItem item : quiverMap.values()) {
-                if (item == null) continue;
-                if (item.getAmount() == 0) continue;
-                if (item.isNA()) continue;
-                if (item.getMaterial() == Material.AIR) continue;
-
-                return item;
-            }
-            return null;
+            return quiverMap.get(getFirstFilledSlot());
         }
 
         public @Nullable SkyBlockItem getInSlot(int slot) {
@@ -83,20 +96,46 @@ public class DatapointQuiver extends SkyBlockDatapoint<DatapointQuiver.PlayerQui
         }
 
         public void setFirstItemInQuiver(SkyBlockItem item) {
-            int firstFilledSlot = -1;
-            for (int i = 0; i < 9; i++) {
-                if (quiverMap.get(i) != null) {
-                    firstFilledSlot = i;
-                    break;
+            int slot = getFirstFilledSlot();
+            if (isStoredItem(item)) quiverMap.put(slot == -1 ? 0 : slot, item);
+            else quiverMap.remove(slot);
+        }
+
+        private @Nullable Map.Entry<Integer, SkyBlockItem> getActiveArrowEntry() {
+            Map.Entry<Integer, SkyBlockItem> best = null;
+            double bestDamage = 0;
+            for (var entry : quiverMap.entrySet()) {
+                SkyBlockItem item = entry.getValue();
+                if (!isArrow(item)) continue;
+                double damage = item.getAttributeHandler().getStatistics().getOverall(ItemStatistic.DAMAGE);
+                if (best == null || damage > bestDamage || (damage == bestDamage && entry.getKey() < best.getKey())) {
+                    best = entry;
+                    bestDamage = damage;
                 }
             }
+            return best;
+        }
 
-            if (firstFilledSlot == -1) {
-                quiverMap.put(0, item);
-                return;
-            }
+        public @Nullable SkyBlockItem getActiveArrow() {
+            var entry = getActiveArrowEntry();
+            return entry == null ? null : entry.getValue();
+        }
 
-            quiverMap.put(firstFilledSlot, item);
+        public @Nullable SkyBlockItem consumeArrow() {
+            var entry = getActiveArrowEntry();
+            if (entry == null) return null;
+
+            SkyBlockItem stored = entry.getValue();
+            SkyBlockItem fired = stored.clone();
+            fired.setAmount(1);
+            if (stored.getAmount() == 1) quiverMap.remove(entry.getKey());
+            else stored.setAmount(stored.getAmount() - 1);
+            return fired;
+        }
+
+        public static @Nullable ItemType getArrowType(SkyBlockItem arrow) {
+            ItemType type = arrow.getAttributeHandler().getPotentialType();
+            return type == null && arrow.getMaterial() == Material.ARROW ? ItemType.FLINT_ARROW : type;
         }
 
         public boolean isEmpty() {
@@ -106,14 +145,20 @@ public class DatapointQuiver extends SkyBlockDatapoint<DatapointQuiver.PlayerQui
         public Integer getAmountOfArrows(ItemType arrowType) {
             int amount = 0;
             for (SkyBlockItem item : quiverMap.values()) {
-                if (item == null) continue;
-                if (item.getAmount() == 0) continue;
-                if (item.isNA()) continue;
-                if (item.getMaterial() == Material.AIR) continue;
-
-                if (item.getAttributeHandler().getPotentialType() == arrowType) {
+                if (isArrow(item) && getArrowType(item) == arrowType) {
                     amount += item.getAmount();
                 }
+            }
+            return amount;
+        }
+
+        public int getArrowCount(SkyBlockItem arrow) {
+            ItemType type = getArrowType(arrow);
+            if (type != null) return getAmountOfArrows(type);
+
+            int amount = 0;
+            for (SkyBlockItem item : quiverMap.values()) {
+                if (isArrow(item) && item.getMaterial() == arrow.getMaterial()) amount += item.getAmount();
             }
             return amount;
         }

@@ -31,7 +31,9 @@ public class ActionPlayerInteractWithCrafting implements HypixelEventClass {
 
         if (PlayerInventoryCrafting.isResultSlot(event.getSlot())) {
             event.setCancelled(true);
-            PlayerInventoryCrafting.craft(player, event.getClick());
+            synchronized (player) {
+                PlayerInventoryCrafting.craft(player, event.getClick());
+            }
             return;
         }
 

@@ -100,6 +100,8 @@ import net.swofty.type.skyblockgeneric.item.crafting.SkyBlockRecipe;
 import net.swofty.type.skyblockgeneric.item.handlers.interactable.InteractableRegistry;
 import net.swofty.type.skyblockgeneric.item.handlers.pet.KatUpgrade;
 import net.swofty.type.skyblockgeneric.minion.MinionIngredient;
+import net.swofty.type.skyblockgeneric.skill.SkillCategories;
+import net.swofty.type.skyblockgeneric.slayer.SlayerType;
 import net.swofty.type.skyblockgeneric.utility.RarityValue;
 import net.swofty.type.skyblockgeneric.utility.RecipeParser;
 import net.swofty.type.skyblockgeneric.utility.groups.EnchantItemGroups;
@@ -146,6 +148,7 @@ public class ItemConfigParser {
 				String componentId = componentSafeConfig.getString("id");
 				if (componentId != null) {
 					SkyBlockItemComponent component = parseComponent(id, componentId, componentConfig);
+					if (component == null && componentId.equalsIgnoreCase("ITEM_REQUIREMENTS")) return null;
 					if (component != null) {
 						item.addComponent(component, true);
 					}
@@ -178,6 +181,7 @@ public class ItemConfigParser {
 						safeConfig.getBoolean("special_particle_effect", false));
 				case "ATTRIBUTE_SHARD" -> new AttributeShardComponent(safeConfig.getString("shard_id", null));
 				case "ABILITY" -> {
+					if (safeConfig.getBoolean("wither_scrolls", false)) yield new AbilityComponent(List.of(), true);
 					List<String> abilities = safeConfig.getList("abilities", String.class);
 					yield new AbilityComponent(abilities);
 				}
@@ -188,16 +192,21 @@ public class ItemConfigParser {
 						ItemRequirementsComponent.Type type = requirement.getEnum(
 								"type", ItemRequirementsComponent.Type.class);
 						String category = switch (type) {
-							case SKILL -> requirement.getString("skill", "");
+							case SKILL -> requirement.getEnum("skill", SkillCategories.class).name();
+							case SLAYER -> requirement.getEnum("slayer", SlayerType.class).name();
 							case DUNGEON_SKILL, DUNGEON_TIER -> requirement.getString("dungeon", "CATACOMBS");
 							case PENDING -> "";
 						};
-						int level = type == ItemRequirementsComponent.Type.DUNGEON_TIER
-								? requirement.getInt("tier", 0)
-								: requirement.getInt("level", 0);
+						int level = switch (type) {
+							case DUNGEON_TIER -> requirement.getInt("tier", -1);
+							case PENDING -> 0;
+							default -> requirement.getInt("level", -1);
+						};
+						if (level < 0) throw new SafeConfig.ConfigParseException("Missing or invalid level for " + type);
 						requirements.add(new ItemRequirementsComponent.Requirement(
-								type, category, level, requirement.getString("description", "pending progression")));
+								type, category, level, requirement.getString("description", "")));
 					}
+					if (requirements.isEmpty()) throw new SafeConfig.ConfigParseException("Missing item requirements");
 					yield new ItemRequirementsComponent(requirements);
 				}
 				case "TALISMAN", "ACCESSORY" -> new AccessoryComponent();

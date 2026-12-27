@@ -46,9 +46,18 @@ public class VillagerBlacksmith extends HypixelNPC {
         if (isInDialogue(player)) return;
         MissionData data = player.getMissionData();
 
+        if (data.getMission(MissionTalkToBlacksmith.class) == null
+                && data.getMission(MissionMineCoal.class) == null
+                && data.getMission(MissionTalkToBlacksmithAgain.class) == null) {
+            data.startMission(MissionTalkToBlacksmith.class);
+        }
+
         if (data.isCurrentlyActive(MissionTalkToBlacksmith.class)) {
             setDialogue(player, "initial-hello").thenRun(() -> {
-                data.endMission(MissionTalkToBlacksmith.class);
+                if (player.isOnline() && player.getMissionData() == data
+                        && data.isCurrentlyActive(MissionTalkToBlacksmith.class)) {
+                    data.endMission(MissionTalkToBlacksmith.class);
+                }
             });
             return;
         }
@@ -57,8 +66,15 @@ public class VillagerBlacksmith extends HypixelNPC {
             return;
         }
         if (!data.hasCompleted(MissionTalkToBlacksmithAgain.class)) {
+            if (!data.isCurrentlyActive(MissionTalkToBlacksmithAgain.class)) {
+                data.startMission(MissionTalkToBlacksmithAgain.class);
+            }
             setDialogue(player, "spoke-again").thenRun(() -> {
-                data.endMission(MissionTalkToBlacksmithAgain.class);
+                if (player.isOnline() && player.getMissionData() == data
+                        && data.isCurrentlyActive(MissionTalkToBlacksmithAgain.class)) {
+                    data.endMission(MissionTalkToBlacksmithAgain.class);
+                    new GUIReforge().open(player);
+                }
             });
             return;
         }

@@ -6,7 +6,7 @@ services:
     image: mongo:8.0.9
     container_name: hypixel_mongo
     environment:
-      MONGO_INITDB_DATABASE: Minestom # Default database name
+      MONGO_INITDB_DATABASE: Minestom
       MONGO_URL: hypixel_mongo
     volumes:
       - mongodb-data:/data/db
@@ -16,27 +16,30 @@ services:
       - hypixel_network
     healthcheck:
       test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
-      interval: 10s
+      interval: 15s
       timeout: 10s
       retries: 6
       start_period: 60s
     restart: unless-stopped
-    command: ["mongod", "--quiet"]
+    command: ["mongod", "--quiet", "--wiredTigerCacheSizeGB", "0.25"]
 
   redis:
     image: redis:latest
     container_name: hypixel_redis
     ports:
       - "6379:6379"
+    volumes:
+      - redis-data:/data
     networks:
       - hypixel_network
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
-      interval: 10s
+      interval: 15s
       timeout: 5s
       retries: 5
       start_period: 20s
     restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
 
   proxy:
     build:
@@ -45,6 +48,7 @@ services:
     container_name: hypixel_proxy
     environment:
       <<: *forwarding_env
+      JAVA_TOOL_OPTIONS: "--enable-native-access=ALL-UNNAMED -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx512m"
     ports:
       - "25565:25565"
     depends_on:
@@ -58,10 +62,11 @@ services:
       - hypixel_network
     healthcheck:
       test: ["CMD", "nc", "-z", "localhost", "25565"]
-      interval: 10s
+      interval: 15s
       timeout: 5s
       retries: 5
       start_period: 10s
+    restart: unless-stopped
 
   game_server_builder:
     build:
@@ -73,123 +78,6 @@ services:
       - ./configuration:/app/configuration_files
     networks:
       - hypixel_network
-
-  hypixelcore_island:
-    image: game_server_prepared
-    container_name: hypixelcore_island
-    restart: "unless-stopped"
-    environment:
-      <<: *forwarding_env
-      SERVICE_CMD: java -jar HypixelCore.jar SKYBLOCK_ISLAND
-    depends_on:
-      proxy:
-        condition: service_healthy
-      game_server_builder:
-        condition: service_started
-    volumes:
-      - ./configuration:/app/configuration_files
-    networks:
-      - hypixel_network
-
-  hypixelcore_garden:
-    image: game_server_prepared
-    container_name: hypixelcore_garden
-    restart: "unless-stopped"
-    environment:
-      <<: *forwarding_env
-      SERVICE_CMD: java -jar HypixelCore.jar SKYBLOCK_GARDEN
-    depends_on:
-      proxy:
-        condition: service_healthy
-      game_server_builder:
-        condition: service_started
-    volumes:
-      - ./configuration:/app/configuration_files
-    networks:
-      - hypixel_network
-
-  hypixelcore_hub:
-    image: game_server_prepared
-    container_name: hypixelcore_hub
-    restart: "unless-stopped"
-    environment:
-      <<: *forwarding_env
-      SERVICE_CMD: java -jar HypixelCore.jar SKYBLOCK_HUB
-    depends_on:
-      proxy:
-        condition: service_healthy
-      game_server_builder:
-        condition: service_started
-    volumes:
-      - ./configuration:/app/configuration_files
-    networks:
-      - hypixel_network
-
-  hypixelcore_farming:
-    image: game_server_prepared
-    container_name: hypixelcore_farming
-    restart: "unless-stopped"
-    environment:
-      <<: *forwarding_env
-      SERVICE_CMD: java -jar HypixelCore.jar SKYBLOCK_THE_FARMING_ISLANDS
-    depends_on:
-      proxy:
-        condition: service_healthy
-      game_server_builder:
-        condition: service_started
-    volumes:
-      - ./configuration:/app/configuration_files
-    networks:
-      - hypixel_network
-
-  prototype_lobby:
-    image: game_server_prepared
-    container_name: prototype_lobby
-    restart: "unless-stopped"
-    environment:
-      <<: *forwarding_env
-      SERVICE_CMD: java -jar HypixelCore.jar PROTOTYPE_LOBBY
-    depends_on:
-      proxy:
-        condition: service_healthy
-      game_server_builder:
-        condition: service_started
-    volumes:
-      - ./configuration:/app/configuration_files
-    networks:
-      - hypixel_network
-
-  # bedwars_lobby:
-  #   image: game_server_prepared
-  #   container_name: bedwars_lobby
-  #   restart: "unless-stopped"
-  #   environment:
-  #     SERVICE_CMD: java -jar HypixelCore.jar BEDWARS_LOBBY
-  #   depends_on:
-  #     proxy:
-  #       condition: service_healthy
-  #     game_server_builder:
-  #       condition: service_started
-  #   volumes:
-  #     - ./configuration:/app/configuration_files
-  #   networks:
-  #     - hypixel_network
-
-  # bedwars_game:
-  #   image: game_server_prepared
-  #   container_name: bedwars_game
-  #   restart: "unless-stopped"
-  #   environment:
-  #     SERVICE_CMD: java -jar HypixelCore.jar BEDWARS_GAME
-  #   depends_on:
-  #     proxy:
-  #       condition: service_healthy
-  #     game_server_builder:
-  #       condition: service_started
-  #   volumes:
-  #     - ./configuration:/app/configuration_files
-  #   networks:
-  #     - hypixel_network
 
   pico_limbo:
     image: ghcr.io/quozul/picolimbo:v1.15.0-mc26.3
@@ -215,7 +103,7 @@ services:
     restart: "unless-stopped"
     environment:
       <<: *forwarding_env
-      SERVICE_CMD: java -jar net.swofty.packer.HypixelPackServer.jar
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms64m -Xmx512m -jar net.swofty.packer.HypixelPackServer.jar
     ports:
       - "7270:7270"
     depends_on:
@@ -226,13 +114,274 @@ services:
     networks:
       - hypixel_network
 
-  service_api:
+  # ==================== ЛОББИ И ВСЕ 12 ОСТРОВОВ SKYBLOCK ====================
+
+  prototype_lobby:
     image: game_server_prepared
-    container_name: service_api
+    container_name: prototype_lobby
     restart: "unless-stopped"
     environment:
       <<: *forwarding_env
-      SERVICE_CMD: java -jar ServiceAPI.jar
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx512m -jar HypixelCore.jar PROTOTYPE_LOBBY
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_hub:
+    image: game_server_prepared
+    container_name: hypixelcore_hub
+    restart: "unless-stopped"
+    stdin_open: true
+    tty: true
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1536m -jar HypixelCore.jar SKYBLOCK_HUB
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_island:
+    image: game_server_prepared
+    container_name: hypixelcore_island
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_ISLAND
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_garden:
+    image: game_server_prepared
+    container_name: hypixelcore_garden
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1536m -jar HypixelCore.jar SKYBLOCK_GARDEN
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_farming:
+    image: game_server_prepared
+    container_name: hypixelcore_farming
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_THE_FARMING_ISLANDS
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_gold_mine:
+    image: game_server_prepared
+    container_name: hypixelcore_gold_mine
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_GOLD_MINE
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_deep_caverns:
+    image: game_server_prepared
+    container_name: hypixelcore_deep_caverns
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_DEEP_CAVERNS
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_dwarven_mines:
+    image: game_server_prepared
+    container_name: hypixelcore_dwarven_mines
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1536m -jar HypixelCore.jar SKYBLOCK_DWARVEN_MINES
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_the_park:
+    image: game_server_prepared
+    container_name: hypixelcore_the_park
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_THE_PARK
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_spiders_den:
+    image: game_server_prepared
+    container_name: hypixelcore_spiders_den
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_SPIDERS_DEN
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_the_end:
+    image: game_server_prepared
+    container_name: hypixelcore_the_end
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_THE_END
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_crimson_isle:
+    image: game_server_prepared
+    container_name: hypixelcore_crimson_isle
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1536m -jar HypixelCore.jar SKYBLOCK_CRIMSON_ISLE
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_dungeon_hub:
+    image: game_server_prepared
+    container_name: hypixelcore_dungeon_hub
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_DUNGEON_HUB
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  # ==================== МИКРОСЕРВИСЫ SKYBLOCK ====================
+
+  hypixelcore_galatea:
+    image: game_server_prepared
+    container_name: hypixelcore_galatea
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1280m -jar HypixelCore.jar SKYBLOCK_GALATEA
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_backwater_bayou:
+    image: game_server_prepared
+    container_name: hypixelcore_backwater_bayou
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1024m -jar HypixelCore.jar SKYBLOCK_BACKWATER_BAYOU
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  hypixelcore_jerrys_workshop:
+    image: game_server_prepared
+    container_name: hypixelcore_jerrys_workshop
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseG1GC -XX:+UseCompactObjectHeaders -XX:+UseStringDeduplication -XX:MaxGCPauseMillis=25 -XX:MinHeapFreeRatio=10 -XX:MaxHeapFreeRatio=25 -XX:G1PeriodicGCInterval=30000 -Xms128m -Xmx1024m -jar HypixelCore.jar SKYBLOCK_JERRYS_WORKSHOP
     depends_on:
       proxy:
         condition: service_healthy
@@ -249,7 +398,7 @@ services:
     restart: "unless-stopped"
     environment:
       <<: *forwarding_env
-      SERVICE_CMD: java -jar ServiceAuctionHouse.jar
+      SERVICE_CMD: java -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms32m -Xmx160m -jar ServiceAuctionHouse.jar
     depends_on:
       proxy:
         condition: service_healthy
@@ -266,7 +415,7 @@ services:
     restart: "unless-stopped"
     environment:
       <<: *forwarding_env
-      SERVICE_CMD: java -jar ServiceBazaar.jar
+      SERVICE_CMD: java -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms32m -Xmx160m -jar ServiceBazaar.jar
     depends_on:
       proxy:
         condition: service_healthy
@@ -283,7 +432,7 @@ services:
     restart: "unless-stopped"
     environment:
       <<: *forwarding_env
-      SERVICE_CMD: java -jar ServiceItemTracker.jar
+      SERVICE_CMD: java -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms32m -Xmx160m -jar ServiceItemTracker.jar
     depends_on:
       proxy:
         condition: service_healthy
@@ -300,7 +449,7 @@ services:
     restart: "unless-stopped"
     environment:
       <<: *forwarding_env
-      SERVICE_CMD: java -jar ServiceParty.jar
+      SERVICE_CMD: java -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms32m -Xmx160m -jar ServiceParty.jar
     depends_on:
       proxy:
         condition: service_healthy
@@ -311,13 +460,13 @@ services:
     networks:
       - hypixel_network
 
-  service_store:
+  service_election:
     image: game_server_prepared
-    container_name: service_store
+    container_name: service_election
     restart: "unless-stopped"
     environment:
       <<: *forwarding_env
-      SERVICE_CMD: java -jar ServiceStore.jar
+      SERVICE_CMD: java -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms32m -Xmx160m -jar ServiceElection.jar
     depends_on:
       proxy:
         condition: service_healthy
@@ -328,10 +477,46 @@ services:
     networks:
       - hypixel_network
 
+  service_jacobs_contest:
+    image: game_server_prepared
+    container_name: service_jacobs_contest
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms32m -Xmx160m -jar ServiceJacobsContest.jar
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
+
+  service_dark_auction:
+    image: game_server_prepared
+    container_name: service_dark_auction
+    restart: "unless-stopped"
+    environment:
+      <<: *forwarding_env
+      SERVICE_CMD: java -XX:+UseSerialGC -XX:+UseCompactObjectHeaders -Xms32m -Xmx160m -jar ServiceDarkAuction.jar
+    depends_on:
+      proxy:
+        condition: service_healthy
+      game_server_builder:
+        condition: service_started
+    volumes:
+      - ./configuration:/app/configuration_files
+    networks:
+      - hypixel_network
 volumes:
   mongodb-data:
     driver: local
     name: mongo-data
+  redis-data:
+    driver: local
+    name: redis-data
 
 networks:
   hypixel_network:

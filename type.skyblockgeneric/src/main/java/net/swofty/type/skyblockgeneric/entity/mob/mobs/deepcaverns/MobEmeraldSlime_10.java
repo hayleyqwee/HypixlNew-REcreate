@@ -3,8 +3,12 @@ package net.swofty.type.skyblockgeneric.entity.mob.mobs.deepcaverns;
 import net.swofty.commons.skyblock.statistics.ItemStatistic;
 import net.swofty.commons.skyblock.statistics.ItemStatistics;
 import net.swofty.type.skyblockgeneric.loottable.OtherLoot;
+import net.swofty.type.skyblockgeneric.region.RegionType;
+import java.util.List;
 
 public class MobEmeraldSlime_10 extends MobEmeraldSlime_05 {
+    @Override protected int getSlimeSize() { return 3; }
+
     @Override
     public Integer getLevel() {
         return 10;
@@ -28,4 +32,6 @@ public class MobEmeraldSlime_10 extends MobEmeraldSlime_05 {
     public String getMobID() {
         return "EMERALD_SLIME_10";
     }
+
+    @Override public List<Populator> getPopulators() { return List.of(new Populator(RegionType.SLIMEHILL, 8)); }
 }

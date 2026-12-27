@@ -17,6 +17,7 @@ import net.swofty.type.skyblockgeneric.item.updater.PlayerItemUpdater;
 import net.swofty.type.skyblockgeneric.loadout.LoadoutManager;
 import net.swofty.type.skyblockgeneric.skilltree.SkillTreeType;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import net.swofty.type.skyblockgeneric.user.statistics.AccessoryPower;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -52,9 +53,13 @@ public class GUILoadouts implements StatefulView<GUILoadouts.LoadoutsState> {
             layout.slot(11 + component * 9, (s, c) -> currentArmor((SkyBlockPlayer) c.player(), piece),
                     (_, c) -> c.push(new GUIWardrobe()));
         }
-        layout.slot(21, (s, c) -> currentPet((SkyBlockPlayer) c.player()), (_, c) -> c.push(new GUIPets()));
-        layout.slot(27, powerStone());
-        layout.slot(36, statsTuning());
+        layout.slot(21, (s, c) -> currentPet((SkyBlockPlayer) c.player()),
+                (_, c) -> c.push(new GUIPets(), GUIPets.createInitialState(player)));
+        layout.slot(27, (s, c) -> powerStone((SkyBlockPlayer) c.player()),
+                (_, c) -> c.push(new GUIPowerSelection(data.getEquipped())));
+        layout.slot(36, (s, c) -> statsTuning((SkyBlockPlayer) c.player()), (click, c) -> {
+            c.push(new GUITuning(-1));
+        });
 
         int start = state.page * LOADOUT_SLOTS.length;
         int unlocked = LoadoutManager.unlockedLoadouts(player);
@@ -115,13 +120,14 @@ public class GUILoadouts implements StatefulView<GUILoadouts.LoadoutsState> {
         for (int i = 0; i < 4; i++)
             lore.add(Text.of("<7>{}: {}", ARMOR_NAMES[i], name(LoadoutManager.loadoutArmor(player, loadout, i), equipped)));
         lore.add(Text.empty());
-        for (int i = 0; i < 4; i++) lore.add(Text.of("<7>{}: {}", EQUIPMENT_NAMES[i], name(loadout.getEquipment()[i], false)));
+        for (int i = 0; i < 4; i++) lore.add(Text.of("<7>{}: {}", EQUIPMENT_NAMES[i], name(LoadoutManager.loadoutEquipment(player, loadout, i), false)));
         lore.add(Text.empty());
-        lore.add(Text.of("<7>Pet: {}", petName(player, loadout.getPetType())));
+        lore.add(Text.of("<7>Pet: {}", petName(player, loadout)));
         lore.add(Text.of("<7>HOTM: {}", treeName(loadout.getHotmSlot(), data.getHotmNames())));
         lore.add(Text.of("<7>HOTF: {}", treeName(loadout.getHotfSlot(), data.getHotfNames())));
-        lore.add(Text.of("<7>Power Stone: <8>None"));
-        lore.add(Text.of("<7>Tuning Template Slot: <8>None"));
+        lore.add(Text.of("<7>Power: <e>{}", powerName(player, loadout)));
+        lore.add(Text.of("<7>Tuning Points: <e>{}/{}",
+                LoadoutManager.tuningAllocationTotal(loadout), LoadoutManager.tuningPoints(player)));
         lore.add(Text.empty());
         if (!equipped && !loadout.isEmpty()) lore.add(Text.of("<e>Left-click to equip!"));
         lore.add(Text.of("<e>Right-click to edit"));
@@ -144,14 +150,9 @@ public class GUILoadouts implements StatefulView<GUILoadouts.LoadoutsState> {
         return Text.literal(item.getDisplayName());
     }
 
-    private static Text petName(SkyBlockPlayer player, String type) {
-        if (type == null) return Text.of("<8>None");
-        try {
-            SkyBlockItem pet = player.getPetData().getPet(net.swofty.commons.skyblock.item.ItemType.valueOf(type));
-            return pet == null ? Text.of("<a>{}", type.replace('_', ' ')) : Text.literal(pet.getDisplayName());
-        } catch (IllegalArgumentException ignored) {
-            return Text.of("<a>{}", type.replace('_', ' '));
-        }
+    private static Text petName(SkyBlockPlayer player, DatapointLoadouts.Loadout loadout) {
+        SkyBlockItem pet = LoadoutManager.selectedPet(player, loadout);
+        return pet == null ? Text.of("<8>None") : Text.literal(pet.getDisplayName());
     }
 
     private static Text treeName(int slot, String[] names) {
@@ -205,25 +206,29 @@ public class GUILoadouts implements StatefulView<GUILoadouts.LoadoutsState> {
                 Text.of("<e>Click to view!")));
     }
 
-    private static ItemStack.Builder powerStone() {
-        return ItemStacks.item(Material.LAPIS_LAZULI, 1, """
-                <a>Power Stone
-                <7>Choose your selected Power Stone.
+    private static ItemStack.Builder powerStone(SkyBlockPlayer player) {
+        AccessoryPower power = LoadoutManager.accessoryPower(player);
+        return ItemStacks.item(power.material(), 1, """
+                <a>Thaumaturgist Power
+                <7>Current: <e>{}
 
-                <7>Current: <a>Inspired
+                <7>Magical Power: <6>{}
 
-                <7>Stats:
-                <c>+31.02 Health
-                <a>+22.15 Defense
-                <c>+88.62 Strength
-                <9>+17.72 Crit Chance
-                <9>+66.46 Crit Damage
-                <b>+299.09 Intelligence
-
-                <e>Click to view!""");
+                <e>Click to view!""", power.displayName(), player.getMagicalPower());
     }
 
-    private static ItemStack.Builder statsTuning() {
+    private static String powerName(SkyBlockPlayer player, DatapointLoadouts.Loadout loadout) {
+        try {
+            return AccessoryPower.valueOf(loadout.getAccessoryPower()).displayName();
+        } catch (IllegalArgumentException | NullPointerException ignored) {
+            return LoadoutManager.accessoryPower(player).displayName();
+        }
+    }
+
+    private static ItemStack.Builder statsTuning(SkyBlockPlayer player) {
+        int allocated = LoadoutManager.data(player).getTuningDistribution().values().stream()
+                .mapToInt(value -> Math.max(0, value)).sum();
+        int available = LoadoutManager.tuningPoints(player);
         return ItemStacks.item(Material.COMPARATOR, 1, """
                 <a>Stats Tuning
                 <7>Optimize your build to your liking by using
@@ -231,13 +236,11 @@ public class GUILoadouts implements StatefulView<GUILoadouts.LoadoutsState> {
 
                 <7>Every <6>10 MP <7>grants <e>1 Tuning Point<7>.
 
-                <7>Magical Power: <6>425
-                <7>Tuning Points: <e>42
+                <7>Magical Power: <6>{}
+                <7>Tuning Points: <e>{}/{}
 
-                <7>Your tuning:
-                <b>+84 Intelligence
 
-                <e>Click to view!""");
+                <e>Click to view!""", player.getMagicalPower(), allocated, available);
     }
 
     public record LoadoutsState(int page) {

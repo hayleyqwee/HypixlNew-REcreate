@@ -4,10 +4,13 @@ import net.swofty.commons.skyblock.statistics.ItemStatistic;
 import net.swofty.commons.skyblock.statistics.ItemStatistics;
 import net.swofty.type.skyblockgeneric.entity.mob.MobType;
 import net.swofty.type.skyblockgeneric.loottable.OtherLoot;
+import net.swofty.type.skyblockgeneric.region.RegionType;
 
 import java.util.List;
 
 public class MobEmeraldSlime_15 extends MobEmeraldSlime_05 {
+    @Override protected int getSlimeSize() { return 4; }
+
     @Override
     public Integer getLevel() {
         return 15;
@@ -36,4 +39,6 @@ public class MobEmeraldSlime_15 extends MobEmeraldSlime_05 {
     public List<MobType> getMobTypes() {
         return List.of(MobType.CUBIC);
     }
+
+    @Override public List<Populator> getPopulators() { return List.of(new Populator(RegionType.SLIMEHILL, 6)); }
 }

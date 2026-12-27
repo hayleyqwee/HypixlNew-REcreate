@@ -31,6 +31,7 @@ import net.swofty.type.skyblockgeneric.data.datapoints.DatapointAuctionStatistic
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointBackpacks;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointBankData;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointBestiary;
+import net.swofty.type.skyblockgeneric.data.datapoints.DatapointCatacombs;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointChocolateFactory;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenComposter;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenCore;
@@ -209,7 +210,7 @@ public class SkyBlockDataHandler extends DataHandler {
 
     public static SkyBlockDataHandler getProfileOfOfflinePlayer(UUID uuid, UUID profileUUID) throws RuntimeException {
         SkyBlockDataHandler cached = PlayerDataService.find(SkyBlockDomain.KEY, uuid).orElse(null);
-        if (cached != null) return cached;
+        if (cached != null && cached.getCurrentProfileId().equals(profileUUID)) return cached;
 
         if (profileUUID == null)
             throw new RuntimeException("No profile selected for user " + uuid.toString());
@@ -277,15 +278,29 @@ public class SkyBlockDataHandler extends DataHandler {
 
     public void loadFromApi() {
         SwoftyData.profile().load(currentProfileId);
+        String document = SwoftyData.profile().get(currentProfileId, ProfilesDatabase.DOCUMENT);
+        if (document != null) {
+            Document stored = Document.parse(document);
+            validateProfileIdentity(stored);
+            loadSkyBlock(stored);
+        }
         loadBackedData();
     }
 
     public void loadFromTransferDocument(Document document) {
+        validateProfileIdentity(document);
         loadSkyBlock(document);
         SwoftyData.profile().load(currentProfileId);
         readCoopBackedData();
         saveBackedData(datapoint -> !isCoopBacked(datapoint));
         SwoftyData.profile().set(currentProfileId, ProfilesDatabase.DOCUMENT, toProfileDocument().toJson());
+    }
+
+    private void validateProfileIdentity(Document document) {
+        if (!currentProfileId.toString().equals(document.getString("_id"))
+                || !uuid.toString().equals(document.getString("_owner"))) {
+            throw new IllegalStateException("Profile document identity does not match the requested profile");
+        }
     }
 
     private void readCoopBackedData() {
@@ -373,6 +388,12 @@ public class SkyBlockDataHandler extends DataHandler {
                 },
                 (player) -> {
                     SkyBlockInventory inv = new SkyBlockInventory();
+                    SkyBlockInventory stored = ((DatapointInventory) player.getSkyblockDataHandler()
+                            .getDatapoint("inventory")).getValue();
+                    inv.setNecklace(stored.getNecklace());
+                    inv.setCloak(stored.getCloak());
+                    inv.setBelt(stored.getBelt());
+                    inv.setGloves(stored.getGloves());
                     ItemStack helmet = player.getHelmet();
                     if (SkyBlockItem.isSkyBlockItem(helmet)) inv.setHelmet(new SkyBlockItem(helmet).toUnderstandable());
                     ItemStack chestplate = player.getChestplate();
@@ -411,6 +432,9 @@ public class SkyBlockDataHandler extends DataHandler {
                 },
                 (player, datapoint) -> player.setExperience((Long) datapoint.getValue()),
                 (player) -> new DatapointLong("experience", player.getExperience())),
+
+        SOLO_MARKET("solo_market", false, false, false,
+                DatapointString.class, new DatapointString("solo_market", "{}")),
 
         COMPLETED_BAZAAR_TRANSACTIONS("completed_bazaar_transactions", false, false, false,
                 DatapointCompletedBazaarTransactions.class, new DatapointCompletedBazaarTransactions("completed_bazaar_transactions")),
@@ -536,6 +560,9 @@ public class SkyBlockDataHandler extends DataHandler {
         SLAYER("slayer", false, false, false,
                 DatapointSlayer.class, new DatapointSlayer("slayer")),
 
+        CATACOMBS("catacombs", false, false, false,
+                DatapointCatacombs.class, new DatapointCatacombs("catacombs")),
+
         RACE_BEST_TIME("race_best_time", false, false, false, DatapointMapStringLong.class,
                 new DatapointMapStringLong("race_best_time")),
 
@@ -604,6 +631,9 @@ public class SkyBlockDataHandler extends DataHandler {
 
         BOOSTER_COOKIE_EXPIRATION_DATE("booster_cookie_expiration_date", false, false, false,
                 DatapointLong.class, new DatapointLong("booster_cookie_expiration_date", 1L)),
+
+        GOD_POTION_EXPIRATION_DATE("god_potion_expiration_date", false, false, false,
+                DatapointLong.class, new DatapointLong("god_potion_expiration_date", 0L)),
 
         TRIAL_OF_FIRE_LEVEL("trial_of_fire_level", false, false, false,
                 DatapointInteger.class, new DatapointInteger("trial_of_fire_level", 0)),
