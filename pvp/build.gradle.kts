@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     `java-library`
     id("com.vanniktech.maven.publish") version "0.36.0"
 }
@@ -58,7 +58,7 @@ dependencies {
     testImplementation(project(":world"))
     compileOnly(project(":codegen"))
     annotationProcessor(project(":codegen"))
-    val minestomVersion = "26_3-SNAPSHOT"
+    val minestomVersion = "26_4-SNAPSHOT"
     val slf4jVersion = "2.0.18"
     val junitVersion = "6.0.3"
 

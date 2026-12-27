@@ -29,7 +29,7 @@ dependencies {
     implementation("org.tinylog:tinylog-api:2.7.0")
     implementation("org.tinylog:tinylog-impl:2.7.0")
 
-    implementation("net.minestom:minestom:2025.12.20c-1.21.11") {
+    implementation("net.minestom:minestom:26_4-SNAPSHOT") {
         exclude(group = "org.jboss.shrinkwrap.resolver", module = "shrinkwrap-resolver-depchain")
     }
 }

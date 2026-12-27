@@ -21,7 +21,7 @@ dependencies {
     implementation(project(":type.generic"))
     implementation(project(":commons"))
     implementation(project(":proxy.api"))
-    compileOnly("net.minestom:minestom:2025.12.20c-1.21.11") {
+    compileOnly("net.minestom:minestom:26_4-SNAPSHOT") {
         exclude(group = "org.jboss.shrinkwrap.resolver", module = "shrinkwrap-resolver-depchain")
     }
     implementation("org.tinylog:tinylog-api:2.7.0")
