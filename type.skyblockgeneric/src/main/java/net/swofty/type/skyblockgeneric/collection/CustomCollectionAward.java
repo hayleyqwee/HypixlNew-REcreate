@@ -78,6 +78,21 @@ public enum CustomCollectionAward {
 
     public static final Map<CustomCollectionAward, Map.Entry<ItemType, Integer>> AWARD_CACHE = new HashMap<>();
 
+    public static void loadRequirements() {
+        AWARD_CACHE.clear();
+        for (var category : CollectionCategories.getCategories()) {
+            for (var collection : category.getCollections()) {
+                for (var reward : collection.rewards()) {
+                    for (var unlock : reward.unlocks()) {
+                        if (unlock instanceof CollectionCategory.UnlockCustomAward award) {
+                            AWARD_CACHE.put(award.getAward(), Map.entry(collection.type(), reward.requirement()));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     private final Text display;
 
     CustomCollectionAward(String display) {

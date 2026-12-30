@@ -413,21 +413,12 @@ public class SkyBlockPlayer extends HypixelPlayer {
     }
 
     public boolean removeItemFromPlayer(ItemType type, int amount) {
-        int inventoryAmount = getAmountInInventory(type);
-        int sacksAmount = getSackItems().getAmount(type);
-        int leftToTakeFromSacks = amount - inventoryAmount;
-
-        if ((inventoryAmount + sacksAmount) < amount) return false;
-
-        if (inventoryAmount >= amount) {
-            takeItem(type, amount);
-        } else if (inventoryAmount >= 1) {
-            takeItem(type, inventoryAmount);
-            getSackItems().decrease(type, leftToTakeFromSacks);
-        } else {
-            getSackItems().decrease(type, sacksAmount);
-        }
-
+        if (amount <= 0) return amount == 0;
+        int fromInventory = Math.min(amount, getAmountInInventory(type));
+        int fromSacks = amount - fromInventory;
+        if (fromSacks > 0 && getSackItems().getAmount(type) < fromSacks) return false;
+        if (fromInventory > 0 && takeItem(type, fromInventory) == null) return false;
+        if (fromSacks > 0) getSackItems().decrease(type, fromSacks);
         return true;
     }
 
@@ -436,13 +427,12 @@ public class SkyBlockPlayer extends HypixelPlayer {
             int amount = item.getValue();
             ItemType type = item.getKey();
 
-            int inventoryAmount = getAmountInInventory(type);
-            int sacksAmount = getSackItems().getAmount(type);
-
-            if ((inventoryAmount + sacksAmount) < amount) return false;
+            if (amount < 0) return false;
+            int fromSacks = amount - getAmountInInventory(type);
+            if (fromSacks > 0 && getSackItems().getAmount(type) < fromSacks) return false;
         }
         for (Map.Entry<ItemType, Integer> item : items.entrySet()) {
-            removeItemFromPlayer(item.getKey(), item.getValue());
+            if (!removeItemFromPlayer(item.getKey(), item.getValue())) return false;
         }
         return true;
     }

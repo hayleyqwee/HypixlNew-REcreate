@@ -62,6 +62,7 @@ class FullStorageTest {
     private static final int CAPACITY = 2240;
     private SkyBlockPlayer player;
     private SkyBlockDataHandler profile;
+    private boolean useCollectionProgress;
 
     @BeforeAll static void initialize() {
         MinecraftServer.init();
@@ -106,6 +107,7 @@ class FullStorageTest {
             @Override public Rank getRank() { return Rank.DEFAULT; }
             @Override public SkyBlockDataHandler getSkyblockDataHandler() { return profile; }
             @Override public boolean hasCustomCollectionAward(CustomCollectionAward award) {
+                if (useCollectionProgress) return super.hasCustomCollectionAward(award);
                 return award == CustomCollectionAward.SACK_OF_SACKS;
             }
         };
@@ -509,6 +511,62 @@ class FullStorageTest {
             assertEquals(expected.get(i), id(item));
             assertTrue(item.getAttributeHandler().isRecombobulated());
         }
+    }
+
+    @Test void sackSlotsFollowCollectionProgressWithoutSavingLockedPanes() {
+        var original = new HashMap<>(CustomCollectionAward.AWARD_CACHE);
+        useCollectionProgress = true;
+        try {
+            int[] thresholds = {100, 200, 400, 800, 1600, 4000};
+            for (int i = 0; i < thresholds.length; i++) {
+                var award = i == 0 ? CustomCollectionAward.SACK_OF_SACKS
+                        : CustomCollectionAward.valueOf("SACK_OF_SACKS_UPGRADE_" + i);
+                CustomCollectionAward.AWARD_CACHE.put(award, Map.entry(ItemType.TROPICAL_FISH, thresholds[i]));
+                player.getCollection().set(ItemType.TROPICAL_FISH, thresholds[i] - 1);
+                var locked = player.openView(new GUISackOfSacks());
+                int first = i * 3;
+                assertEquals(Material.RED_STAINED_GLASS_PANE, locked.inventory().getItemStack(first).material());
+                player.getCollection().set(ItemType.TROPICAL_FISH, thresholds[i]);
+                locked.close(ViewSession.CloseReason.PLAYER_EXITED);
+                var unlocked = player.openView(new GUISackOfSacks());
+                for (int slot = first; slot < first + 3; slot++) {
+                    assertNull(player.getSackOfSacks().getInSlot(slot));
+                    assertTrue(unlocked.inventory().getItemStack(slot).isAir());
+                }
+                unlocked.close(ViewSession.CloseReason.PLAYER_EXITED);
+            }
+        } finally {
+            CustomCollectionAward.AWARD_CACHE.clear();
+            CustomCollectionAward.AWARD_CACHE.putAll(original);
+        }
+    }
+
+    @Test void spendingFromSacksKeepsTheUnspentBalance() {
+        var sacks = player.getSackItems();
+        sacks.set(ItemType.COAL, 40);
+        assertTrue(player.removeItemFromPlayer(ItemType.COAL, 3));
+        assertEquals(37, sacks.getAmount(ItemType.COAL));
+        assertTrue(player.removeItemFromPlayer(ItemType.COAL, 0));
+        assertEquals(37, sacks.getAmount(ItemType.COAL));
+        assertFalse(player.removeItemFromPlayer(ItemType.COAL, -1));
+        assertEquals(37, sacks.getAmount(ItemType.COAL));
+    }
+
+    @Test void mixedPaymentChecksEveryCostBeforeUsingInventoryAndSacks() {
+        var sacks = player.getSackItems();
+        sacks.set(ItemType.COAL, 40);
+        sacks.set(ItemType.DIAMOND, 6);
+        player.getInventory().setItemStack(5, new SkyBlockItem(ItemType.COAL, 2).getItemStack());
+        for (int invalid : new int[]{-1, 7}) {
+            assertFalse(player.removeItemsFromPlayer(Map.of(ItemType.COAL, 5, ItemType.DIAMOND, invalid)));
+            assertEquals(2, player.getAmountInInventory(ItemType.COAL));
+            assertEquals(40, sacks.getAmount(ItemType.COAL));
+            assertEquals(6, sacks.getAmount(ItemType.DIAMOND));
+        }
+        assertTrue(player.removeItemsFromPlayer(Map.of(ItemType.COAL, 5, ItemType.DIAMOND, 2)));
+        assertEquals(0, player.getAmountInInventory(ItemType.COAL));
+        assertEquals(37, sacks.getAmount(ItemType.COAL));
+        assertEquals(4, sacks.getAmount(ItemType.DIAMOND));
     }
 
     @Test void withdrawalsOnlyRemoveWhatFitsInTheMainInventory() {

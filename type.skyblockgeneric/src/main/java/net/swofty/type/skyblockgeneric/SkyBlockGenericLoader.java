@@ -455,25 +455,8 @@ public record SkyBlockGenericLoader(HypixelTypeLoader typeLoader) {
          */
         initializeItemRecipes();
 
-        /**
-         * Cache custom collections
-         */
+        CustomCollectionAward.loadRequirements();
         Thread.startVirtualThread(() -> {
-            // Collection Unlocks
-            CollectionCategories.getCategories().forEach(category -> {
-                Arrays.stream(category.getCollections()).forEach(collection -> {
-                    List<CollectionCategory.ItemCollectionReward> rewards = List.of(collection.rewards());
-                    rewards.parallelStream().forEach(reward -> {
-                        Arrays.stream(reward.unlocks()).forEach(unlock -> {
-                            if (unlock instanceof CollectionCategory.UnlockCustomAward award) {
-                                CustomCollectionAward.AWARD_CACHE.put(award.getAward(),
-                                    Map.entry(collection.type(), reward.requirement()));
-                            }
-                        });
-                    });
-                });
-            });
-
             // Level Unlocks
             Arrays.stream(SkyBlockLevelRequirement.values()).forEach(requirement -> {
                 requirement.getUnlocks().forEach(unlock -> {

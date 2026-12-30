@@ -16,6 +16,17 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class CollectionCategoriesTest {
     @Test
+    void sackUnlocksUseTheConfiguredTropicalFishThresholds() {
+        CustomCollectionAward.loadRequirements();
+        int[] thresholds = {100, 200, 400, 800, 1600, 4000};
+        for (int i = 0; i < thresholds.length; i++) {
+            var award = i == 0 ? CustomCollectionAward.SACK_OF_SACKS
+                    : CustomCollectionAward.valueOf("SACK_OF_SACKS_UPGRADE_" + i);
+            assertEquals(Map.entry(ItemType.TROPICAL_FISH, thresholds[i]), CustomCollectionAward.AWARD_CACHE.get(award));
+        }
+    }
+
+    @Test
     void loadsStrandedYamlFromRootWithoutPlaceholderRewards() {
         assertTrue(Files.isRegularFile(Path.of("configuration/skyblock/collections/stranded.yml")));
         var stranded = CollectionLoader.loadFromFile("Stranded");
