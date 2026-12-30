@@ -1,4 +1,4 @@
-﻿plugins {
+plugins {
     `java-library`
     id("com.vanniktech.maven.publish") version "0.36.0"
 }
@@ -50,7 +50,7 @@ repositories {
 }
 
 dependencies {
-    val minestomVersion = "26_3-SNAPSHOT"
+    val minestomVersion = "26_4-SNAPSHOT"
     compileOnly("net.minestom:minestom:$minestomVersion")
     compileOnly("org.slf4j:slf4j-api:2.0.18")
 }
