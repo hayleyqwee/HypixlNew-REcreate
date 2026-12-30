@@ -14,6 +14,21 @@ import static org.junit.jupiter.api.Assertions.*;
 
 class UpgradesComponentTest {
     @Test
+    void repeatedCostsRequireTheCombinedBalance() {
+        var essence = new UpgradeRequirement(ESSENCE, new EssenceRequirement("WITHER", 150));
+        var item = new UpgradeRequirement(ITEM, new ItemRequirement(ItemType.DIAMOND, 2));
+        var level = new UpgradeLevel(1, List.of(essence, item, essence, item));
+        var component = new UpgradesComponent(List.of(level));
+        assertFalse(component.hasRequirements(0, List.of(essence, item)::contains));
+        var total = List.of(new UpgradeRequirement(ESSENCE, new EssenceRequirement("WITHER", 300)),
+                new UpgradeRequirement(ITEM, new ItemRequirement(ItemType.DIAMOND, 4)));
+        assertEquals(total, level.requirements());
+        assertTrue(component.hasRequirements(0, total::contains));
+        var max = new UpgradeRequirement(ITEM, new ItemRequirement(ItemType.DIAMOND, Integer.MAX_VALUE));
+        assertThrows(ArithmeticException.class, () -> new UpgradeLevel(1, List.of(max, item)));
+    }
+
+    @Test
     void hyperionEssenceCostsSelectOnlyTheFollowingLevel() {
         var first = new UpgradeLevel(1, List.of(new UpgradeRequirement(ESSENCE, new EssenceRequirement("WITHER", 150))));
         var second = new UpgradeLevel(2, List.of(new UpgradeRequirement(ESSENCE, new EssenceRequirement("WITHER", 300))));

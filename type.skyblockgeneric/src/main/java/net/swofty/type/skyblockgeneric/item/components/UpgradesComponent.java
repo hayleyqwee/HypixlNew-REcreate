@@ -4,6 +4,7 @@ import lombok.Getter;
 import net.swofty.commons.skyblock.item.ItemType;
 import net.swofty.type.skyblockgeneric.item.SkyBlockItemComponent;
 
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Optional;
 import java.util.function.Predicate;
@@ -37,6 +38,27 @@ public class UpgradesComponent extends SkyBlockItemComponent {
     ) {
         public UpgradeLevel {
             requirements = List.copyOf(requirements);
+            if (requirements.size() > 1 && requirements.stream().allMatch(UpgradeRequirement::isValid)) {
+                var costs = new LinkedHashMap<Object, UpgradeRequirement>();
+                for (var requirement : requirements) {
+                    switch (requirement.requirementData()) {
+                        case UpgradeRequirement.EssenceRequirement(var essence, int amount) ->
+                                costs.merge(essence, requirement, (previous, next) -> {
+                                    var old = (UpgradeRequirement.EssenceRequirement) previous.requirementData();
+                                    return new UpgradeRequirement(next.type(), new UpgradeRequirement.EssenceRequirement(
+                                            essence, Math.addExact(old.amount(), amount)));
+                                });
+                        case UpgradeRequirement.ItemRequirement(var item, int amount) ->
+                                costs.merge(item, requirement, (previous, next) -> {
+                                    var old = (UpgradeRequirement.ItemRequirement) previous.requirementData();
+                                    return new UpgradeRequirement(next.type(), new UpgradeRequirement.ItemRequirement(
+                                            item, Math.addExact(old.amount(), amount)));
+                                });
+                        default -> throw new IllegalStateException("Unknown upgrade requirement");
+                    }
+                }
+                requirements = List.copyOf(costs.values());
+            }
         }
     }
 
