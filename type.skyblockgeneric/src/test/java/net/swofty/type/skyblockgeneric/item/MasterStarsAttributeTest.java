@@ -55,6 +55,12 @@ class MasterStarsAttributeTest {
         attributes.setUpgradeLevel(5);
         attributes.setMasterStars(2);
         var copy = sword.clone();
+        assertEquals(sword.attributes.size(), copy.attributes.size());
+        for (var attribute : sword.attributes) {
+            var cloned = copy.getAttribute(attribute.getKey());
+            org.junit.jupiter.api.Assertions.assertNotSame(attribute, cloned);
+            assertEquals(attribute.getValue(), cloned.getValue(), attribute.getKey());
+        }
         attributes.setUpgradeLevel(0);
         assertThrows(IllegalArgumentException.class, () -> attributes.setUpgradeLevel(-1));
         var restored = new SkyBlockItem(net.swofty.commons.skyblock.item.UnderstandableSkyBlockItem.deserialize(

@@ -236,7 +236,10 @@ public class SkyBlockItem {
 	}
 
 	public ItemAttribute getAttribute(String key) {
-		return attributes.stream().filter(attribute -> attribute.getKey().equals(key)).findFirst().orElse(null);
+		for (ItemAttribute attribute : attributes) {
+			if (attribute.getKey().equals(key)) return attribute;
+		}
+		return null;
 	}
 
 	public @Nullable ConfigurableSkyBlockItem toConfigurableItem() {
@@ -252,14 +255,11 @@ public class SkyBlockItem {
 	@Override
 	public SkyBlockItem clone() {
 		SkyBlockItem item = new SkyBlockItem(getMaterial());
-		List<ItemAttribute> attributesForClone = new ArrayList<>();
-		item.config = config;  // Add debug here
+		item.config = config;
 		item.amount = amount;
-		ItemAttribute.getPossibleAttributes().forEach(attribute -> {
+		for (ItemAttribute attribute : item.attributes) {
 			attribute.setValue(getAttribute(attribute.getKey()).getValue());
-			attributesForClone.add(attribute);
-		});
-		item.attributes = attributesForClone;
+		}
 		return item;
 	}
 
