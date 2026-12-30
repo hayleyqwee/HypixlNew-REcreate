@@ -89,7 +89,7 @@ jobs:
 
       - name: Cache world assets
         id: world-assets
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/world-assets
           key: world-assets-v2
