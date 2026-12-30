@@ -24,7 +24,10 @@ Full documentation is available at **[opensource.swofty.net](https://opensource.
 
 ## Quick Links
 
-- [Releases](https://github.com/Swofty-Developments/HypixelRecreation/releases)
+- [SkyBlock feature board](https://github.com/users/hayleyqwee/projects/2/views/1)
+- [Detailed progress and test results](SKYBLOCK_PROGRESS.md)
+- [Contributing](CONTRIBUTING.md)
+- [Upstream releases](https://github.com/Swofty-Developments/HypixelRecreation/releases)
 - [Javadocs](https://swofty-developments.github.io/HypixelRecreation/)
 - [Discord](https://discord.swofty.net)
 - [Video Guide](https://www.youtube.com/watch?v=pxzJbjjQL-M)
@@ -44,6 +47,7 @@ See the [full requirements](https://opensource.swofty.net/docs/requirements) for
 ```bash
 # Clone this repository
 git clone https://github.com/hayleyqwee/HypixlNew-REcreate.git
+cd HypixlNew-REcreate
 
 # Docker deployment
 docker-compose up --build

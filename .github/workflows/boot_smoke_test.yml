@@ -3,10 +3,10 @@ name: Full Stack Boot Smoke Test
 on:
   pull_request:
     branches:
-      - master
+      - main
   push:
     branches:
-      - master
+      - main
 
 concurrency:
   group: boot-smoke-${{ github.ref }}

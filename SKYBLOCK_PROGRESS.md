@@ -1,6 +1,8 @@
 # SkyBlock — главный файл прогресса
 
-Обновлено: 27 декабря 2026. Ветка: codex/skyblock-plan-20261212. Сохранены все 111 исходных задач и критерии docs/SKYBLOCK_MISSING_GAMEPLAY_RU.md. История проверок и установки: docs/SKYBLOCK_PROGRESS_2026-12-12_RU.md. Наличие кода, модели или карты не означает завершённое прохождение. Ускорения XP / Slayer / редкого дропа ×10 сохраняются.
+Обновлено: 30 декабря 2026. Ветка: codex/skyblock-plan-20261212. Сохранены все 111 исходных задач и критерии docs/SKYBLOCK_MISSING_GAMEPLAY_RU.md. История проверок и установки: docs/SKYBLOCK_PROGRESS_2026-12-12_RU.md. Наличие кода, модели или карты не означает завершённое прохождение. Ускорения XP / Slayer / редкого дропа ×10 сохраняются.
+
+Проверка a4ab11ada: `:type.skyblockgeneric:test --offline --continue` с зависимыми наборами, 1 098 passed, 0 failed, 1 skipped (`SoloMarketCatalogTest.liveApiItemsDecodeAndRenderAgainstTheLocalCatalog`, нет live fixture). [Доска задач](https://github.com/users/hayleyqwee/projects/2/views/1).
 
 Статусы: [ ] TODO, [~] IN_PROGRESS, [x] DONE, [!] BLOCKED. TODO означает отсутствие полного подтверждения, даже если реализация частично существует.
 
@@ -114,13 +116,13 @@
 - [~] IN_PROGRESS **BASE-07.03** — Торговля и подарки Ironman. Файлы: GUIViewPlayerProfile.java, SoloMarketTransactionsTest.java. Проверка: 40 тестов рынка прошли, 1 пропущен. кнопка запроса доступна только для общего острова кооператива. Обмен и отправка подарков не реализованы. Commit: 414fc6044, dc4a657dc.
 - [x] DONE **BASE-07.04** — Допустимое получение предметов Ironman. 22.12 исправлено чрезмерное owner-only ограничение. Дроп доступен владельцу исходного профиля и участникам его кооператива с текущими IS_COOP/ISLAND_UUID; при смене профиля или выходе из кооператива доступ теряется. Видимость использует ту же проверку, а общий ItemPickup больше не обходит её. Между владельцами, профилями и разными группами доступа стаки не объединяются. Файлы: DroppedItemEntityImpl.java, ActionPlayerItemPickup.java, ActionItemDrop.java, ItemPickup.java, VanillaItemEntity.java, SoloMarketTransactionsTest.java. Minestom-тесты проверяют два разных профиля кооператива, постороннего, видимость, оба обработчика подбора, повторную выдачу и перезагрузку профиля; giveLoot продолжает выдавать обычную награду Ironman. :type.skyblockgeneric:soloMarketTest -x :type.skyblockgeneric:profileCreationTest -x :type.skyblockgeneric:itemPresentationTest --offline — SoloMarketTransactionsTest 38/38, SoloMarketTest 15/15, SoloMarketCatalogTest 1 пропуск. Клиентская проверка и установка нового JAR этим прогоном не подтверждались.
 
-- [ ] **BASE-08 · P2 · НЕТ.** Stranded: отдельного режима в `ProfileMode` и меню создания нет. **Готово:** если включать эту ветку оригинального SkyBlock, реализован её самостоятельный цикл острова, NPC, получения ресурсов и ограничений; до этого основной приоритет остаётся у Classic.
+- [~] **BASE-08 · P2 · IN_PROGRESS.** Stranded: режим `ProfileMode` и создание отдельного профиля реализованы в BASE-08.01. Проверены загрузка острова и локальные переходы. NPC, ресурсы, награды коллекций и межсерверная проверка ещё открыты. **Готово:** реализован и проверен весь самостоятельный игровой цикл Stranded.
 
-- [ ] TODO **BASE-08.01** — Создание Stranded. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
+- [x] DONE **BASE-08.01** — Выбор Stranded и Ironman через GUIProfileSelectSpecialMode и подтверждение в GUIProfileCreate создают независимый профиль. ProfileCreationPersistenceTest проверяет UUID, режим и раздельный баланс после загрузки. Commit: a4ab11ada.
 - [ ] TODO **BASE-08.02** — NPC Stranded. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
-- [ ] TODO **BASE-08.03** — Стартовые ресурсы Stranded. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
-- [ ] TODO **BASE-08.04** — Коллекции Stranded. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
-- [ ] TODO **BASE-08.05** — Ограничения перемещений Stranded. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
+- [~] IN_PROGRESS **BASE-08.03** — SkyBlockDomain передаёт загруженный режим в SkyBlockIsland. IslandLifecycleTest проверяет все три режима, сундук и повторную загрузку. Лишние предметы убраны. Специальные источники ресурсов ещё открыты. Commit: a4ab11ada.
+- [~] IN_PROGRESS **BASE-08.04** — CollectionCategories, GUICollections и DatapointCollection разделяют режимы. CollectionCategoriesTest проверяет загрузку stranded.yml из корня, отсутствие дублей и расчёт прогресса. Список специальных коллекций пуст, награды не реализованы. Commit: a4ab11ada.
+- [~] IN_PROGRESS **BASE-08.05** — ProfileTravelPolicy подключена к TravelScrollIslands и ActionPlayerTravel. ProfileCreationPersistenceTest проверяет запрет Hub, портал и возврат домой в Minestom. Проверка переходов между запущенными серверами остаётся открытой. Commit: a4ab11ada.
 
 ## 2. Аксессуары, Magical Power, экипировка и сборки
 
@@ -201,11 +203,11 @@
 - [ ] TODO **ITEM-05.03** — Призыв и стоимость. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **ITEM-05.04** — Очистка summon при переходе. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 
-- [ ] **ITEM-06 · P1 · ЧАСТЬ.** Звёзды и essence-upgrades. `UpgradesComponent` хранит требования, парсер их читает; найденных потребителей для настоящего улучшения нет, Malik открывает обычный reforge. **Готово:** улучшение расходует essence/предметы, меняет звёзды и характеристики, сохраняется; отдельно учитываются применимые ограничения и Master Stars.
+- [~] **ITEM-06 · P1 · IN_PROGRESS.** Звёзды и essence-upgrades. `UpgradesComponent` хранит требования, парсер их читает; найденных потребителей для настоящего улучшения нет, Malik открывает обычный reforge. **Готово:** улучшение расходует essence/предметы, меняет звёзды и характеристики, сохраняется; отдельно учитываются применимые ограничения и Master Stars.
 
 - [ ] TODO **ITEM-06.01** — Dungeonization и essence. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **ITEM-06.02** — Обычные stars. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
-- [ ] TODO **ITEM-06.03** — Master Stars. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
+- [~] IN_PROGRESS **ITEM-06.03** — UpgradesComponentTest проверяет следующий уровень и корректность требований. MasterStarsAttributeTest проверяет сохранение, сброс и отображение master_stars. Реальное применение, списание ресурсов и изменение характеристик остаются открыты. Commit: a4ab11ada.
 - [ ] TODO **ITEM-06.04** — Сохранение улучшений. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 
 - [ ] **ITEM-07 · P1 · ЧАСТЬ.** Полнота зачарований. Ultimate Wise и Drain (бывший Syphon) частично реализованы; остаются, например, Soul Eater, One For All, Overload и Rejuvenate. **Готово:** необходимые для доступного контента чары имеют реальные эффекты, совместимость, уровни и способы получения. Это не просьба просто дописать имена в enum.
