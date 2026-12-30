@@ -42,6 +42,7 @@ import net.swofty.type.skyblockgeneric.data.datapoints.DatapointPetData;
 import net.swofty.type.skyblockgeneric.data.datapoints.DatapointWardrobe;
 import net.swofty.type.skyblockgeneric.event.actions.custom.collection.ActionCollectionAdd;
 import net.swofty.type.skyblockgeneric.event.actions.custom.skill.ActionSkillMiningHandler;
+import net.swofty.type.skyblockgeneric.data.datapoints.DatapointInventory;
 import net.swofty.type.skyblockgeneric.event.actions.player.ActionPlayerTravel;
 import net.swofty.type.skyblockgeneric.event.custom.CustomBlockBreakEvent;
 import net.swofty.type.skyblockgeneric.event.custom.PlayerRegionChangeEvent;
@@ -424,6 +425,30 @@ class ProfileCreationPersistenceTest {
             assertTrue(player.isAllowFlying());
         } finally {
             net.swofty.type.generic.HypixelConst.setTypeLoader(previousLoader);
+        }
+    }
+
+    @Test void separateProfilesKeepDifferentUpgradesInTheSameSlotAfterReload() {
+        UUID owner = UUID.randomUUID();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        for (var id : java.util.List.of(first, second)) {
+            var handler = SkyBlockDataHandler.initUserWithDefaultData(owner, id);
+            var sword = new SkyBlockItem(ItemType.HYPERION);
+            sword.getAttributeHandler().setUpgradeLevel(id.equals(first) ? 5 : 3);
+            if (id.equals(first)) sword.getAttributeHandler().setMasterStars(2);
+            handler.get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class).getValue()
+                    .getItems().put(1, sword.toUnderstandable());
+            handler.saveToApi();
+        }
+        for (var id : java.util.List.of(second, first)) {
+            var restored = SkyBlockDataHandler.initUserWithDefaultData(owner, id);
+            restored.loadFromApi();
+            var sword = new SkyBlockItem(restored.get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class)
+                    .getValue().getItems().get(1));
+            assertEquals(ItemType.HYPERION, sword.getItemType());
+            assertEquals(id.equals(first) ? 5 : 3, sword.getAttributeHandler().getUpgradeLevel());
+            assertEquals(id.equals(first) ? 2 : 0, sword.getAttributeHandler().getMasterStars());
         }
     }
 

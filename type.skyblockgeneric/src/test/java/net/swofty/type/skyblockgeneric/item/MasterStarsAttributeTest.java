@@ -48,11 +48,30 @@ class MasterStarsAttributeTest {
     }
 
     @Test
+    void ordinaryLevelSurvivesCloneAndInventorySerializationIndependently() {
+        var sword = new SkyBlockItem(ItemType.HYPERION);
+        var attributes = sword.getAttributeHandler();
+        assertEquals(0, attributes.getUpgradeLevel());
+        attributes.setUpgradeLevel(5);
+        attributes.setMasterStars(2);
+        var copy = sword.clone();
+        attributes.setUpgradeLevel(0);
+        assertThrows(IllegalArgumentException.class, () -> attributes.setUpgradeLevel(-1));
+        var restored = new SkyBlockItem(net.swofty.commons.skyblock.item.UnderstandableSkyBlockItem.deserialize(
+                copy.toUnderstandable().serialize()));
+        assertEquals(5, restored.getAttributeHandler().getUpgradeLevel());
+        assertEquals(2, restored.getAttributeHandler().getMasterStars());
+        assertEquals(0, attributes.getUpgradeLevel());
+        assertEquals(2, attributes.getMasterStars());
+    }
+
+    @Test
     void ordinaryUpgradeLevelDoesNotSupplyMissingOrInvalidMasterStars() {
         var stack = new SkyBlockItem(ItemType.HYPERION).getItemStack()
                 .withTag(Tag.String("upgrade_level"), "5");
         for (String raw : new String[]{null, "", "invalid", "-1", "2147483648"}) {
             var loaded = new SkyBlockItem(stack.withTag(MASTER_STARS, raw));
+            assertEquals(5, loaded.getAttributeHandler().getUpgradeLevel());
             assertEquals(0, loaded.getAttributeHandler().getMasterStars());
             assertEquals("0", loaded.getItemStack().getTag(MASTER_STARS));
             assertEquals(List.of(), starLines(loaded));

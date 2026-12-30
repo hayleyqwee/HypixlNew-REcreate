@@ -63,6 +63,11 @@ class ProfileRedisPersistenceTest {
                     net.swofty.type.skyblockgeneric.data.datapoints.DatapointGardenPersonal.class).getValue().setJacobsTickets(9);
             first.get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class).getValue().getItems()
                     .put(0, new SkyBlockItem(ItemType.DIAMOND, 3).toUnderstandable());
+            var sword = new SkyBlockItem(ItemType.HYPERION);
+            sword.getAttributeHandler().setUpgradeLevel(5);
+            sword.getAttributeHandler().setMasterStars(2);
+            first.get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class).getValue().getItems()
+                    .put(1, sword.toUnderstandable());
             first.saveToApi();
             SwoftyData.profile().flush(FIRST);
             domain.unload(OWNER);
@@ -112,6 +117,13 @@ class ProfileRedisPersistenceTest {
                 .getValue().getItems().get(0));
         assertEquals(ItemType.DIAMOND, diamond.getAttributeHandler().getPotentialType());
         assertEquals(3, diamond.getAmount());
+        var sword = new SkyBlockItem(first.get(SkyBlockDataHandler.Data.INVENTORY, DatapointInventory.class)
+                .getValue().getItems().get(1));
+        assertEquals(ItemType.HYPERION, sword.getItemType());
+        assertEquals(5, sword.getAttributeHandler().getUpgradeLevel());
+        assertEquals(2, sword.getAttributeHandler().getMasterStars());
+        assertEquals(0, diamond.getAttributeHandler().getUpgradeLevel());
+        assertEquals(0, diamond.getAttributeHandler().getMasterStars());
     }
 
     private static void assertGarden(SkyBlockDataHandler handler, long copper, int compost, int tickets, boolean plotUnlocked) {

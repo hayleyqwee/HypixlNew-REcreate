@@ -62,6 +62,15 @@ public class ItemAttributeHandler {
         ((ItemAttributeRuneLevel) item.getAttribute("rune_level")).setValue(level);
     }
 
+    public int getUpgradeLevel() {
+        return ((ItemAttributeUpgradeLevel) item.getAttribute("upgrade_level")).getValue();
+    }
+
+    public void setUpgradeLevel(int level) {
+        if (level < 0) throw new IllegalArgumentException("Upgrade level cannot be negative");
+        ((ItemAttributeUpgradeLevel) item.getAttribute("upgrade_level")).setValue(level);
+    }
+
     public int getMasterStars() {
         return ((ItemAttributeMasterStars) item.getAttribute("master_stars")).getValue();
     }
