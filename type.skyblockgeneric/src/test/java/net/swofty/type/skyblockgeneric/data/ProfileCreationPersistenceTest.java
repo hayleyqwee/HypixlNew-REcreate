@@ -74,6 +74,8 @@ import net.swofty.type.skyblockgeneric.utility.PlayerInventoryCrafting;
 import net.swofty.type.skyblockgeneric.wardrobe.WardrobeService;
 import net.swofty.type.skyblockgeneric.warps.TravelScrollIslands;
 import org.junit.jupiter.api.*;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 
 import java.io.IOException;
 import java.lang.reflect.Field;
@@ -106,6 +108,11 @@ class ProfileCreationPersistenceTest {
     }
 
     @AfterAll static void stop() { MinecraftServer.stopCleanly(); }
+
+    @Test void strandedModeRoundTripsFromPersistedValue() {
+        assertEquals(ProfileMode.STRANDED, ProfileMode.fromStored("STRANDED"));
+        assertEquals(ProfileMode.CLASSIC, ProfileMode.fromStored("UNKNOWN_MODE"));
+    }
 
     @BeforeEach void installStorage() throws Exception {
         Map<String, Object> storage = new ConcurrentHashMap<>();
@@ -178,7 +185,9 @@ class ProfileCreationPersistenceTest {
         net.swofty.type.generic.gui.v2.ViewNavigator.remove(player);
     }
 
-    @Test void confirmationPersistsAnIndependentIronmanBeforeRequestingSwitch() throws Exception {
+    @ParameterizedTest
+    @EnumSource(value = ProfileMode.class, names = {"IRONMAN", "STRANDED"})
+    void confirmationPersistsAnIndependentSpecialModeBeforeRequestingSwitch(ProfileMode mode) throws Exception {
         var previousLoader = net.swofty.type.generic.HypixelConst.getTypeLoader();
         net.swofty.type.generic.HypixelConst.setTypeLoader((net.swofty.type.generic.HypixelTypeLoader) Proxy.newProxyInstance(
                 net.swofty.type.generic.HypixelTypeLoader.class.getClassLoader(),
@@ -201,8 +210,12 @@ class ProfileCreationPersistenceTest {
             profiles.addProfile(selected);
             profiles.setCurrentlySelected(selected);
             database.saveProfiles(profiles);
-            player.openView(new net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.profiles.GUIProfileCreate(
-                    net.swofty.type.skyblockgeneric.user.ProfileMode.IRONMAN));
+            player.openView(new net.swofty.type.skyblockgeneric.gui.inventories.sbmenu.profiles.GUIProfileSelectSpecialMode());
+            var selection = new net.minestom.server.event.inventory.InventoryPreClickEvent(
+                    player.getOpenInventory(), player, new net.minestom.server.inventory.click.Click.Left(
+                            mode == ProfileMode.IRONMAN ? 12 : 14));
+            new net.swofty.type.generic.gui.v2.event.ActionInventoryPreClick().onActionPlayerInventoryPreClick(selection);
+            assertTrue(selection.isCancelled());
             var click = new net.minestom.server.event.inventory.InventoryPreClickEvent(
                     player.getOpenInventory(), player, new net.minestom.server.inventory.click.Click.Left(11));
             new net.swofty.type.generic.gui.v2.event.ActionInventoryPreClick().onActionPlayerInventoryPreClick(click);
@@ -213,7 +226,7 @@ class ProfileCreationPersistenceTest {
             assertEquals(java.util.List.of(selected, linkedProfile), database.getProfiles().getProfiles());
             var created = SkyBlockDataHandler.initUserWithDefaultData(player.getUuid(), linkedProfile);
             created.loadFromApi();
-            assertEquals("IRONMAN", created.get(SkyBlockDataHandler.Data.PROFILE_MODE).getValue());
+            assertEquals(mode.name(), created.get(SkyBlockDataHandler.Data.PROFILE_MODE).getValue());
             assertEquals(linkedProfile, created.get(SkyBlockDataHandler.Data.ISLAND_UUID).getValue());
             assertEquals(0.0, created.get(SkyBlockDataHandler.Data.COINS).getValue());
             original.loadFromApi();
@@ -722,6 +735,44 @@ class ProfileCreationPersistenceTest {
         ShapelessRecipe.CACHED_RECIPES.clear();
         SkyBlockGenericLoader.initializeItemRecipes();
         SlayerRegistry.loadAll();
+    }
+
+    @Test void strandedBlocksPublicWarpsAndNetherPortalButCanReturnHome() {
+        var previousLoader = HypixelConst.getTypeLoader();
+        var world = MinecraftServer.getInstanceManager().createInstanceContainer();
+        var player = new CreationPlayer() {
+            ServerType sentTo;
+            @Override public ProfileMode getProfileMode() { return ProfileMode.STRANDED; }
+            @Override public void sendTo(ServerType type) { sentTo = type; }
+            void enter() { instance = world; }
+            void leave() { instance = null; }
+        };
+        HypixelConst.setTypeLoader((HypixelTypeLoader) Proxy.newProxyInstance(HypixelTypeLoader.class.getClassLoader(),
+                new Class<?>[]{HypixelTypeLoader.class}, (_, method, _) -> method.getName().equals("getType") ? ServerType.SKYBLOCK_ISLAND : null));
+        try {
+            assertFalse(TravelScrollIslands.SKYBLOCK_HUB.ensureCanAccess(player));
+            assertFalse(TravelScrollIslands.SKYBLOCK_HUB.isWarpUnlocked(player));
+            assertTrue(TravelScrollIslands.PRIVATE_ISLAND.ensureCanAccess(player));
+            assertTrue(TravelScrollIslands.PRIVATE_ISLAND.isWarpUnlocked(player));
+            var portal = new Pos(6.5, 100, 43.5);
+            world.loadChunk(portal).join();
+            player.enter();
+            var travel = new ActionPlayerTravel();
+            world.setBlock(portal, net.minestom.server.instance.block.Block.NETHER_PORTAL);
+            var blocked = new PlayerMoveEvent(player, portal, true);
+            travel.run(blocked);
+            assertTrue(blocked.isCancelled());
+            assertNull(player.sentTo);
+            assertFalse(ActionPlayerTravel.delay.contains(player.getUuid()));
+            world.setBlock(portal, net.minestom.server.instance.block.Block.END_PORTAL);
+            travel.run(new PlayerMoveEvent(player, portal, true));
+            assertEquals(ServerType.SKYBLOCK_ISLAND, player.sentTo);
+        } finally {
+            player.leave();
+            ActionPlayerTravel.delay.remove(player.getUuid());
+            MinecraftServer.getInstanceManager().unregisterInstance(world);
+            HypixelConst.setTypeLoader(previousLoader);
+        }
     }
 
     @Test void classicStartReachesTheFarmingIslandsAndRestoresTheCraftedArmor() throws Exception {

@@ -25,6 +25,7 @@ import net.swofty.type.skyblockgeneric.furniture.IslandFurnitureManager;
 import net.swofty.type.skyblockgeneric.garden.SkyBlockEditableWorldHandle;
 import net.swofty.type.skyblockgeneric.garden.WorldBuildLimits;
 import net.swofty.type.skyblockgeneric.minion.IslandMinionData;
+import net.swofty.type.skyblockgeneric.user.ProfileMode;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.skyblockgeneric.utility.JerryInformation;
 import org.jetbrains.annotations.Nullable;
@@ -46,6 +47,8 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
     private final IslandDatabase database;
     private final CoopDatabase.Coop coop;
     private final UUID islandID;
+    private final UUID profileID;
+    private final ProfileMode profileMode;
     private final IslandFurnitureManager furnitureManager;
     private volatile Boolean created = false;
     private CompletableFuture<SharedInstance> instanceLoad;
@@ -73,7 +76,13 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
     }
 
     public SkyBlockIsland(UUID islandID, UUID profileID) {
+        this(islandID, profileID, ProfileMode.CLASSIC);
+    }
+
+    public SkyBlockIsland(UUID islandID, UUID profileID, ProfileMode profileMode) {
         this.islandID = islandID;
+        this.profileID = profileID;
+        this.profileMode = profileMode == null ? ProfileMode.CLASSIC : profileMode;
         this.database = new IslandDatabase(islandID.toString());
         this.coop = CoopDatabase.getFromMemberProfile(profileID);
         this.furnitureManager = new IslandFurnitureManager(this);
@@ -139,7 +148,7 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
 
     public synchronized CompletableFuture<Void> teleport(SkyBlockPlayer player) {
         if (unloading || loadedIslands.get(islandID) != this) {
-            return getOrCreate(islandID, player.getSkyblockDataHandler().getCurrentProfileId()).teleport(player);
+            return getOrCreate(islandID, profileID, profileMode).teleport(player);
         }
         pendingArrivals++;
         return getSharedInstance().thenCompose(instance -> {
@@ -207,8 +216,8 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
     }
 
     private IslandLifecycleContext lifecycleContext() {
-        List<SkyBlockPlayer> onlineMembers = IslandMembers.onlineMembers(islandID, coop);
-        List<UUID> memberProfiles = IslandMembers.memberProfiles(islandID, coop);
+        List<SkyBlockPlayer> onlineMembers = IslandMembers.onlineMembers(profileID, coop);
+        List<UUID> memberProfiles = IslandMembers.memberProfiles(profileID, coop);
         return new IslandLifecycleContext(this, coop != null, onlineMembers, memberProfiles);
     }
 
@@ -229,10 +238,14 @@ public class SkyBlockIsland implements SkyBlockEditableWorldHandle {
     }
 
     public static SkyBlockIsland getOrCreate(UUID islandID, UUID profileID) {
+        return getOrCreate(islandID, profileID, ProfileMode.CLASSIC);
+    }
+
+    public static SkyBlockIsland getOrCreate(UUID islandID, UUID profileID, ProfileMode profileMode) {
         while (true) {
             SkyBlockIsland existing = loadedIslands.get(islandID);
             if (existing == null) {
-                SkyBlockIsland created = new SkyBlockIsland(islandID, profileID);
+                SkyBlockIsland created = new SkyBlockIsland(islandID, profileID, profileMode);
                 existing = loadedIslands.get(islandID);
                 if (existing == created) return created;
                 continue;

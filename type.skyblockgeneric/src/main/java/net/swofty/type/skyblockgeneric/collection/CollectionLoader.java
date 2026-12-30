@@ -18,10 +18,11 @@ import java.io.IOException;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
+import java.util.Locale;
 
 @Data
 public class CollectionLoader {
-    private static final File COLLECTIONS_DIR = new File("./configuration/skyblock/collections");
+    private static final File COLLECTIONS_DIR = new File("configuration/skyblock/collections");
 
     @Data
     public static class CollectionConfig {
@@ -74,11 +75,14 @@ public class CollectionLoader {
                 throw new IOException("Failed to create collections directory");
             }
 
-            File collectionFile = new File(COLLECTIONS_DIR, name.toLowerCase() + ".yml");
+            File collectionFile = new File(COLLECTIONS_DIR, name.toLowerCase(Locale.ROOT) + ".yml");
 
             // Load the YAML file
             Yaml yaml = new Yaml();
-            CollectionConfig config = yaml.loadAs(new FileReader(collectionFile), CollectionConfig.class);
+            CollectionConfig config;
+            try (FileReader reader = new FileReader(collectionFile)) {
+                config = yaml.loadAs(reader, CollectionConfig.class);
+            }
 
             return new CollectionCategory() {
                 @Override

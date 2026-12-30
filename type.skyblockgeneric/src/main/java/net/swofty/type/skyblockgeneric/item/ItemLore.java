@@ -160,6 +160,10 @@ public class ItemLore {
 		}
 
 		ItemType type = item.getAttributeHandler().getPotentialType();
+		int masterStars = item.getAttributeHandler().getMasterStars();
+		if (masterStars > 0) {
+			section.line(Text.of("<gold>{} Master Star{}", masterStars, masterStars == 1 ? "" : "s"));
+		}
 		if (type != null && CollectionCategories.getCategory(type) != null) {
 			section.line(Text.key("items.lore.collection_item"));
 		}

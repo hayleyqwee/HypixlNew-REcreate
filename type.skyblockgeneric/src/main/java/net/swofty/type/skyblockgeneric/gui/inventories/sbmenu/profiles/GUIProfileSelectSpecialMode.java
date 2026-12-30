@@ -36,6 +36,13 @@ public class GUIProfileSelectSpecialMode extends StatelessView {
 
                         <e>Click to start new profile!"""),
                 (click, c) -> c.player().openView(new GUIProfileCreate(ProfileMode.IRONMAN)));
+        layout.slot(14, ItemStacks.item(Material.OAK_BOAT, 1, """
+                        <b>Stranded
+                        <8>Special Mode
+
+                        <7>Start an isolated island profile.
+                        <e>Click to start new profile!"""),
+                (click, c) -> c.player().openView(new GUIProfileCreate(ProfileMode.STRANDED)));
         layout.slot(31, ItemStacks.item(Material.ARROW, 1, """
                         <a>Go Back
                         <7>To Choose a SkyBlock Mode"""),

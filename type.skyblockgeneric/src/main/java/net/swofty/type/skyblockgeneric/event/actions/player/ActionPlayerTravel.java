@@ -15,6 +15,7 @@ import net.swofty.type.skyblockgeneric.mission.MissionData;
 import net.swofty.type.skyblockgeneric.mission.MissionSet;
 import net.swofty.type.skyblockgeneric.mission.missions.MissionUseTeleporter;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
+import net.swofty.type.skyblockgeneric.user.ProfileTravelPolicy;
 import net.swofty.type.skyblockgeneric.utility.WarpPortal;
 
 import java.time.Duration;
@@ -36,6 +37,12 @@ public class ActionPlayerTravel implements HypixelEventClass {
 
         Block block = instance.getBlock(destination);
         if (block.compare(Block.NETHER_PORTAL)) {
+            ServerType target = HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_HUB
+                    ? ServerType.SKYBLOCK_DUNGEON_HUB : ServerType.SKYBLOCK_HUB;
+            if (!ProfileTravelPolicy.allowsCrossLocationTravel(player.getProfileMode(), target)) {
+                event.setCancelled(true);
+                return;
+            }
             startDelay(player.getUuid());
             MissionData data = player.getMissionData();
 
@@ -46,7 +53,7 @@ public class ActionPlayerTravel implements HypixelEventClass {
                 return;
             }
 
-            player.sendTo(HypixelConst.getTypeLoader().getType() == ServerType.SKYBLOCK_HUB ? ServerType.SKYBLOCK_DUNGEON_HUB : ServerType.SKYBLOCK_HUB);
+            player.sendTo(target);
             return;
         }
 

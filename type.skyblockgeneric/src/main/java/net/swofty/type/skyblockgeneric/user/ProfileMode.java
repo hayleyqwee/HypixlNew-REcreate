@@ -4,7 +4,8 @@ import net.swofty.commons.text.Text;
 
 public enum ProfileMode {
     CLASSIC("<a>Classic"),
-    IRONMAN("<7>♲ <7>Ironman");
+    IRONMAN("<7>♲ <7>Ironman"),
+    STRANDED("<b>Stranded");
 
     private final String displayName;
 

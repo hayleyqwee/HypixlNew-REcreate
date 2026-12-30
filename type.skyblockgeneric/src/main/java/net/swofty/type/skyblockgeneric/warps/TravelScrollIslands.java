@@ -10,6 +10,7 @@ import net.swofty.type.skyblockgeneric.item.components.ItemRequirementsComponent
 import net.swofty.type.skyblockgeneric.data.SkyBlockDataHandler;
 import net.swofty.type.skyblockgeneric.fishing.ship.FishingShipService;
 import net.swofty.type.generic.data.datapoints.DatapointStringList;
+import net.swofty.type.skyblockgeneric.user.ProfileTravelPolicy;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import org.jetbrains.annotations.Nullable;
 
@@ -133,6 +134,7 @@ public enum TravelScrollIslands {
     }
 
     public boolean ensureCanAccess(SkyBlockPlayer player) {
+        if (!ProfileTravelPolicy.allowsCrossLocationTravel(player.getProfileMode(), serverType)) return false;
         var requirement = accessRequirement();
         if (requirement != null && !requirement.isMet(player)) {
             player.sendMessage("<c>You must be at least {} Level {:roman} to join this island!",
@@ -148,6 +150,7 @@ public enum TravelScrollIslands {
     }
 
     public boolean isWarpUnlocked(SkyBlockPlayer player) {
+        if (!ProfileTravelPolicy.allowsCrossLocationTravel(player.getProfileMode(), serverType)) return false;
         return this == PRIVATE_ISLAND || this == SKYBLOCK_HUB || this == JERRYS_WORKSHOP || player.getSkyblockDataHandler()
                 .get(SkyBlockDataHandler.Data.VISITED_ISLANDS, DatapointStringList.class)
                 .getValue().contains(internalName);

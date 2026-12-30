@@ -62,6 +62,15 @@ public class ItemAttributeHandler {
         ((ItemAttributeRuneLevel) item.getAttribute("rune_level")).setValue(level);
     }
 
+    public int getMasterStars() {
+        return ((ItemAttributeMasterStars) item.getAttribute("master_stars")).getValue();
+    }
+
+    public void setMasterStars(int stars) {
+        if (stars < 0) throw new IllegalArgumentException("Master Stars cannot be negative");
+        ((ItemAttributeMasterStars) item.getAttribute("master_stars")).setValue(stars);
+    }
+
     public ItemAttributeHotPotatoBookData.HotPotatoBookData getHotPotatoBookData() {
         return ((ItemAttributeHotPotatoBookData) item.getAttribute("hot_potato_book_data")).getValue();
     }

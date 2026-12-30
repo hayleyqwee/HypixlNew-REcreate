@@ -52,6 +52,7 @@ val itemPresentationTest by tasks.registering(Test::class) {
     workingDir = rootProject.projectDir
     useJUnitPlatform()
     filter.includeTestsMatching("*ItemPresentationTest")
+    filter.includeTestsMatching("*MasterStarsAttributeTest")
     filter.includeTestsMatching("*ReforgeTest")
     filter.includeTestsMatching("*ProfileRecipeTest")
     filter.includeTestsMatching("*FishingGameplayTest")
@@ -70,10 +71,20 @@ val soloMarketTest by tasks.registering(Test::class) {
     filter.includeTestsMatching("*SoloMarket*Test")
 }
 
+val collectionTest by tasks.registering(Test::class) {
+    inputs.dir(rootProject.file("configuration/skyblock/collections"))
+    testClassesDirs = sourceSets.test.get().output.classesDirs
+    classpath = sourceSets.test.get().runtimeClasspath
+    workingDir = rootProject.projectDir
+    useJUnitPlatform()
+    filter.includeTestsMatching("net.swofty.type.skyblockgeneric.collection.*Test")
+}
+
 tasks.test {
-    dependsOn(itemPresentationTest, soloMarketTest)
+    dependsOn(itemPresentationTest, soloMarketTest, collectionTest)
+    exclude("net/swofty/type/skyblockgeneric/collection/**")
     exclude("**/ItemPresentationTest.class", "**/ReforgeTest.class", "**/ProfileRecipeTest.class", "**/FishingGameplayTest.class", "**/AccessorySelectionTest.class", "**/JacobusPurchaseTest.class", "**/SoloMarket*Test.class")
-    exclude("**/ApexPredatorAbilityTest.class")
+    exclude("**/ApexPredatorAbilityTest.class", "**/MasterStarsAttributeTest.class")
 }
 
 val islandLifecycleTest by tasks.registering(Test::class) {

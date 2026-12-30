@@ -10,9 +10,11 @@ import net.swofty.type.generic.leaderboard.MapLeaderboardTracked;
 import net.swofty.type.skyblockgeneric.collection.CollectionCategories;
 import net.swofty.type.skyblockgeneric.collection.CollectionCategory;
 import net.swofty.type.skyblockgeneric.data.SkyBlockDatapoint;
+import net.swofty.type.skyblockgeneric.user.ProfileMode;
 import org.json.JSONObject;
 
 import java.util.*;
+import java.util.stream.Stream;
 
 public class DatapointCollection extends SkyBlockDatapoint<DatapointCollection.PlayerCollection>
         implements MapLeaderboardTracked {
@@ -146,15 +148,31 @@ public class DatapointCollection extends SkyBlockDatapoint<DatapointCollection.P
         }
 
         public List<String> getDisplay(List<String> lore) {
-            int allCollections = CollectionCategories.getCategories().stream().mapToInt(category -> category.getCollections().length).sum();
-            int unlockedCollections = (int) items.keySet().stream().filter(this::unlocked).count();
+            return getDisplay(lore, ProfileMode.CLASSIC);
+        }
 
-            String unlockedPercentage = String.format("%.2f", (unlockedCollections / (double) allCollections) * 100);
+        public List<String> getDisplay(List<String> lore, ProfileMode mode) {
+            return displayProgress(lore, CollectionCategories.getCategories(mode).stream());
+        }
+
+        public List<String> getDisplay(List<String> lore, CollectionCategory category) {
+            return displayProgress(lore, Stream.of(category));
+        }
+
+        private List<String> displayProgress(List<String> lore, Stream<CollectionCategory> categories) {
+            Set<ItemType> types = EnumSet.noneOf(ItemType.class);
+            categories.forEach(category -> {
+                for (var collection : category.getCollections()) types.add(collection.type());
+            });
+            int allCollections = types.size();
+            long unlockedCollections = types.stream().filter(this::unlocked).count();
+            double progress = allCollections == 0 ? 0 : unlockedCollections / (double) allCollections;
+            String unlockedPercentage = String.format("%.2f", progress * 100);
             lore.add("<7>Collections Unlocked: <e>" + unlockedPercentage + "<6>%");
 
             String baseLoadingBar = "─────────────────";
             int maxBarLength = baseLoadingBar.length();
-            int completedLength = (int) ((unlockedCollections / (double) allCollections) * maxBarLength);
+            int completedLength = (int) (progress * maxBarLength);
 
             String completedLoadingBar = baseLoadingBar.substring(0, Math.min(completedLength, maxBarLength));
             String uncompletedLoadingBar = baseLoadingBar.substring(Math.min(completedLoadingBar.length(), maxBarLength));
@@ -224,27 +242,6 @@ public class DatapointCollection extends SkyBlockDatapoint<DatapointCollection.P
                         collection.type().getDisplayName() + " "
                                 + StringUtility.getAsRomanNumeral(collection.getPlacementOf(reward) + 1) + " ");
             }
-
-            return lore;
-        }
-
-        public List<String> getDisplay(List<String> lore, CollectionCategory category) {
-            int allCollections = category.getCollections().length;
-            int unlockedCollections = (int) items.keySet().stream().filter(
-                    type -> Arrays.stream(category.getCollections()).anyMatch(collection -> collection.type() == type)
-            ).filter(this::unlocked).count();
-
-            String unlockedPercentage = String.format("%.2f", (unlockedCollections / (double) allCollections) * 100);
-            lore.add("<7>Collections Unlocked: <e>" + unlockedPercentage + "<6>%");
-
-            String baseLoadingBar = "─────────────────";
-            int maxBarLength = baseLoadingBar.length();
-            int completedLength = (int) ((unlockedCollections / (double) allCollections) * maxBarLength);
-
-            String completedLoadingBar = baseLoadingBar.substring(0, Math.min(completedLength, maxBarLength));
-            String uncompletedLoadingBar = baseLoadingBar.substring(Math.min(completedLoadingBar.length(), maxBarLength));
-
-            lore.add("<2><m>" + completedLoadingBar + "<7>" + uncompletedLoadingBar + "<r> <e>" + unlockedCollections + "<6>/<e>" + allCollections);
 
             return lore;
         }

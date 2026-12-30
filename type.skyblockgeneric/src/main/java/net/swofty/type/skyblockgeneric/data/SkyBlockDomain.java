@@ -30,6 +30,7 @@ import net.minestom.server.entity.GameMode;
 import net.swofty.type.skyblockgeneric.data.monogdb.CoopDatabase;
 import net.swofty.type.skyblockgeneric.event.custom.PlayerRegionChangeEvent;
 import net.swofty.type.skyblockgeneric.region.SkyBlockRegion;
+import net.swofty.type.skyblockgeneric.user.ProfileMode;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.skyblockgeneric.user.SkyBlockScoreboard;
 import net.swofty.type.skyblockgeneric.user.island.SkyBlockIsland;
@@ -96,7 +97,8 @@ public final class SkyBlockDomain implements PlayerDataDomain<SkyBlockDataHandle
     public void attach(HypixelPlayer player) {
         SkyBlockDataHandler handler = PlayerDataService.get(KEY, player.getUuid());
         UUID islandUuid = handler.get(SkyBlockDataHandler.Data.ISLAND_UUID, DatapointUUID.class).getValue();
-        ((SkyBlockPlayer) player).setSkyBlockIsland(SkyBlockIsland.getOrCreate(islandUuid, handler.getCurrentProfileId()));
+        ProfileMode mode = ProfileMode.fromStored(handler.get(SkyBlockDataHandler.Data.PROFILE_MODE, DatapointString.class).getValue());
+        ((SkyBlockPlayer) player).setSkyBlockIsland(SkyBlockIsland.getOrCreate(islandUuid, handler.getCurrentProfileId(), mode));
     }
 
     @Override

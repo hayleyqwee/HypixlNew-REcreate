@@ -20,7 +20,7 @@ import java.util.List;
 public class GUICollections extends StatelessView {
     private static final int[] DISPLAY_SLOTS = {
             20, 21, 22, 23, 24,
-            31
+            31, 32
     };
 
     @Override
@@ -37,7 +37,7 @@ public class GUICollections extends StatelessView {
         layout.slot(4, (s, c) -> {
             SkyBlockPlayer player = (SkyBlockPlayer) c.player();
             List<String> rendered = new ArrayList<>();
-            player.getCollection().getDisplay(rendered);
+            player.getCollection().getDisplay(rendered, player.getProfileMode());
 
             List<Text> lore = new ArrayList<>();
             lore.add(Text.of("<7>View all of the items available in"));
@@ -63,8 +63,9 @@ public class GUICollections extends StatelessView {
                     c.player().openView(new GUICraftedMinions(), GUICraftedMinions.createInitialState());
                 });
 
-        ArrayList<CollectionCategory> allCategories = CollectionCategories.getCategories();
-        for (int i = 0; i < DISPLAY_SLOTS.length && i < allCategories.size(); i++) {
+        ArrayList<CollectionCategory> allCategories = CollectionCategories.getCategories(
+                ((SkyBlockPlayer) ctx.player()).getProfileMode());
+        for (int i = 0; i < allCategories.size(); i++) {
             CollectionCategory category = allCategories.get(i);
             int slot = DISPLAY_SLOTS[i];
 

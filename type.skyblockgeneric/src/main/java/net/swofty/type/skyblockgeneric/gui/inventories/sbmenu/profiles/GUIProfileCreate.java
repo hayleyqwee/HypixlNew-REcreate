@@ -33,8 +33,12 @@ public class GUIProfileCreate extends StatelessView {
 
     @Override
     public ViewConfiguration<DefaultState> configuration() {
-        return new ViewConfiguration<>(mode == net.swofty.type.skyblockgeneric.user.ProfileMode.IRONMAN
-                ? "Create an Ironman Profile" : "Create a Profile", InventoryType.CHEST_3_ROW);
+        String title = switch (mode) {
+            case IRONMAN -> "Create an Ironman Profile";
+            case STRANDED -> "Create a Stranded Profile";
+            case CLASSIC -> "Create a Profile";
+        };
+        return new ViewConfiguration<>(title, InventoryType.CHEST_3_ROW);
     }
 
     @SneakyThrows
@@ -103,7 +107,7 @@ public class GUIProfileCreate extends StatelessView {
                 });
 
         layout.slot(15, (s, c) -> ItemStacks.item(Material.RED_TERRACOTTA, 1, Text.key("gui_sbmenu.profiles.create.cancel"), List.of()),
-                (click, c) -> c.player().openView(mode == net.swofty.type.skyblockgeneric.user.ProfileMode.IRONMAN
-                        ? new GUIProfileSelectSpecialMode() : new GUIProfileSelectMode()));
+                (click, c) -> c.player().openView(mode == net.swofty.type.skyblockgeneric.user.ProfileMode.CLASSIC
+                        ? new GUIProfileSelectMode() : new GUIProfileSelectSpecialMode()));
     }
 }

@@ -15,6 +15,7 @@ import net.minestom.server.network.player.PlayerConnection;
 import net.swofty.commons.ServerType;
 import net.swofty.type.generic.HypixelConst;
 import net.swofty.type.generic.HypixelTypeLoader;
+import net.swofty.type.skyblockgeneric.user.ProfileMode;
 import net.swofty.type.skyblockgeneric.user.SkyBlockPlayer;
 import net.swofty.type.skyblockgeneric.block.attribute.BlockAttribute;
 import net.swofty.type.skyblockgeneric.chest.SingleChest;
@@ -27,6 +28,7 @@ import net.swofty.DataAPI;
 import net.swofty.commons.data.SwoftyData;
 import org.junit.jupiter.api.*;
 import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.ValueSource;
 import redis.clients.jedis.Jedis;
 import redis.clients.jedis.JedisPool;
@@ -82,6 +84,16 @@ class IslandLifecycleTest {
     }
 
     @AfterEach void releaseLoad() { if (release != null) release.countDown(); }
+
+    @Test void islandRetainsTheProfileIdUsedToCreateItsLifecycle() {
+        UUID profileId = UUID.randomUUID();
+        SkyBlockIsland island = new SkyBlockIsland(UUID.randomUUID(), profileId);
+
+        assertEquals(profileId, island.getProfileID());
+        assertEquals(ProfileMode.CLASSIC, island.getProfileMode());
+        SkyBlockIsland.discard(island.getIslandID());
+        island.runVacantCheck();
+    }
 
     @Test void vacantCheckCannotUnloadAnIslandWhileLoadStepsAreRunning() throws Exception {
         SkyBlockIsland island = loadingIsland();
@@ -182,12 +194,26 @@ class IslandLifecycleTest {
         assertNull(island.getIslandInstance(), "Both successful and failed arrivals release their reservation");
     }
 
-    @Test void starterChestAndMinionAreReadyBeforeArrivalAndDoNotResetOnReload() throws Exception {
+    @ParameterizedTest
+    @EnumSource(ProfileMode.class)
+    void starterChestAndMinionAreReadyBeforeArrivalAndDoNotResetOnReload(ProfileMode mode) throws Exception {
         UUID id = UUID.randomUUID();
-        SkyBlockIsland island = SkyBlockIsland.getOrCreate(id, id);
+        SkyBlockIsland island = SkyBlockIsland.getOrCreate(id, id, mode);
+        assertSame(island, SkyBlockIsland.getOrCreate(id, id));
+        assertEquals(mode, new IslandLifecycleContext(island, false, List.of(), List.of(id)).profileMode());
+        var initialized = new CompletableFuture<IslandLifecycleContext>();
+        IslandLifecycle.register(new IslandLifecycleStep() {
+            @Override public IslandLifecyclePhase phase() { return IslandLifecyclePhase.INITIALIZE; }
+            @Override public void run(IslandLifecycleContext context) {
+                if (id.equals(context.profileId())) initialized.complete(context);
+            }
+        });
         var player = new ArrivingPlayer();
         var arrival = island.teleport(player);
         assertTrue(player.entered.await(10, TimeUnit.SECONDS));
+        var context = initialized.get(10, TimeUnit.SECONDS);
+        assertTrue(context.onlineMembers().isEmpty());
+        assertEquals(mode, context.profileMode());
         var instance = island.getIslandInstance();
         var jerry = island.getJerryInformation().getJerry();
         assertEquals(EntityType.VILLAGER, jerry.getEntityType());
@@ -202,6 +228,9 @@ class IslandLifecycleTest {
         assertEquals(ItemStack.of(Material.WATER_BUCKET), chest.getItem(3));
         assertEquals(ItemStack.of(Material.LAVA_BUCKET), chest.getItem(4));
         assertEquals(ItemStack.of(Material.BONE_MEAL, 3), chest.getItem(5));
+        for (int slot = 6; slot < 27; slot++) {
+            assertEquals(ItemStack.AIR, chest.getItem(slot), "Unexpected starter item in slot " + slot);
+        }
         assertEquals(1, island.getMinionData().getMinions().size(), "MinionLoad must run before the starter minion is initialized");
         var starter = island.getMinionData().getMinions().getFirst();
         assertEquals(MinionRegistry.COBBLESTONE, starter.getMinion());
