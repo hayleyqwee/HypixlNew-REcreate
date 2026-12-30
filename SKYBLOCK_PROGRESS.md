@@ -1116,7 +1116,7 @@
 - [ ] TODO **WORLD-05.01** — Каждый mayor perk отдельно. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **WORLD-05.02** — Каждый minister perk отдельно. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 
-- [ ] **WORLD-06 · P2 · СВЕРКА.** Fairy Souls, Museum, Bestiary, skill/collection rewards, SkyBlock Levels и sacks/bags unlocks. Реализации существуют. **Готово:** очки, коллекционные milestone, статистики и доступы отражают реально выполненные действия; невозможные из-за отсутствующего контента цели отмечены зависимостями.
+- [~] **WORLD-06 · P2 · IN_PROGRESS.** Fairy Souls, Museum, Bestiary, skill/collection rewards, SkyBlock Levels и sacks/bags unlocks. Реализации существуют. **Готово:** очки, коллекционные milestone, статистики и доступы отражают реально выполненные действия; невозможные из-за отсутствующего контента цели отмечены зависимостями.
 
 - [ ] TODO **WORLD-06.01** — Fairy Souls. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **WORLD-06.02** — Museum. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
@@ -1124,7 +1124,7 @@
 - [ ] TODO **WORLD-06.04** — Skill rewards. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **WORLD-06.05** — Collection unlocks. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [ ] TODO **WORLD-06.06** — SkyBlock Levels. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
-- [ ] TODO **WORLD-06.07** — Sacks. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
+- [x] DONE **WORLD-06.07** — Sacks. SkyBlockGenericLoader и CustomCollectionAward загружают требования до игры без параллельной записи в HashMap. CollectionCategoriesTest сверяет шесть порогов TROPICAL_FISH с fishing.yml. FullStorageTest проверяет доступ до и после каждого порога (3–18 слотов), закрытие меню при изменении прогресса, остаток в мешке и смешанную оплату. SkyBlockPlayer списывает только недостающее количество и отклоняет отрицательную цену. :type.skyblockgeneric:test: 1 105 прошли, 1 пропущен. Commit: c2a381ed6.
 - [ ] TODO **WORLD-06.08** — Bags. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 
 - [ ] **WORLD-07 · P2 · СВЕРКА.** Cookie / Bits / Fame и обычный банк: начисление, трата, проценты, смерть, лимиты, personal bank и persistent buffs. **Готово:** экономика работает на настоящем профиле без лишних наград и потери состояния. Сами меню и бафы уже существуют.
