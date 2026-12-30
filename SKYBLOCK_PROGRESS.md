@@ -205,7 +205,7 @@
 
 - [~] **ITEM-06 · P1 · IN_PROGRESS.** Звёзды и essence-upgrades. `UpgradesComponent` хранит требования, парсер их читает; найденных потребителей для настоящего улучшения нет, Malik открывает обычный reforge. **Готово:** улучшение расходует essence/предметы, меняет звёзды и характеристики, сохраняется; отдельно учитываются применимые ограничения и Master Stars.
 
-- [ ] TODO **ITEM-06.01** — Dungeonization и essence. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
+- [~] IN_PROGRESS **ITEM-06.01** — Dungeonization и essence. UpgradesComponent суммирует повторные требования одного ресурса до проверки доступности. UpgradesComponentTest: 4 теста прошли, включая недостаточный баланс и переполнение суммы. Преобразование предмета и списание ресурсов у NPC ещё не реализованы. Commit: d4fd7b954.
 - [ ] TODO **ITEM-06.02** — Обычные stars. Файлы: —. Проверка: не выполнена в текущем цикле. Commit: —.
 - [~] IN_PROGRESS **ITEM-06.03** — UpgradesComponentTest проверяет следующий уровень и корректность требований. MasterStarsAttributeTest проверяет сохранение, сброс и отображение master_stars. Реальное применение, списание ресурсов и изменение характеристик остаются открыты. Commit: a4ab11ada.
 - [~] IN_PROGRESS **ITEM-06.04** — Сохранение улучшений. Обычные звёзды (upgrade_level) и Master Stars (master_stars) сохраняются независимо. MasterStarsAttributeTest: клон, теги, JSON; ProfileCreationPersistenceTest: один слот двух профилей; ProfileRedisPersistenceTest: запись и чтение в разных JVM через Redis. Проверки прошли. Осталось проверить dungeonization и перезаход после реального улучшения у NPC. Commit: 29f4003be.
